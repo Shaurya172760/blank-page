@@ -1,16 +1,29 @@
 import type { ZodType } from "zod";
 
 // One small interface over the AI providers so the engine never cares which is used.
-// Choose with AI_PROVIDER=gemini|anthropic|mock; by default the first provider with a key wins.
+// AI_PROVIDER=gateway|gemini|anthropic|mock picks the first choice; if it fails, the other
+// configured providers are tried in order (gateway -> gemini -> anthropic).
 
-export type ProviderName = "gemini" | "anthropic" | "mock";
+export type ProviderName = "gateway" | "gemini" | "anthropic" | "mock";
+
+function configured(): ProviderName[] {
+  const list: ProviderName[] = [];
+  if (process.env.AI_PROVIDER === "gateway" || process.env.AI_GATEWAY_API_KEY) list.push("gateway");
+  if (process.env.GEMINI_API_KEY) list.push("gemini");
+  if (process.env.ANTHROPIC_API_KEY) list.push("anthropic");
+  return list;
+}
+
+export function providerChain(): ProviderName[] {
+  const forced = process.env.AI_PROVIDER as ProviderName | undefined;
+  if (forced === "mock") return ["mock"];
+  const list = configured();
+  if (forced && list.includes(forced)) return [forced, ...list.filter((p) => p !== forced)];
+  return list.length ? list : ["mock"];
+}
 
 export function activeProvider(): ProviderName {
-  const forced = process.env.AI_PROVIDER as ProviderName | undefined;
-  if (forced) return forced;
-  if (process.env.GEMINI_API_KEY) return "gemini";
-  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
-  return "mock";
+  return providerChain()[0];
 }
 
 export interface JsonRequest<T> {
@@ -102,7 +115,9 @@ export async function ping(model?: string): Promise<{ provider: ProviderName; ms
   const started = Date.now();
   const provider = activeProvider();
   const reply =
-    provider === "gemini"
+    provider === "gateway"
+      ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', 0)
+      : provider === "gemini"
       ? model
         ? await callGeminiModel(model, "Reply with JSON only.", 'Return {"ok": true}', 0)
         : await callGemini("Reply with JSON only.", 'Return {"ok": true}', 0)
@@ -138,6 +153,56 @@ async function callAnthropic(system: string, prompt: string, temperature: number
   return text;
 }
 
+// Vercel AI Gateway (OpenAI-compatible). On Vercel it authenticates with the project's OIDC
+// token, so no key is needed; locally it uses AI_GATEWAY_API_KEY.
+const GATEWAY_MODELS = (process.env.GATEWAY_MODELS || "google/gemini-3-flash,anthropic/claude-haiku-5.5")
+  .split(",").map((m) => m.trim()).filter(Boolean);
+
+async function gatewayToken(): Promise<string> {
+  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;
+  const { getVercelOidcToken } = await import("@vercel/oidc");
+  return getVercelOidcToken();
+}
+
+async function callGateway(system: string, prompt: string, temperature: number): Promise<string> {
+  const token = await gatewayToken();
+  let last: unknown;
+  for (const model of GATEWAY_MODELS) {
+    const started = Date.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60_000);
+    try {
+      const res = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          model,
+          temperature,
+          response_format: { type: "json_object" },
+          reasoning: { effort: "low" },
+          messages: [
+            { role: "system", content: system + "\nRespond with a single JSON object and nothing else." },
+            { role: "user", content: prompt },
+          ],
+        }),
+      });
+      console.log(`[ai] gateway ${model} ${res.status} in ${Date.now() - started}ms`);
+      if (!res.ok) throw new AIError(`Gateway ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content;
+      if (!text) throw new AIError("Gateway returned no text");
+      return text;
+    } catch (err) {
+      last = err;
+      console.log(`[ai] gateway ${model} failed: ${(err as Error).message.slice(0, 120)}`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw last instanceof Error ? last : new AIError(String(last));
+}
+
 type MockHandler = (req: JsonRequest<unknown>) => unknown;
 let mockHandler: MockHandler | null = null;
 /** Lets tests and demo mode supply canned responses. */
@@ -146,25 +211,29 @@ export function setMockHandler(fn: MockHandler | null) {
 }
 
 export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
-  const provider = activeProvider();
+  const chain = providerChain();
   const temperature = req.temperature ?? 0.2;
 
-  if (provider === "mock") {
+  if (chain[0] === "mock") {
     if (!mockHandler) throw new AIError("No AI key set. Add GEMINI_API_KEY to .env.local (or turn on demo mode).");
     return req.schema.parse(mockHandler(req as JsonRequest<unknown>));
   }
 
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const raw =
-        provider === "gemini"
-          ? await callGemini(req.system, req.prompt, temperature)
+  for (const provider of chain) {
+    // Two tries per provider: the second covers a malformed JSON answer.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const raw =
+          provider === "gateway" ? await callGateway(req.system, req.prompt, temperature)
+          : provider === "gemini" ? await callGemini(req.system, req.prompt, temperature)
           : await callAnthropic(req.system, req.prompt, temperature);
-      const parsed = JSON.parse(stripFences(raw));
-      return req.schema.parse(parsed);
-    } catch (err) {
-      lastErr = err;
+        return req.schema.parse(JSON.parse(stripFences(raw)));
+      } catch (err) {
+        lastErr = err;
+        // Capacity problems won't clear on an immediate retry; move to the next provider.
+        if (err instanceof AIError && /(429|5\d\d|timeout|no text)/.test(err.message)) break;
+      }
     }
   }
   throw lastErr instanceof Error ? lastErr : new AIError(String(lastErr));
