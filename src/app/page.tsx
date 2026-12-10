@@ -25,6 +25,9 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [easyRead, setEasyRead] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const kpPromise = useRef<Promise<KP | null> | null>(null);
 
   // Restore the reading preference.
@@ -96,12 +99,32 @@ export default function Home() {
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    if (!/\.(txt|md)$/i.test(f.name)) {
-      setError("For now, upload a .txt or .md file, or paste your notes into the box.");
+    setError(null);
+    setFileNote(null);
+    const title = f.name.replace(/\.[^.]+$/, "");
+    if (/\.(txt|md)$/i.test(f.name)) {
+      setNotes(await f.text());
+      setDemo(false);
+      if (!topic) setTopic(title);
+      setFileNote(`Loaded ${f.name}.`);
       return;
     }
-    setNotes(await f.text());
-    if (!topic) setTopic(f.name.replace(/\.(txt|md)$/i, ""));
+    setReading(true);
+    try {
+      const body = new FormData();
+      body.append("file", f);
+      const res = await fetch("/api/extract", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Couldn't read that file.");
+      setNotes(data.text);
+      setDemo(false);
+      if (!topic) setTopic(data.title);
+      setFileNote(`Loaded ${f.name}${data.pages ? ` (${data.pages} ${data.pages === 1 ? "page" : "pages"})` : ""}. Check the text below looks right.`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setReading(false);
+    }
   };
 
   return (
@@ -152,19 +175,33 @@ export default function Home() {
                 />
               </div>
               <div>
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between gap-3">
                   <label htmlFor="notes" className="block font-bold">Your notes</label>
-                  <label className="text-sm underline cursor-pointer">
-                    Upload a .txt file
-                    <input type="file" accept=".txt,.md,text/plain" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+                  <label className="text-sm font-bold underline underline-offset-4 cursor-pointer focus-within:outline focus-within:outline-2">
+                    {reading ? "Reading file…" : "Upload PDF, Word or text"}
+                    <input
+                      type="file" disabled={reading} className="sr-only"
+                      accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                      onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }}
+                    />
                   </label>
                 </div>
                 <textarea
                   id="notes" value={notes} onChange={(e) => { setNotes(e.target.value); setDemo(false); }}
-                  rows={12} placeholder="Paste your class notes, a textbook section or your revision summary."
-                  className="mt-1 w-full rounded-md border border-rule bg-white p-3"
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); onFile(e.dataTransfer.files?.[0]); }}
+                  rows={12} disabled={reading}
+                  placeholder="Paste your class notes or a textbook section, or drop a PDF, Word or text file here."
+                  className={`mt-1 w-full rounded-md border bg-white p-3 ${dragging ? "border-ink border-2 border-dashed" : "border-rule"}`}
                 />
-                <p className="text-sm text-ink-soft">Your notes are only used to mark this page. They aren’t stored.</p>
+                {fileNote && <p className="text-sm text-tick" role="status">{fileNote}</p>}
+                {notes.length > 30000 && (
+                  <p className="text-sm text-half">
+                    These notes are long. Only the first 30,000 characters (about 10 pages) will be used. Upload one chapter at a time for best results.
+                  </p>
+                )}
+                <p className="text-sm text-ink-soft">Your notes and files are only used to mark this page. They aren’t stored.</p>
               </div>
               <fieldset>
                 <legend className="font-bold">Time limit</legend>

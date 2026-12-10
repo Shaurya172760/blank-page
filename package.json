@@ -13,9 +13,11 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
+    "mammoth": "^1.13.1",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "unpdf": "^3.0.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {

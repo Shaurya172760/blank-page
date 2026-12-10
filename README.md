@@ -40,4 +40,4 @@ Optional settings: `AI_PROVIDER=gemini|anthropic`, `GEMINI_MODEL`, `ANTHROPIC_AP
 
 ## Built with
 
-Next.js, React, TypeScript, Tailwind CSS, Zod, Google Gemini API (or Claude API), Atkinson Hyperlegible and Caveat fonts. Built with Claude (Anthropic) as an AI coding assistant during the hackathon window.
+Next.js, React, TypeScript, Tailwind CSS, Zod, unpdf (PDF text), mammoth (Word text), Google Gemini API (or Claude API), Atkinson Hyperlegible and Caveat fonts. Built with Claude (Anthropic) as an AI coding assistant during the hackathon window.
