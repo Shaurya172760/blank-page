@@ -30,7 +30,7 @@ function stripFences(s: string): string {
 }
 
 // Tried in order; a retired (404) or rate-limited (429) model falls through to the next.
-const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.5-flash-lite")
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3-flash-preview,gemini-3.5-flash-lite")
   .split(",").map((m) => m.trim()).filter(Boolean);
 
 async function callGemini(system: string, prompt: string, temperature: number): Promise<string> {
@@ -46,7 +46,7 @@ async function callGemini(system: string, prompt: string, temperature: number): 
   throw last;
 }
 
-const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS ?? 45_000);
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS ?? 30_000);
 // Marking needs some reasoning but not long deliberation; "low" keeps responses fast.
 const GEMINI_THINKING = process.env.GEMINI_THINKING ?? "low";
 
