@@ -132,3 +132,15 @@ test("solo verdict: every missed concept is a blind spot, no checker stats", () 
   assert.equal(v.players[0].checker, null);
   assert.deepEqual(v.sharedBlindSpotIds, ["C2", "C3", "C4"]);
 });
+
+test("verdict schema accepts snake_case keys and missing optional fields", async () => {
+  const { VerdictResponseSchema } = await import("../src/lib/game/types");
+  const r = VerdictResponseSchema.safeParse({
+    audits: [{ claimId: "P1_S1", groundTruth: "supported", explanation: "ok" }],
+    players: [{ player: "1", drills: [{ type: "cloze", question: "q", answer: "a", sourceQuote: "s" }, { type: "weird" }] }],
+  });
+  assert.ok(r.success);
+  assert.equal(r.data!.audits[0].groundTruth, "SUPPORTED");
+  assert.equal(r.data!.audits[0].evidenceQuote, null);
+  assert.equal(r.data!.players[0].drills.length, 1);
+});

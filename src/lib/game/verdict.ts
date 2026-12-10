@@ -48,7 +48,10 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
    - type "bluff_why": why their partner's bluff (or their own accidental truth / a false alarm they made) is wrong or right. reason BLUFF or CHECKER_FALSE_ALARM.
    Every drill needs "advice" (one practical sentence), "targetConceptId", and "sourceQuote" (verbatim from the notes). clozeAnswer is null unless type is cloze.
 
-Return JSON: {"audits":[...],"missingFlags":[{"checker":1,"conceptIds":[]}],"players":[{"player":1,"coachLine":"","drills":[]}]}
+Return JSON in exactly this shape (these key names):
+{"audits":[{"claimId":"P1_S1","groundTruth":"SUPPORTED","conceptId":"C1","evidenceQuote":"...","explanation":"...","correction":null}],
+ "missingFlags":[{"checker":1,"conceptIds":["C3"]}],
+ "players":[{"player":1,"coachLine":"...","drills":[{"type":"cloze","targetConceptId":"C3","reason":"MISSED_CONCEPT","advice":"...","question":"... _____ ...","answer":"...","sourceQuote":"...","clozeAnswer":"..."}]}]}
 
 CONCEPTS:
 ${concepts}

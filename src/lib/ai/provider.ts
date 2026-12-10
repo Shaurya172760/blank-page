@@ -37,6 +37,17 @@ export interface JsonRequest<T> {
 
 export class AIError extends Error {}
 
+/** Models sometimes answer in snake_case ("claim_id"); accept either. */
+function camelize(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(camelize);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => [k.replace(/_([a-z])/g, (_, c) => c.toUpperCase()), camelize(x)]),
+    );
+  }
+  return v;
+}
+
 function stripFences(s: string): string {
   const m = s.match(/```(?:json)?\s*([\s\S]*?)```/);
   return (m ? m[1] : s).trim();
@@ -245,7 +256,7 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
           provider === "gateway" ? await callGateway(req.system, req.prompt, temperature)
           : provider === "gemini" ? await callGemini(req.system, req.prompt, temperature)
           : await callAnthropic(req.system, req.prompt, temperature);
-        const parsed = req.schema.safeParse(JSON.parse(stripFences(raw)));
+        const parsed = req.schema.safeParse(camelize(JSON.parse(stripFences(raw))));
         if (parsed.success) return parsed.data;
         console.log(`[ai] ${provider} ${req.task}: answer didn't match the format: ${JSON.stringify(parsed.error.issues.slice(0, 3)).slice(0, 400)}`);
         throw new AIError(`The AI's answer didn't match the expected format (${req.task}).`);
