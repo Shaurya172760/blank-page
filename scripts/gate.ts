@@ -15,7 +15,7 @@ async function main() {
   const all: WriteupScore[] = [];
   for (let i = 0; i < topicCount; i++) {
     const r = await runTopic(i, delay);
-    console.log(`== ${r.topic}: ${r.keyPoints} key points`);
+    console.log(`== ${r.topic}: ${r.concepts} concepts`);
     for (const s of r.scores) {
       console.log(`  ${s.id}: errors caught ${s.caught}/${s.planted}, false alarms ${s.falseAlarms.length}` +
         (s.falseAlarms.length ? ` -> ${s.falseAlarms.map((a) => `"${a}"`).join("; ")}` : ""));

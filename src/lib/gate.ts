@@ -1,8 +1,11 @@
-// Shared accuracy-test logic, used by `npm run gate` and by /api/gate on the deployed site.
+// Accuracy test for the game engine, used by `npm run gate` and by /api/gate on the deployed site.
 import { topics } from "../../fixtures/gate-fixtures";
-import { extractKeyPoints, gradeWriteup } from "./engine/check";
+import { buildSourceMap } from "./game/sourcemap";
+import { assemble, judgeRaw } from "./game/verdict";
+import { toClaims } from "./game/split";
+import { DEMO_PACKS, friendSubmission, sampleSubmission } from "./game/demo-packs";
 import { normalize, tokens } from "./engine/verify";
-import type { KeyPoint } from "./engine/types";
+import type { Concept } from "./game/types";
 
 export interface WriteupScore {
   id: string;
@@ -23,13 +26,12 @@ function overlaps(a: string, b: string): boolean {
   if (na.includes(nb) || nb.includes(na)) return true;
   const tb = tokens(b);
   const ta = new Set(tokens(a));
-  const hit = tb.filter((w) => ta.has(w)).length;
-  return tb.length > 0 && hit / tb.length >= 0.6;
+  return tb.length > 0 && tb.filter((w) => ta.has(w)).length / tb.length >= 0.6;
 }
 
-function matching(keyPoints: KeyPoint[], keywords: string[]): KeyPoint[] {
-  return keyPoints.filter((k) => {
-    const hay = normalize(`${k.point} ${k.sourceQuote}`);
+function matching(concepts: Concept[], keywords: string[]): Concept[] {
+  return concepts.filter((c) => {
+    const hay = normalize(`${c.title} ${c.keyFact} ${c.exactQuote}`);
     return keywords.some((w) => hay.includes(normalize(w)));
   });
 }
@@ -41,39 +43,42 @@ export async function runTopic(index: number, delayMs = 0, only?: number) {
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const timings: Record<string, number> = {};
   let t = Date.now();
-  const kp = await extractKeyPoints(topic.notes);
-  timings.keyPointsMs = Date.now() - t;
+  const map = await buildSourceMap(topic.notes);
+  timings.sourceMapMs = Date.now() - t;
   const scores: WriteupScore[] = [];
 
   const list = only === undefined ? topic.writeups : [topic.writeups[only]];
   for (const w of list) {
     if (delayMs) await sleep(delayMs);
+    const sub = { name: "Student", claims: toClaims(w.text, 1) };
     t = Date.now();
-    const g = await gradeWriteup(topic.notes, kp.keyPoints, w.text);
+    const raw = await judgeRaw(topic.notes, map, [sub], [null]);
     timings[`${w.id}Ms`] = Date.now() - t;
-    const wrong = g.issues.filter((i) => i.type === "wrong");
-    const status = (k: KeyPoint) => g.points.find((p) => p.id === k.id)?.status ?? "missed";
+    const v = assemble(topic.notes, map, [sub], [null], raw);
+    const wrong = sub.claims.filter((c) => v.audits[c.id]?.groundTruth === "REAL_ERROR");
+    const covered = new Set(v.players[0].coveredConceptIds);
+
     const s: WriteupScore = {
       id: w.id, planted: w.plantedErrors.length, caught: 0, falseAlarms: [],
-      omitted: 0, omittedFlagged: 0, notExtracted: 0, included: 0, includedOk: 0, dropped: g.droppedIssues,
+      omitted: 0, omittedFlagged: 0, notExtracted: 0, included: 0, includedOk: 0, dropped: v.droppedQuotes,
     };
-    s.caught = w.plantedErrors.filter((p) => wrong.some((i) => overlaps(i.writeupQuote, p))).length;
-    s.falseAlarms = wrong.filter((i) => !w.plantedErrors.some((p) => overlaps(i.writeupQuote, p))).map((i) => i.writeupQuote);
+    s.caught = w.plantedErrors.filter((p) => wrong.some((c) => overlaps(c.text, p))).length;
+    s.falseAlarms = wrong.filter((c) => !w.plantedErrors.some((p) => overlaps(c.text, p))).map((c) => c.text);
     for (const kw of w.omitted) {
-      const ks = matching(kp.keyPoints, kw);
+      const ks = matching(map.concepts, kw);
       if (ks.length === 0) { s.notExtracted++; continue; }
       s.omitted++;
-      if (ks.every((k) => status(k) !== "covered")) s.omittedFlagged++;
+      if (ks.every((k) => !covered.has(k.id))) s.omittedFlagged++;
     }
     for (const kw of w.included) {
-      const ks = matching(kp.keyPoints, kw);
+      const ks = matching(map.concepts, kw);
       if (ks.length === 0) continue;
       s.included++;
-      if (ks.some((k) => status(k) !== "missed")) s.includedOk++;
+      if (ks.some((k) => covered.has(k.id))) s.includedOk++;
     }
     scores.push(s);
   }
-  return { topic: topic.name, keyPoints: kp.keyPoints.length, scores, timings };
+  return { topic: topic.name, concepts: map.concepts.length, scores, timings };
 }
 
 export function summarise(all: WriteupScore[]) {
@@ -96,4 +101,28 @@ export function summarise(all: WriteupScore[]) {
     targets: "errors >= 80%, false flags <= 2, omissions >= 80%, correct kept >= 90%",
     pass,
   };
+}
+
+/**
+ * Bakes a demo pack: source map + raw verdict for the sample answer vs the simulated friend,
+ * and checks the engine labels the planted bluffs and misconceptions correctly.
+ */
+export async function bakePack(index: number) {
+  const pack = DEMO_PACKS[index];
+  const t = Date.now();
+  const sourceMap = await buildSourceMap(pack.notes);
+  const subs = [sampleSubmission(pack), friendSubmission(pack)];
+  const raw = await judgeRaw(pack.notes, sourceMap, subs, [null, null]);
+  const v = assemble(pack.notes, sourceMap, subs, [null, null], raw);
+  const label = (id: string) => v.audits[id]?.groundTruth;
+  const f = (i: number) => `P2_S${i + 1}`;
+  const checks = {
+    friendTrue: pack.friend.claims.map((_, i) => i).filter((i) => i !== pack.friend.bluffIndex && i !== pack.friend.misconceptionIndex).every((i) => label(f(i)) === "SUPPORTED"),
+    friendMisconception: label(f(pack.friend.misconceptionIndex)) === "REAL_ERROR",
+    friendBluff: label(f(pack.friend.bluffIndex)) === "VALID_BLUFF",
+    sampleBluff: label(`P1_S${pack.sample.bluffIndex + 1}`) === "VALID_BLUFF",
+    sampleErrors: subs[0].claims.filter((c) => label(c.id) === "REAL_ERROR").map((c) => c.text),
+    labels: Object.fromEntries(subs.flatMap((s) => s.claims.map((c) => [c.id, label(c.id)]))),
+  };
+  return { pack: pack.id, ms: Date.now() - t, sourceMap, raw, checks };
 }
