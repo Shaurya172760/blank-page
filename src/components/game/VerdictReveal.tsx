@@ -83,8 +83,9 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
     return (
       <li key={a.claimId} className="rounded-lg border border-rule bg-white p-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-pen decoration-2" : ""}>
-            {text} {isBluff && <span className="text-sm text-bluff">(their bluff)</span>}
+          <p>
+            <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-pen decoration-2" : ""}>{text}</span>
+            {isBluff && <span className="ml-1 text-sm text-bluff">(their bluff)</span>}
           </p>
           <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-sm font-bold ${b.cls}`}>{b.label}</span>
         </div>
@@ -111,7 +112,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
       <div className={`grid gap-3 ${two ? "sm:grid-cols-2" : ""}`}>
         {verdict.players.map((p, idx) => (
           <div key={idx} className={`rounded-lg border-2 p-4 ${idx === me ? "border-ink bg-white" : "border-rule bg-white"}`}>
-            <p className="font-bold">{idx === me ? `${p.name} (you)` : p.name}</p>
+            <p className="font-bold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>
             <p className="mt-1 flex items-baseline gap-4">
               <span><span className="font-hand text-4xl text-pen">{p.coverage}%</span> <span className="text-sm text-ink-soft">of the notes recalled</span></span>
               {two && <span><span className="text-2xl font-bold">{p.points}</span> <span className="text-sm text-ink-soft">points</span></span>}

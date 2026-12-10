@@ -34,3 +34,10 @@ test("locate finds positions for highlighting", () => {
   assert.ok(pos);
   assert.equal(notes.slice(pos!.start, pos!.end), "split water");
 });
+
+test("quotes shortened with an ellipsis pass only when every piece is in the text", () => {
+  const notes = "A removable discontinuity is a hole. A jump happens when limits differ. An infinite discontinuity happens at a vertical asymptote.";
+  assert.ok(findQuote("A removable discontinuity is a hole... An infinite discontinuity happens at a vertical asymptote", notes).found);
+  assert.ok(!findQuote("A removable discontinuity is a hole... it happens at a vertical asymptote always forever", notes).found);
+  assert.ok(!findQuote("hole ... jump", notes).found);
+});

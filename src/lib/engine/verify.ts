@@ -31,6 +31,15 @@ export interface QuoteMatch {
  * paraphrases, typos and dropped words, but not invented sentences).
  */
 export function findQuote(quote: string, text: string, threshold = 0.8): QuoteMatch {
+  // A quote shortened with "..." passes only if every real piece of it is in the text.
+  const pieces = quote.split(/\.{3}|…/).map((p) => p.trim()).filter((p) => tokens(p).length > 0);
+  if (pieces.length > 1) {
+    const long = pieces.filter((p) => tokens(p).length >= 3);
+    if (long.length === 0) return { found: false, score: 0 };
+    const scores = long.map((p) => findQuote(p, text, threshold));
+    const score = Math.min(...scores.map((m) => m.score));
+    return { found: scores.every((m) => m.found), score };
+  }
   const q = normalize(quote);
   const t = normalize(text);
   if (!q) return { found: false, score: 0 };
@@ -61,6 +70,7 @@ export function findQuote(quote: string, text: string, threshold = 0.8): QuoteMa
 
 /** Locates a quote in the original (un-normalised) text so the UI can highlight it. */
 export function locate(quote: string, text: string): { start: number; end: number } | null {
+  quote = quote.split(/\.{3}|…/).map((p) => p.trim()).sort((a, b) => b.length - a.length)[0] ?? quote;
   const direct = text.toLowerCase().indexOf(quote.toLowerCase().trim());
   if (direct >= 0) return { start: direct, end: direct + quote.trim().length };
   // Fall back to the first few words of the quote.

@@ -37,7 +37,7 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
      ACCIDENTAL_TRUTH = it was tagged as a bluff BUT the notes say it is true.
      UNVERIFIABLE = the notes do not cover it (never call it wrong just because it isn't in the notes).
    - "conceptId": the concept it is about (null if none).
-   - "evidenceQuote": a VERBATIM span from the NOTES that shows it is right or wrong (null only for UNVERIFIABLE).
+   - "evidenceQuote": a VERBATIM span from the NOTES that shows it is right or wrong (null only for UNVERIFIABLE). Copy one continuous sentence or phrase exactly; never shorten it with "...".
    - "explanation": one short sentence to the student.
    - "correction": for REAL_ERROR or VALID_BLUFF, the corrected statement; otherwise null.
    Spelling mistakes and informal wording are fine.
