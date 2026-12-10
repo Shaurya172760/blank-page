@@ -168,7 +168,7 @@ async function callAnthropic(system: string, prompt: string, temperature: number
 
 // Vercel AI Gateway (OpenAI-compatible). On Vercel it authenticates with the project's OIDC
 // token, so no key is needed; locally it uses AI_GATEWAY_API_KEY.
-const GATEWAY_MODELS = (process.env.GATEWAY_MODELS || "google/gemini-3-flash,anthropic/claude-haiku-5.5")
+const GATEWAY_MODELS = (process.env.GATEWAY_MODELS || "google/gemini-2.5-flash,google/gemini-2.5-flash-lite")
   .split(",").map((m) => m.trim()).filter(Boolean);
 
 async function gatewayToken(): Promise<string> {
