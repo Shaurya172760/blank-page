@@ -40,7 +40,7 @@ async function callGemini(system: string, prompt: string, temperature: number): 
       return await callGeminiModel(model, system, prompt, temperature);
     } catch (err) {
       last = err;
-      if (!(err instanceof AIError) || !/Gemini (404|429|timeout)/.test(err.message)) throw err;
+      if (!(err instanceof AIError) || !/Gemini (404|429|5\d\d|timeout)/.test(err.message)) throw err;
     }
   }
   throw last;
