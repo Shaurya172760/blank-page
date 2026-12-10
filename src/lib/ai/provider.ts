@@ -98,12 +98,14 @@ async function callGeminiModel(
 }
 
 /** Tiny round-trip used by /api/health to check the key, model and latency. */
-export async function ping(): Promise<{ provider: ProviderName; ms: number; reply: string }> {
+export async function ping(model?: string): Promise<{ provider: ProviderName; ms: number; reply: string }> {
   const started = Date.now();
   const provider = activeProvider();
   const reply =
     provider === "gemini"
-      ? await callGemini("Reply with JSON only.", 'Return {"ok": true}', 0)
+      ? model
+        ? await callGeminiModel(model, "Reply with JSON only.", 'Return {"ok": true}', 0)
+        : await callGemini("Reply with JSON only.", 'Return {"ok": true}', 0)
       : provider === "anthropic"
         ? await callAnthropic("Reply with JSON only.", 'Return {"ok": true}', 0)
         : '{"ok":"mock"}';
