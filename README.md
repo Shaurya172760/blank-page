@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Blank Page
 
-## Getting Started
+**Write what you remember. See what you missed.**
 
-First, run the development server:
+Blank Page is a study tool for Ryze Hacks 2026 (AI in Education). You add your notes, hide them, and write everything you can remember about the topic on a blank page. Blank Page then marks your page against **your own notes**: what you got, what you half-remembered, what you missed and what you got wrong. You finish with a short study pack aimed at your gaps.
+
+Coming next: **play with friends.** Everyone writes on their own first, then you swap and mark each other's pages (optionally hiding one deliberate "bluff" for your friend to catch) before the AI checks both and shows who caught what.
+
+## Why it works
+
+- Writing down everything you remember (free recall, or "blurting") produced more learning than studying with concept maps in a randomised study published in *Science* (Karpicke & Blunt, 2011).
+- Recall only helps if you find out what you got wrong. Blank Page does that part, quoting your notes as evidence.
+- Peer assessment improves performance (meta-analysis of 54 studies, g = 0.31; Double, McGrane & Hopfenbeck, 2020), and recalling individually before collaborating avoids "collaborative inhibition" while keeping the later benefits of group recall (Wei et al., 2025).
+
+## How the AI is kept honest
+
+The AI only reads and explains. Code checks it:
+
+1. Key points are extracted from your notes, each with a quote. Points whose quote isn't really in your notes are thrown away.
+2. Every tick on your page must point at words you actually wrote. Every "wrong" must quote both your page and the line in your notes that contradicts it. If either quote can't be found, the issue is hidden (and counted).
+3. Things that aren't in your notes are never marked wrong, only flagged as "not in your notes".
+4. Practice questions are kept only if their answer is backed by a quote from your notes.
+
+Quote matching lives in `src/lib/engine/verify.ts` and is unit-tested.
+
+## Run it
 
 ```bash
+npm install
+echo "GEMINI_API_KEY=your-key" > .env.local   # free key from Google AI Studio
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No key? Click **Try it with sample notes** for a full demo with no API calls.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `npm test` runs the unit tests.
+- `npm run gate` runs the accuracy test: 9 sample write-ups across biology, history and economics with planted mistakes and omissions, measuring how many the AI catches and how many problems it invents.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Optional settings: `AI_PROVIDER=gemini|anthropic`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, and `GATE_TOKEN` (enables `/api/gate?token=…&topic=0` on a deployed site).
 
-## Learn More
+## Built with
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js, React, TypeScript, Tailwind CSS, Zod, Google Gemini API (or Claude API), Atkinson Hyperlegible and Caveat fonts. Built with Claude (Anthropic) as an AI coding assistant during the hackathon window.

@@ -1,26 +1,78 @@
 @import "tailwindcss";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/caveat/600.css";
+
+/* Blank Page: an exam booklet that gets marked.
+   Paper and ink for the student's words; marking colours always come with a text label or symbol. */
+@theme {
+  --color-paper: #fbfcfe;
+  --color-rule: #d6e2f3;
+  --color-margin: #f2b8c0;
+  --color-ink: #1b2a4a;
+  --color-ink-soft: #4a5875;
+  --color-tick: #1e7f52;
+  --color-tick-wash: #e3f4ec;
+  --color-half: #9a6200;
+  --color-half-wash: #fbf0d9;
+  --color-pen: #c8102e;
+  --color-pen-wash: #fde8eb;
+  --color-ghost: #7b869c;
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* Ruled booklet paper with a red margin line. */
+.ruled {
+  --line: 2rem;
+  background-color: #fff;
+  background-image:
+    linear-gradient(to right, transparent 3.25rem, var(--color-margin) 3.25rem, var(--color-margin) calc(3.25rem + 1px), transparent calc(3.25rem + 1px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--color-rule) calc(var(--line) - 1px), var(--color-rule) var(--line));
+  background-attachment: local;
+  line-height: var(--line);
+  padding: calc(var(--line) * 0.5) 1.25rem calc(var(--line) * 0.5) 4.25rem;
+}
+
+/* Dyslexia-friendly reading option: wider spacing, no italics, shorter lines. */
+.easy-read {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+}
+.easy-read .ruled {
+  --line: 2.4rem;
+}
+
+:focus-visible {
+  outline: 3px solid #2f6fdf;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The single orchestrated moment: marks are "written" onto the script when results arrive. */
+@keyframes mark-in {
+  from { opacity: 0; transform: translateX(-4px) rotate(-3deg); }
+  to { opacity: 1; transform: none; }
+}
+.mark {
+  animation: mark-in 380ms ease-out both;
 }
