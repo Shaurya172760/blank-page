@@ -44,34 +44,42 @@ export interface PeerCheck {
 export const GroundTruthEnum = z.enum(["SUPPORTED", "REAL_ERROR", "VALID_BLUFF", "ACCIDENTAL_TRUTH", "UNVERIFIABLE"]);
 export type GroundTruth = z.infer<typeof GroundTruthEnum>;
 
+const nullStr = z.string().nullish().transform((v) => v ?? null);
+
 export const ClaimAuditSchema = z.object({
   claimId: z.string(),
-  groundTruth: GroundTruthEnum,
-  conceptId: z.string().nullable(),
-  evidenceQuote: z.string().nullable(),
-  explanation: z.string(),
-  correction: z.string().nullable(),
+  groundTruth: z.preprocess((v) => (typeof v === "string" ? v.toUpperCase().trim() : v), GroundTruthEnum),
+  conceptId: nullStr,
+  evidenceQuote: nullStr,
+  explanation: z.string().default(""),
+  correction: nullStr,
 });
 export type ClaimAudit = z.infer<typeof ClaimAuditSchema>;
 
 export const DrillSchema = z.object({
   type: z.enum(["fix", "cloze", "bluff_why"]),
-  targetConceptId: z.string().nullable(),
-  reason: z.enum(["OWN_ERROR", "SHARED_BLIND_SPOT", "MISSED_CONCEPT", "CHECKER_FALSE_ALARM", "CHECKER_MISSED_ERROR", "BLUFF"]),
-  advice: z.string(),
+  targetConceptId: nullStr,
+  reason: z.string().default("MISSED_CONCEPT"),
+  advice: z.string().default(""),
   question: z.string(),
   answer: z.string(),
   sourceQuote: z.string(),
   /** for cloze: the exact word or short phrase inside sourceQuote that is blanked out */
-  clozeAnswer: z.string().nullable(),
+  clozeAnswer: nullStr,
 });
 export type Drill = z.infer<typeof DrillSchema>;
 
 export const VerdictResponseSchema = z.object({
   audits: z.array(ClaimAuditSchema),
   /** concept ids each checker named in their "what did they miss?" box, indexed by checker player number */
-  missingFlags: z.array(z.object({ checker: z.number(), conceptIds: z.array(z.string()) })),
-  players: z.array(z.object({ player: z.number(), coachLine: z.string(), drills: z.array(DrillSchema).max(3) })),
+  missingFlags: z.array(z.object({ checker: z.coerce.number(), conceptIds: z.array(z.string()).default([]) })).default([]),
+  players: z.array(z.object({
+    player: z.coerce.number(),
+    coachLine: z.string().default(""),
+    // Drills that don't fit the format are dropped rather than failing the whole verdict.
+    drills: z.array(z.unknown()).default([]).transform((ds) =>
+      ds.map((d) => DrillSchema.safeParse(d)).filter((r) => r.success).map((r) => r.data!).slice(0, 3)),
+  })).default([]),
 });
 export type VerdictResponse = z.infer<typeof VerdictResponseSchema>;
 

@@ -1,4 +1,4 @@
-import type { ZodType } from "zod";
+import type { ZodType, ZodTypeDef } from "zod";
 
 // One small interface over the AI providers so the engine never cares which is used.
 // AI_PROVIDER=gateway|gemini|anthropic|mock picks the first choice; if it fails, the other
@@ -31,7 +31,7 @@ export interface JsonRequest<T> {
   task: string;
   system: string;
   prompt: string;
-  schema: ZodType<T>;
+  schema: ZodType<T, ZodTypeDef, unknown>;
   temperature?: number;
 }
 
@@ -183,7 +183,7 @@ async function callGateway(system: string, prompt: string, temperature: number, 
   for (const model of only ? [only] : GATEWAY_MODELS) {
     const started = Date.now();
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 60_000);
+    const timer = setTimeout(() => ctrl.abort(), Number(process.env.GATEWAY_TIMEOUT_MS ?? 45_000));
     try {
       const res = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
         method: "POST",
@@ -245,7 +245,10 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
           provider === "gateway" ? await callGateway(req.system, req.prompt, temperature)
           : provider === "gemini" ? await callGemini(req.system, req.prompt, temperature)
           : await callAnthropic(req.system, req.prompt, temperature);
-        return req.schema.parse(JSON.parse(stripFences(raw)));
+        const parsed = req.schema.safeParse(JSON.parse(stripFences(raw)));
+        if (parsed.success) return parsed.data;
+        console.log(`[ai] ${provider} ${req.task}: answer didn't match the format: ${JSON.stringify(parsed.error.issues.slice(0, 3)).slice(0, 400)}`);
+        throw new AIError(`The AI's answer didn't match the expected format (${req.task}).`);
       } catch (err) {
         lastErr = err;
         // Capacity problems won't clear on an immediate retry; move to the next provider.
