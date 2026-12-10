@@ -10,7 +10,7 @@ import {
   VerifiedIssue,
 } from "./types";
 
-const MAX_NOTES_CHARS = 30_000;
+import { MAX_NOTES_CHARS } from "@/lib/limits";
 
 const SYSTEM = `You are the marking engine of a study app called Blank Page.
 Students write everything they remember about a topic, then you compare it with THEIR OWN notes.
@@ -21,13 +21,16 @@ Every claim you make must be backed by a verbatim quote, copied character for ch
 
 export async function extractKeyPoints(notes: string): Promise<{ topic: string; keyPoints: KeyPoint[] }> {
   const clipped = notes.slice(0, MAX_NOTES_CHARS);
+  // Longer notes get more key points: roughly 6-12 for a page, up to 15-30 for ~25 pages.
+  const [minPts, maxPts] =
+    clipped.length < 8_000 ? [6, 12] : clipped.length < 30_000 ? [10, 20] : [15, 30];
   const res = await generateJSON({
     task: "keypoints",
     system: SYSTEM,
     prompt: `Read these study notes and list the key points a student revising this topic should be able to recall from memory.
 
 Rules:
-- 6 to 15 points, in the order they appear in the notes.
+- ${minPts} to ${maxPts} points, in the order they appear in the notes, spread across the whole of the notes.
 - "point": a short paraphrase (max 20 words) of one idea, fact, process step or relationship.
 - "sourceQuote": a verbatim span copied exactly from the notes (5 to 30 words) that states this point.
 - "importance": "core" for ideas the topic depends on, "detail" for supporting facts.

@@ -1,8 +1,9 @@
-// Turns an uploaded notes file into plain text. Runs on the server; nothing is stored.
+// Turns a notes file into plain text. Runs in the browser, so the file never leaves the
+// student's device (and isn't limited by server upload sizes). Also runs in Node for tests.
 import mammoth from "mammoth";
 import { extractText as pdfText, getDocumentProxy } from "unpdf";
 
-export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel's request limit is ~4.5 MB
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export type NotesFileKind = "pdf" | "docx" | "text";
 
@@ -39,14 +40,16 @@ export async function extractNotes(
     throw new ExtractError("Upload a PDF, a Word document (.docx) or a text file.");
   }
   if (data.byteLength > MAX_UPLOAD_BYTES) {
-    throw new ExtractError("That file is over 4 MB. Upload just the chapter you're revising.");
+    throw new ExtractError("That file is over 10 MB. Upload just the chapters you're revising.");
   }
 
   if (kind === "text") return { kind, text: tidy(new TextDecoder().decode(data)) };
 
   if (kind === "docx") {
     try {
-      const { value } = await mammoth.extractRawText({ buffer: Buffer.from(data) });
+      // mammoth's browser build takes an ArrayBuffer; its Node build (used by tests) takes a Buffer.
+      const input = typeof window === "undefined" ? { buffer: Buffer.from(data) } : { arrayBuffer: data };
+      const { value } = await mammoth.extractRawText(input);
       return { kind, text: tidy(value) };
     } catch {
       throw new ExtractError("Couldn't read that Word document. Try saving it again as .docx, or paste the text instead.");

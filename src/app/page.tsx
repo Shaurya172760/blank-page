@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CheckResult, KeyPoint } from "@/lib/engine/types";
 import { DEMO_NOTES, DEMO_RESULT, DEMO_TOPIC, DEMO_WRITEUP } from "@/lib/demo";
 import { Results } from "@/components/Results";
+import { MAX_NOTES_CHARS } from "@/lib/limits";
 
 type Step = "setup" | "write" | "checking" | "results";
 type KP = { topic: string; keyPoints: KeyPoint[] };
@@ -111,17 +112,16 @@ export default function Home() {
     }
     setReading(true);
     try {
-      const body = new FormData();
-      body.append("file", f);
-      const res = await fetch("/api/extract", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Couldn't read that file.");
+      // Read the file here in the browser: it is never uploaded, so size isn't limited by the server.
+      const { extractNotes, MAX_UPLOAD_BYTES } = await import("@/lib/extract");
+      if (f.size > MAX_UPLOAD_BYTES) throw new Error("That file is over 10 MB. Upload just the chapters you're revising.");
+      const data = await extractNotes(await f.arrayBuffer(), f.name, f.type);
       setNotes(data.text);
       setDemo(false);
-      if (!topic) setTopic(data.title);
+      if (!topic) setTopic(title);
       setFileNote(`Loaded ${f.name}${data.pages ? ` (${data.pages} ${data.pages === 1 ? "page" : "pages"})` : ""}. Check the text below looks right.`);
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || "Couldn't read that file. Try another format, or paste the text.");
     } finally {
       setReading(false);
     }
@@ -196,12 +196,15 @@ export default function Home() {
                   className={`mt-1 w-full rounded-md border bg-white p-3 ${dragging ? "border-ink border-2 border-dashed" : "border-rule"}`}
                 />
                 {fileNote && <p className="text-sm text-tick" role="status">{fileNote}</p>}
-                {notes.length > 30000 && (
+                {notes.length > MAX_NOTES_CHARS && (
                   <p className="text-sm text-half">
-                    These notes are long. Only the first 30,000 characters (about 10 pages) will be used. Upload one chapter at a time for best results.
+                    These notes are longer than about 25 pages, so only the first {MAX_NOTES_CHARS.toLocaleString()} characters will be used.
+                    Split them into parts for best results.
                   </p>
                 )}
-                <p className="text-sm text-ink-soft">Your notes and files are only used to mark this page. They aren’t stored.</p>
+                <p className="text-sm text-ink-soft">
+                  Files are read on your device and never uploaded. Up to 10 MB and about 25 pages of notes. Notes are only used to mark this page and aren’t stored.
+                </p>
               </div>
               <fieldset>
                 <legend className="font-bold">Time limit</legend>
