@@ -1,137 +1,186 @@
+/* Hallmark · shape: app screens + a short home · genre: playful · theme: Hum (deal 1/3, seed recall-game-students-write-46c0·d851fbee·2026-12-10·r0) · redesign: full
+ * hero: Split, head left, the claim stack right · nav: wordmark left, the reading options right · footer: none (an app shell) · imagery: the product (claim cards built in the page) · signature: the claim card in card stock, one tagged as the bluff
+ * face: Lexend in place of Chillax · self-hosted, no third-party request, drawn for reading fluency next to the OpenDyslexic option
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V3 · weakest: E (the home has few sections), the app's own screens carry the rest */
+/* Hallmark · waive 79 · / at 1440x900 · the modes section starts inside the fold at y 740; the space is the gap between hero and modes */
+/* Hallmark · waive 39b · button.sheet on / · the three mode cards are whole-card buttons, the card is the target */
+/* Hallmark · kept: Page the mascot, against the theme's do-not on drawn characters · the product spec names it; redrawn in the theme's paper, ink and pear */
 @import "tailwindcss";
-@import "@fontsource/atkinson-hyperlegible/400.css";
-@import "@fontsource/atkinson-hyperlegible/700.css";
-@import "@fontsource/caveat/600.css";
+@import "./tokens.css";
+@import "./base.css" layer(base);
+@import "@fontsource/lexend/500.css";
+@import "@fontsource/lexend/600.css";
 @import "@fontsource/opendyslexic/400.css";
 @import "@fontsource/opendyslexic/700.css";
 
-/* Blank Page: an exam booklet that gets marked.
-   Paper and ink for the student's words; marking colours always come with a text label or symbol. */
+/* Product states, in the theme's material: mint is right, coral is wrong, plum is the bluff, amber is half right.
+   Every state colour also comes with a word, never colour alone. The older names map onto them. */
 @theme {
-  --color-paper: #fbfcfe;
-  --color-rule: #d6e2f3;
-  --color-margin: #f2b8c0;
-  --color-ink: #1b2a4a;
-  --color-ink-soft: #4a5875;
-  --color-tick: #1e7f52;
-  --color-tick-wash: #e3f4ec;
-  --color-half: #9a6200;
-  --color-half-wash: #fbf0d9;
-  --color-pen: #c8102e;
-  --color-pen-wash: #fde8eb;
-  --color-ghost: #7b869c;
-  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --font-hand: "Caveat", "Segoe Print", cursive;
-}
-
-:root {
-  color-scheme: light;
+  --color-tick: oklch(46% 0.12 155);
+  --color-tick-wash: oklch(94.5% 0.045 152);
+  --color-pen: oklch(51% 0.19 27);
+  --color-pen-wash: oklch(95% 0.03 25);
+  --color-half: oklch(50% 0.11 70);
+  --color-half-wash: oklch(95% 0.05 88);
+  --color-bluff: oklch(47% 0.17 305);
+  --color-bluff-wash: oklch(95% 0.03 305);
+  --color-ink-soft: oklch(45% 0.014 255);
+  --color-ghost: oklch(52% 0.014 255);
+  --color-margin: oklch(80% 0.09 22);
+  --color-field: oklch(62% 0.014 255);
+  --color-white: oklch(98.8% 0.007 95);
+  --color-black: oklch(20% 0.014 255);
+  --color-hc-paper: oklch(99.5% 0.003 95);
+  --color-hc-ink: oklch(12% 0.01 255);
+  --color-hc-tick: oklch(38% 0.12 155);
+  --color-hc-pen: oklch(42% 0.19 27);
+  --color-hc-half: oklch(40% 0.1 70);
+  --color-hc-bluff: oklch(38% 0.17 305);
+  --font-dyslexic: "OpenDyslexic", "Lexend", sans-serif;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
   font-size: 1.0625rem;
-  line-height: 1.6;
+  font-weight: 500;
+  background: var(--grain), var(--color-paper);
 }
 
-/* Ruled booklet paper with a red margin line. */
-.ruled {
-  --line: 2rem;
-  background-color: #fff;
-  background-image:
-    linear-gradient(to right, transparent 3.25rem, var(--color-margin) 3.25rem, var(--color-margin) calc(3.25rem + 1px), transparent calc(3.25rem + 1px)),
-    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--color-rule) calc(var(--line) - 1px), var(--color-rule) var(--line));
-  background-attachment: local;
-  line-height: var(--line);
-  padding: calc(var(--line) * 0.5) 1.25rem calc(var(--line) * 0.5) 4.25rem;
+/* Grain and fibre: generated paper, never a picture. */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.012 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .35 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 
-/* Dyslexia-friendly font and spacing. */
+/* ---------- Card stock: every control and sheet ---------- */
+
+.btn {
+  --edge: 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+  min-height: 48px; padding: 0 var(--space-lg);
+  border: 0; border-radius: var(--radius-stock);
+  font-weight: 600; color: var(--color-ink); text-decoration: none; cursor: pointer; white-space: nowrap;
+  background: var(--grain), var(--fibre), var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-rule), 0 var(--edge) 0 0 var(--color-edge);
+  margin-bottom: var(--edge);
+  transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap), background-color var(--dur-micro) var(--ease-snap);
+}
+.btn:hover { --edge: 7px; translate: 0 -2px; }
+.btn:active { --edge: 1px; translate: 0 4px; }
+.btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; transition: none; }
+.btn:disabled, .btn[aria-disabled="true"] { --edge: 2px; translate: 0 3px; cursor: not-allowed; color: var(--color-muted); background: var(--color-paper-2); }
+.btn-primary { background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep), 2px calc(var(--edge) + 4px) 10px -3px color-mix(in oklab, var(--color-ink) 32%, transparent); transition-timing-function: var(--ease-spring); }
+.btn-primary:disabled { background: var(--color-paper-3); color: var(--color-muted); box-shadow: 0 var(--edge) 0 0 var(--color-edge); }
+.btn-lg { min-height: 54px; font-size: var(--text-lg); padding: 0 var(--space-xl); }
+@media (max-width: 40rem) { .btn-lg { padding: 0 var(--space-lg); font-size: var(--text-md); } }
+.btn-sm { --edge: 3px; min-height: 40px; padding: 0 var(--space-md); font-size: var(--text-sm); }
+.btn-sm:hover { --edge: 4px; }
+.btn-sm:active { --edge: 1px; translate: 0 2px; }
+
+/* A choice: a row of pills; the chosen one is ink with paper type. */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-2xs);
+  min-height: 40px; padding: 0 var(--space-md);
+  border-radius: var(--radius-pill); border: 1px solid var(--color-field);
+  background: var(--color-card); color: var(--color-ink); font-weight: 500; font-size: var(--text-sm); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-snap), color var(--dur-micro) var(--ease-snap), border-color var(--dur-micro) var(--ease-snap);
+}
+.chip:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
+.chip:active { background: var(--color-paper-3); }
+.chip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; transition: none; }
+.chip:disabled { cursor: not-allowed; color: var(--color-muted); border-color: var(--color-rule); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+.chip[data-tone="tick"][aria-checked="true"] { background: var(--color-tick); border-color: var(--color-tick); }
+.chip[data-tone="pen"][aria-checked="true"] { background: var(--color-pen); border-color: var(--color-pen); }
+.chip[data-tone="bluff"][aria-checked="true"] { background: var(--color-bluff); border-color: var(--color-bluff); }
+
+/* A cut sheet of card: the surface every claim, mode and verdict sits on. */
+.sheet {
+  border-radius: var(--radius-card);
+  background: var(--grain), var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+.sheet-flat { border-radius: var(--radius-stock); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-rule); }
+
+.field {
+  width: 100%; min-height: 48px; padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-field); border-radius: var(--radius-input);
+  background: var(--color-card); color: var(--color-ink);
+  transition: border-color var(--dur-micro) var(--ease-snap);
+}
+.field:hover { border-color: var(--color-ink-2); }
+.field:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; border-color: var(--color-focus); transition: none; }
+.field:disabled { background: var(--color-paper-2); color: var(--color-muted); }
+textarea.field { min-height: 0; }
+
+/* The pear highlighter: emphasis in body text, never in a head. */
+mark { background: color-mix(in oklab, var(--color-accent) 60%, transparent); color: inherit; padding: 0 0.15em; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* Torn bottom edge for the header band, its pale fibre core a pixel proud. */
+.torn { position: relative; }
+.torn::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px;
+  background: var(--color-fringe);
+  clip-path: polygon(0 0, 4% 55%, 9% 20%, 15% 70%, 22% 30%, 28% 80%, 35% 25%, 41% 60%, 48% 15%, 55% 75%, 61% 35%, 68% 85%, 74% 30%, 81% 65%, 87% 20%, 93% 70%, 100% 30%, 100% 0);
+  filter: drop-shadow(1px 2px 1px color-mix(in oklab, var(--color-ink) 12%, transparent));
+}
+
+/* The orchestrated moment: one claim card lifts into place on the home stack. */
+@keyframes card-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+.card-in { animation: card-in var(--dur-long) var(--ease-snap) both; }
+
+/* Timer bar: scaled, never resized. */
+.timer-fill { transform-origin: left center; transition: transform 1s linear; }
+@keyframes pulse-bar { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.pulse-bar { animation: pulse-bar 1s ease-in-out infinite; }
+
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+.mascot-bob { animation: bob 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in, .pulse-bar, .mascot-bob { animation: none; }
+  .timer-fill, .btn, .chip, .field { transition: none; }
+}
+
+/* ---------- Reading options ---------- */
+
 .dyslexic {
-  --font-sans: "OpenDyslexic", "Atkinson Hyperlegible", sans-serif;
-  font-family: var(--font-sans);
+  --font-display: var(--font-dyslexic);
+  --font-body: var(--font-dyslexic);
+  --tracking-display: 0;
+  font-family: var(--font-dyslexic);
   letter-spacing: 0.03em;
   word-spacing: 0.12em;
   line-height: 1.75;
 }
-.dyslexic .ruled {
-  --line: 2.4rem;
-}
-.dyslexic em, .dyslexic i, .dyslexic .italic {
-  font-style: normal;
-}
+.dyslexic em, .dyslexic i, .dyslexic .italic { font-style: normal; }
 
-/* High contrast: pure black on white, heavier rules, no tinted washes. */
+/* High contrast: near-black on near-white, heavier lines, no grain. */
 .high-contrast {
-  --color-paper: #ffffff;
-  --color-rule: #000000;
-  --color-margin: #000000;
-  --color-ink: #000000;
-  --color-ink-soft: #000000;
-  --color-tick: #005a2b;
-  --color-tick-wash: #ffffff;
-  --color-half: #6b3d00;
-  --color-half-wash: #ffffff;
-  --color-pen: #a00018;
-  --color-pen-wash: #ffffff;
-  --color-ghost: #000000;
-  --color-bluff: #5b21b6;
-  --color-bluff-wash: #ffffff;
+  --color-paper: var(--color-hc-paper);
+  --color-paper-2: var(--color-hc-paper);
+  --color-paper-3: var(--color-hc-paper);
+  --color-card: var(--color-hc-paper);
+  --color-white: var(--color-hc-paper);
+  --color-ink: var(--color-hc-ink);
+  --color-ink-2: var(--color-hc-ink);
+  --color-ink-soft: var(--color-hc-ink);
+  --color-muted: var(--color-hc-ink);
+  --color-ghost: var(--color-hc-ink);
+  --color-rule: var(--color-hc-ink);
+  --color-field: var(--color-hc-ink);
+  --color-edge: var(--color-hc-ink);
+  --color-tick: var(--color-hc-tick);
+  --color-pen: var(--color-hc-pen);
+  --color-half: var(--color-hc-half);
+  --color-bluff: var(--color-hc-bluff);
+  --color-tick-wash: var(--color-hc-paper);
+  --color-pen-wash: var(--color-hc-paper);
+  --color-half-wash: var(--color-hc-paper);
+  --color-bluff-wash: var(--color-hc-paper);
+  --grain: none;
+  --fibre: none;
 }
-.high-contrast body, .high-contrast {
-  background: #fff;
-}
-.high-contrast .border, .high-contrast [class*="border-"] {
-  border-width: 2px;
-}
-
-/* Bluff Lab accent: a theatrical violet that never appears elsewhere. */
-@theme {
-  --color-bluff: #6d28d9;
-  --color-bluff-wash: #f1eafe;
-}
-
-@keyframes pulse-bar {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-.pulse-bar {
-  animation: pulse-bar 1s ease-in-out infinite;
-}
-
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-.mascot-bob {
-  animation: bob 2.6s ease-in-out infinite;
-}
-
-:focus-visible {
-  outline: 3px solid #2f6fdf;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* The single orchestrated moment: marks are "written" onto the script when results arrive. */
-@keyframes mark-in {
-  from { opacity: 0; transform: translateX(-4px) rotate(-3deg); }
-  to { opacity: 1; transform: none; }
-}
-.mark {
-  animation: mark-in 380ms ease-out both;
-}
-
-.btn-primary { border-radius: 999px; background: var(--color-ink); color: white; padding: 0.4rem 1rem; font-weight: 700; }
-.btn-primary:disabled { opacity: 0.45; }
-.btn-quiet { border-radius: 999px; border: 1px solid var(--color-rule); background: white; padding: 0.3rem 0.9rem; font-size: 0.875rem; }
-.btn-quiet:disabled { opacity: 0.45; }
+.high-contrast body { background: var(--color-paper); }
+.high-contrast .sheet, .high-contrast .sheet-flat { box-shadow: inset 0 0 0 2px var(--color-ink); }
+.high-contrast .border, .high-contrast [class*="border-"] { border-width: 2px; }

@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 export const MAX_SKETCH_CHARS = 150_000;
+/** Reads a colour token, so the drawing uses the theme's paper and ink. */
+const token = (name: string, fallback: string) =>
+  (typeof window !== "undefined" && getComputedStyle(document.documentElement).getPropertyValue(name).trim()) || fallback;
+
 const W = 640;
 const H = 360;
 
@@ -25,8 +29,14 @@ export function SketchPad({ onAdd, onCancel }: { onAdd: (caption: string, png: s
   useEffect(() => {
     const c = ctx();
     if (!c) return;
-    c.fillStyle = "#ffffff";
+    c.fillStyle = token("--color-card", "Canvas");
     c.fillRect(0, 0, W, H);
+  }, []);
+
+  // Bring the pad into view when it opens below the claim list.
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    canvas.current?.closest(".sheet")?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
   }, []);
 
   const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -49,7 +59,7 @@ export function SketchPad({ onAdd, onCancel }: { onAdd: (caption: string, png: s
     const c = ctx();
     if (!c || !drawing.current || !last.current) return;
     const p = point(e);
-    c.strokeStyle = getComputedStyle(e.currentTarget).getPropertyValue("--sketch-ink").trim() || "#1b2a4a";
+    c.strokeStyle = token("--color-ink", "CanvasText");
     c.lineWidth = 3.5;
     c.lineCap = "round";
     c.lineJoin = "round";
@@ -77,7 +87,7 @@ export function SketchPad({ onAdd, onCancel }: { onAdd: (caption: string, png: s
     const c = ctx();
     if (!c) return;
     history.current = [];
-    c.fillStyle = "#ffffff";
+    c.fillStyle = token("--color-card", "Canvas");
     c.fillRect(0, 0, W, H);
     setInked(false);
   };
@@ -90,31 +100,31 @@ export function SketchPad({ onAdd, onCancel }: { onAdd: (caption: string, png: s
   };
 
   return (
-    <div className="sketch-pad mt-3 rounded-lg border-2 border-ink bg-paper p-3">
-      <p className="font-bold">Sketch it</p>
+    <div className="sheet mt-4 p-5">
+      <p className="font-semibold">Sketch it</p>
       <p className="text-sm text-ink-soft">Draw the diagram, then write one sentence saying what it shows. The sentence is what gets checked.</p>
       <canvas
         ref={canvas} width={W} height={H}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}
-        className="mt-2 aspect-video w-full touch-none rounded-md border border-rule bg-white"
+        className="mt-3 aspect-video w-full touch-none rounded-input bg-white ring-1 ring-field"
         role="img" aria-label="Drawing area"
       />
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={undo} disabled={!inked} className="btn-quiet">Undo</button>
-        <button type="button" onClick={clear} disabled={!inked} className="btn-quiet">Clear</button>
+        <button type="button" onClick={undo} disabled={!inked} className="btn btn-sm">Undo</button>
+        <button type="button" onClick={clear} disabled={!inked} className="btn btn-sm">Clear</button>
       </div>
-      <label htmlFor="sketch-caption" className="mt-3 block text-sm font-bold">What does your sketch show?</label>
+      <label htmlFor="sketch-caption" className="mt-3 block text-sm font-semibold">What does your sketch show?</label>
       <input
         id="sketch-caption" value={caption} maxLength={300}
         onChange={(e) => { setCaption(e.target.value); setError(""); }}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
         placeholder="For example: the TLB is checked before the page table"
-        className="mt-1 w-full rounded-md border border-rule bg-white px-3 py-2"
+        className="field mt-1"
       />
       {error && <p role="alert" className="mt-1 text-sm text-pen">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={add} disabled={!inked || !caption.trim()} className="btn-primary">Add sketch card</button>
-        <button type="button" onClick={onCancel} className="btn-quiet">Cancel</button>
+        <button type="button" onClick={add} disabled={!inked || !caption.trim()} className="btn btn-primary btn-sm">Add sketch card</button>
+        <button type="button" onClick={onCancel} className="btn btn-sm">Cancel</button>
       </div>
     </div>
   );

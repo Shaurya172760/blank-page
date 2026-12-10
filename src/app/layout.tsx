@@ -15,13 +15,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="antialiased">
         <PrefsProvider>
-          <header className="border-b border-rule bg-white">
+          <header className="torn bg-paper-2">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <Link href="/" className="text-2xl font-bold tracking-tight">Blank Page</Link>
+              <Link href="/" className="font-display text-2xl font-semibold tracking-[-0.03em] no-underline">Blank Page</Link>
               <AccessibilityBar />
             </div>
           </header>
-          <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
+          <main className="mx-auto max-w-6xl px-5 pt-10 pb-16">{children}</main>
         </PrefsProvider>
       </body>
     </html>

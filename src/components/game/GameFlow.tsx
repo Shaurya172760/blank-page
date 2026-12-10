@@ -155,14 +155,14 @@ export function GameFlow({ mode, initial, onExit }: {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="setup-h">
         <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a classmate I’ve prepared." : "Add your notes. I’ll hide them while you write."} />
-        <h1 id="setup-h" className="mt-6 text-3xl font-bold">{mode === "demo" ? "Play against a classmate" : "Solo blurt"}</h1>
+        <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Play against a classmate" : "Solo blurt"}</h1>
         {mode === "demo" ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-6 grid gap-5 sm:grid-cols-3">
             {DEMO_PACKS.map((p) => (
               <button key={p.id} type="button" onClick={() => { choosePack(p.id); startIndexing(p.notes, p); setStep("write"); }}
-                className="rounded-lg border-2 border-ink bg-white p-4 text-left shadow-[3px_3px_0_var(--color-ink)] hover:-translate-y-0.5">
+                className="sheet p-5 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
                 <p className="text-sm text-ink-soft">{p.subject}</p>
-                <p className="mt-1 text-lg font-bold">{p.title}</p>
+                <p className="mt-1 text-lg font-semibold">{p.title}</p>
                 <p className="mt-2 text-sm">vs. {p.friend.name}</p>
               </button>
             ))}
@@ -170,11 +170,11 @@ export function GameFlow({ mode, initial, onExit }: {
         ) : (
           <div className="mt-4">
             <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={(n) => { setNotes(n); }} onPack={choosePack} />
-            {error && <p role="alert" className="mt-3 rounded-md border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-            <button type="button" onClick={lockNotes} className="mt-5 rounded-md bg-ink px-6 py-3 text-lg font-bold text-white">Lock my notes and start</button>
+            {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+            <button type="button" onClick={lockNotes} className="btn btn-primary btn-lg mt-5">Lock my notes and start</button>
           </div>
         )}
-        <button type="button" onClick={onExit} className="mt-6 text-sm underline">Back to home</button>
+        <button type="button" onClick={onExit} className="btn btn-sm mt-8">Back to home</button>
       </section>
     );
   }
@@ -184,32 +184,32 @@ export function GameFlow({ mode, initial, onExit }: {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="write-h">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full border px-3 py-1 text-sm font-bold ${sourceMap ? "border-tick text-tick" : mapError ? "border-pen text-pen" : "border-ink-soft text-ink-soft"}`} role="status">
-            {sourceMap ? `🔒 Notes locked and indexed (${conceptCount} concepts hidden)` : mapError ? `Couldn’t index notes: ${mapError}` : "🔒 Notes locked. Indexing…"}
+          <span className={`rounded-pill px-3 py-1 text-sm font-semibold ${sourceMap ? "bg-tick-wash text-tick" : mapError ? "bg-pen-wash text-pen" : "bg-paper-2 text-ink-soft"}`} role="status">
+            {sourceMap ? `Notes locked and indexed (${conceptCount} concepts hidden)` : mapError ? `Couldn’t index notes: ${mapError}` : "Notes locked. Indexing…"}
           </span>
-          {mapError && <button type="button" onClick={() => startIndexing(notes, pack)} className="text-sm font-bold underline">Try again</button>}
+          {mapError && <button type="button" onClick={() => startIndexing(notes, pack)} className="btn btn-sm">Try again</button>}
         </div>
-        <h1 id="write-h" className="mt-4 text-3xl font-bold">{topic || "Your topic"}</h1>
-        <p className="text-ink-soft">Write everything you remember. Facts, steps, causes, examples. No peeking.</p>
+        <h1 id="write-h" className="mt-5 text-[length:var(--text-3xl)]">{topic || "Your topic"}</h1>
+        <p className="mt-2 text-ink-soft">Write everything you remember. Facts, steps, causes, examples. No peeking.</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {!prefs.untimed && TIMERS.map((t) => (
             <button key={t.secs} type="button" aria-pressed={timer === t.secs} onClick={() => setTimer(t.secs)}
-              className={`rounded-full border px-3 py-1 text-sm ${timer === t.secs ? "border-ink bg-ink text-white" : "border-rule bg-white"}`}>{t.label}</button>
+              className="chip">{t.label}</button>
           ))}
           {mode === "solo" && (
             <label className="ml-auto flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={bluffLab} onChange={(e) => { setBluffLab(e.target.checked); setBluffKey(null); }} className="size-4 accent-bluff" />
+              <input type="checkbox" checked={bluffLab} onChange={(e) => { setBluffLab(e.target.checked); setBluffKey(null); }} className="size-5 accent-bluff" />
               Bluff Lab
             </label>
           )}
         </div>
         <div className="mt-3"><Timer key={timer} seconds={timer} untimed={prefs.untimed} running onExpire={() => setTimeUp(true)} /></div>
-        {timeUp && <p className="mt-2 text-sm font-bold text-pen" role="status">Time’s up! Finish your sentence, tag your bluff and lock in.</p>}
+        {timeUp && <p className="mt-2 text-sm font-semibold text-pen" role="status">Time’s up! Finish your sentence, tag your bluff and lock in.</p>}
 
         {bluffLab && (
-          <div className="mt-4 rounded-lg border-2 border-bluff bg-bluff-wash p-3">
-            <p className="font-bold text-bluff">🎭 Bluff Lab is on</p>
+          <div className="mt-5 rounded-stock bg-bluff-wash p-4 ring-1 ring-bluff">
+            <p className="font-semibold text-bluff">Bluff Lab is on</p>
             <p className="text-sm">Include one plausible lie that sounds completely real, then tag it as your bluff. {mode === "demo" ? `${friend?.name} will try to spot it.` : "I’ll check whether it really is false."}</p>
           </div>
         )}
@@ -218,17 +218,17 @@ export function GameFlow({ mode, initial, onExit }: {
           <ClaimEditor claims={claims} setClaims={(c) => { setClaims(c); setUsedSample(false); }} bluffKey={bluffKey} setBluffKey={setBluffKey} bluffLab={bluffLab} />
         </div>
 
-        {error && <p role="alert" className="mt-4 rounded-md border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {pack ? (
-            <button type="button" onClick={useSample} className="text-sm font-bold underline underline-offset-4">
+            <button type="button" onClick={useSample} className="text-sm font-semibold text-accent-2 underline underline-offset-4 hover:text-ink">
               Short on time? Use a sample answer
             </button>
           ) : <span />}
           <div className="text-right">
             <button type="button" onClick={lockIn} disabled={!canLock}
-              className="rounded-md bg-pen px-6 py-3 text-lg font-bold text-white disabled:opacity-40">
+              className="btn btn-primary btn-lg">
               Lock in my write-up
             </button>
             {!canLock && (
@@ -246,13 +246,13 @@ export function GameFlow({ mode, initial, onExit }: {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="check-h">
         <Mascot mood="thinking" say={<>Your turn to mark {friend.name}. One of these is a deliberate bluff. Can you find it, and any honest mistakes?</>} />
-        <h1 id="check-h" className="mt-6 text-3xl font-bold">Swap and check</h1>
+        <h1 id="check-h" className="mt-8 text-[length:var(--text-3xl)]">Swap and check</h1>
         <p className="text-ink-soft">{friend.name} wrote these from memory. Your notes are still hidden.</p>
         <div className="mt-4">
           <PeerCheckPanel partnerName={friend.name} claims={friend.claims} check={check} setCheck={setCheck} bluffLab={bluffLab} />
         </div>
-        {error && <p role="alert" className="mt-4 rounded-md border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-        <button type="button" onClick={() => runVerdict(check)} className="mt-6 rounded-md bg-pen px-6 py-3 text-lg font-bold text-white">
+        {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+        <button type="button" onClick={() => runVerdict(check)} className="btn btn-primary btn-lg mt-6">
           Submit my marking
         </button>
       </section>

@@ -11,8 +11,7 @@
     "gate": "tsx scripts/gate.ts"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible": "^5.3.1",
-    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/lexend": "^5.3.1",
     "@fontsource/opendyslexic": "^5.3.1",
     "@upstash/redis": "^1.41.1",
     "@vercel/oidc": "^5.1.0",

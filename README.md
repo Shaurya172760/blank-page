@@ -1,43 +1,111 @@
 # Blank Page
 
-**Write what you remember. See what you missed.**
+**Write what you remember. Find out what you missed.**
 
-Blank Page is a study tool for Ryze Hacks 2026 (AI in Education). You add your notes, hide them, and write everything you can remember about the topic on a blank page. Blank Page then marks your page against **your own notes**: what you got, what you half-remembered, what you missed and what you got wrong. You finish with a short study pack aimed at your gaps.
+Live: https://blank-page-ruby.vercel.app · Built for Ryze Hacks 2026, theme: AI in Education.
 
-Coming next: **play with friends.** Everyone writes on their own first, then you swap and mark each other's pages (optionally hiding one deliberate "bluff" for your friend to catch) before the AI checks both and shows who caught what.
+Blank Page is a recall game for students. You hide your notes and write down everything you remember, one sentence at a time. Each sentence becomes a claim card. You can also hide one deliberate lie, your bluff. Then you swap pages with a friend and mark each other: true, error, or the bluff. Last, the AI checks both pages against your own notes. Every verdict quotes the notes as proof, and you get a short study pack aimed at what you missed.
 
-## Why it works
+## The problem
 
-- Writing down everything you remember (free recall, or "blurting") produced more learning than studying with concept maps in a randomised study published in *Science* (Karpicke & Blunt, 2011).
-- Recall only helps if you find out what you got wrong. Blank Page does that part, quoting your notes as evidence.
-- Peer assessment improves performance (meta-analysis of 54 studies, g = 0.31; Double, McGrane & Hopfenbeck, 2020), and recalling individually before collaborating avoids "collaborative inhibition" while keeping the later benefits of group recall (Wei et al., 2025).
+Most students revise by rereading, which feels productive but teaches little. Writing from memory works much better, but students rarely do it, for two reasons. A blank page is uncomfortable, and nobody tells you what you got wrong or left out. Asking a chatbot to mark your writing doesn't fix this, because it can mark you against things your course never taught, and you can't tell when it is guessing.
+
+## How Blank Page answers it
+
+- **Recall first.** You write before you see anything. The game makes the blank page the point, with a timer, a sample answer if you are stuck, voice input and a sketch pad for diagrams.
+- **A friend makes it social, and the bluff makes it sharp.** To catch a bluff you have to know the topic, so marking someone else is revision too. Each of you scores for claims you got right, bluffs you spotted and mistakes you caught.
+- **Marked only against your notes.** The AI never marks you against the internet. Anything your notes don't cover is shown as "not in your notes", never as wrong.
+- **Come back in 48 hours.** Each finished round can go into your calendar as a re-blurt (a .ics file or Google Calendar), and it waits on the home page when it is due.
+
+## Ways to play
+
+| Mode | What happens |
+| --- | --- |
+| **Play vs. a classmate** | No sign-up and no notes needed. Pick one of three study sheets (OS virtual memory, cellular respiration, limits and continuity). A prepared classmate has written 6 claims: 4 true, 1 honest mistake and 1 bluff. You write, then mark theirs, then see the verdict. |
+| **Solo blurt** | Paste notes or upload a PDF, Word or text file (up to 10 MB, about 25 pages; files are read in your browser and never uploaded). Write from memory, optionally with Bluff Lab, and get marked. |
+| **2-player room** | Create a room, share the 4-letter code or link, and both write at the same time against one shared timer. Then you swap, mark each other and get one joint verdict. |
+
+The results come in five stages: the bluff reveal, the fact check with quotes, "grading the grader" (how well each of you marked), shared blind spots (what neither of you wrote) and the study pack (fix-the-mistake, fill-in-the-blank and why-the-bluff-was-wrong drills).
 
 ## How the AI is kept honest
 
-The AI only reads and explains. Code checks it:
+The AI reads and explains. Code does the checking.
 
-1. Key points are extracted from your notes, each with a quote. Points whose quote isn't really in your notes are thrown away.
-2. Every tick on your page must point at words you actually wrote. Every "wrong" must quote both your page and the line in your notes that contradicts it. If either quote can't be found, the issue is hidden (and counted).
-3. Things that aren't in your notes are never marked wrong, only flagged as "not in your notes".
-4. Practice questions are kept only if their answer is backed by a quote from your notes.
+1. **Notes become a hidden index.** When notes are locked, the AI turns them into 6 to 30 key concepts, each with an exact quote. A concept whose quote isn't really in the notes is dropped.
+2. **One structured verdict.** Both pages, both sets of marks and the index go to the AI in one call. It returns JSON that is checked against a schema.
+3. **Every verdict must quote the notes.** Code looks for each quote in the notes, allowing small differences in wording. If the quote isn't found, the verdict is downgraded to "not in your notes".
+4. **Scores are computed in code, never by the AI.** That covers coverage, bluffs caught, false alarms and points (`src/lib/game/score.ts`).
+5. **Drills must be backed by the notes too.** A drill without a real quote is dropped.
 
-Quote matching lives in `src/lib/engine/verify.ts` and is unit-tested.
+Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applies these rules lives in `src/lib/game/assemble.ts`. Both are unit-tested.
 
-## Run it
+### How well it works
+
+- On all three demo topics, the AI's verdict got every planted claim right: 12 true claims marked supported, 3 honest mistakes marked as errors and all 6 bluffs identified. The saved verdicts are checked by `tests/baked.test.ts`.
+- An earlier accuracy test across 9 write-ups in biology, history and economics found 9 of 9 planted errors and 18 of 18 omissions, with 0 correct statements wrongly flagged. Run it with `npm run gate`.
+- A typical round costs about 1 to 1.5 US cents in AI usage. The demo topics cost nothing, because their verdicts are saved in the app.
+
+## Accessibility
+
+There is a reading options bar on every screen:
+
+- **Untimed** turns the countdown into a calm stopwatch.
+- **Dyslexia font** switches to OpenDyslexic with wider spacing.
+- **High contrast** switches to near-black on near-white with heavier lines.
+
+You can also say your claims with your voice (Web Speech API) or draw them. Every colour state also has a word, so nothing is shown by colour alone. The body face is Lexend, which was designed for reading fluency. Every control works by keyboard with a visible focus ring, and the app respects reduced motion. The sketch pad needs a pointer, but the claim it captions can always be typed instead.
+
+## Tools, APIs and models
+
+- **Next.js 15** (App Router), **React 19**, **TypeScript**, **Tailwind CSS 4**, **Zod**
+- **Google Gemini 2.5 Flash** through the **Vercel AI Gateway**, with direct Gemini API access (Gemini 3 Flash) and Anthropic Claude as fallbacks
+- **Upstash Redis** (via Vercel Marketplace) for 2-player rooms
+- **Vercel** for hosting
+- **unpdf** and **mammoth** to read PDF and Word files in the browser
+- **Web Speech API** for voice input, the Canvas API for sketches
+- Fonts: **Lexend** and **OpenDyslexic** (Fontsource, self-hosted)
+- Built with **Claude** (Anthropic) as a coding assistant. Visual design system: Hallmark, theme "Hum".
+
+## Run it locally
 
 ```bash
 npm install
-echo "GEMINI_API_KEY=your-key" > .env.local   # free key from Google AI Studio
+echo "GEMINI_API_KEY=your-key" > .env.local   # a free key from Google AI Studio
 npm run dev
 ```
 
-No key? Click **Try it with sample notes** for a full demo with no API calls.
+With no key, **Play vs. a classmate** still runs end to end using the saved verdicts.
 
-- `npm test` runs the unit tests.
-- `npm run gate` runs the accuracy test: 9 sample write-ups across biology, history and economics with planted mistakes and omissions, measuring how many the AI catches and how many problems it invents.
+| Setting | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Direct Gemini access |
+| `AI_PROVIDER` | `gateway`, `gemini` or `anthropic` (first choice; the others are fallbacks) |
+| `GATEWAY_MODELS` | Comma-separated AI Gateway models, default `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` |
+| `ANTHROPIC_API_KEY` | Claude as a fallback |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis for rooms; without them, rooms live in memory, which is fine for one local server |
+| `GATE_TOKEN` | Enables `/api/health` and `/api/gate` on a deployed site |
 
-Optional settings: `AI_PROVIDER=gemini|anthropic`, `GEMINI_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, and `GATE_TOKEN` (enables `/api/gate?token=…&topic=0` on a deployed site).
+## Tests
 
-## Built with
+```bash
+npm test          # unit tests: quote matching, file reading, scoring, verdict assembly, saved demo verdicts
+npm run gate      # live accuracy test against the AI (needs a key)
+npx tsc --noEmit  # type check
+```
 
-Next.js, React, TypeScript, Tailwind CSS, Zod, unpdf (PDF text), mammoth (Word text), Google Gemini API (or Claude API), Atkinson Hyperlegible and Caveat fonts. Built with Claude (Anthropic) as an AI coding assistant during the hackathon window.
+## Project map
+
+```
+src/app/                 pages (home, /room, /room/[code]) and API routes
+src/components/game/     claim editor, sketch pad, peer check, verdict, timer, mascot
+src/lib/ai/provider.ts   AI provider chain (gateway, Gemini, Anthropic) with timeouts and fallbacks
+src/lib/game/            source map, verdict prompt, assembly, scoring, demo packs, re-blurt
+src/lib/room/            room store (Redis or memory) and room logic
+src/lib/engine/verify.ts quote verification
+```
+
+## The research behind it
+
+- Karpicke & Blunt (2011), *Science*: practising recall produced more learning than elaborative study with concept maps.
+- Double, McGrane & Hopfenbeck (2020), *Educational Psychology Review*: a meta-analysis of 54 studies found peer assessment improves performance (g = 0.31).
+- Recalling on your own before working together avoids "collaborative inhibition" and keeps the later benefits of group recall (Wei et al., 2025).

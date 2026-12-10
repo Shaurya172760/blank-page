@@ -104,8 +104,8 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         {claims.map((c, i) => {
           const isBluff = bluffKey === c.key;
           return (
-            <li key={c.key} className={`flex items-start gap-3 rounded-lg border bg-white p-3 shadow-sm ${isBluff ? "border-bluff ring-2 ring-bluff" : "border-rule"}`}>
-              <span className="mt-1 w-7 shrink-0 text-right font-bold tabular-nums text-ink-soft">{i + 1}</span>
+            <li key={c.key} className={`sheet-flat flex items-start gap-3 p-3 ${isBluff ? "ring-2 ring-bluff" : ""}`}>
+              <span className="mt-1 w-7 shrink-0 text-right font-semibold tabular-nums text-ink-soft">{i + 1}</span>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.sketch} alt={`Your sketch: ${c.text}`} className="h-16 w-28 shrink-0 rounded border border-rule object-contain bg-white" />
@@ -115,16 +115,16 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 value={c.text}
                 disabled={disabled}
                 onChange={(e) => edit(c.key, e.target.value.replace(/\n/g, " "))}
-                rows={Math.max(1, Math.ceil(c.text.length / 70))}
-                className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none focus-visible:outline-2"
+                rows={Math.max(1, Math.ceil(c.text.length / 55))}
+                className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
               />
               {bluffLab && (
-                <label className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-sm ${isBluff ? "border-bluff bg-bluff text-white" : "border-rule text-ink-soft hover:border-bluff"}`}>
+                <label className={`chip shrink-0 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${isBluff ? "!border-bluff !bg-bluff !text-white" : ""}`}>
                   <input type="radio" name="bluff" className="sr-only" checked={isBluff} disabled={disabled} onChange={() => setBluffKey(c.key)} />
-                  🎭 {isBluff ? "My bluff" : "Mark as bluff"}
+                  {isBluff ? "My bluff" : "Mark as bluff"}
                 </label>
               )}
-              <button type="button" onClick={() => remove(c.key)} disabled={disabled} className="shrink-0 px-1 text-ink-soft hover:text-pen" aria-label={`Delete claim ${i + 1}`}>
+              <button type="button" onClick={() => remove(c.key)} disabled={disabled} className="shrink-0 rounded-pill px-2 py-1 text-ink-soft hover:bg-pen-wash hover:text-pen active:bg-pen-wash" aria-label={`Delete claim ${i + 1}`}>
                 ✕
               </button>
             </li>
@@ -132,7 +132,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         })}
       </ol>
 
-      <div className="mt-3 rounded-lg border-2 border-ink bg-white p-3 focus-within:shadow-[3px_3px_0_var(--color-ink)]">
+      <div className="sheet mt-4 p-4 ring-1 ring-field focus-within:ring-2 focus-within:ring-focus">
         <label htmlFor="draft" className="sr-only">Write a claim</label>
         <textarea
           id="draft" value={draft} disabled={disabled} autoFocus rows={3}
@@ -148,14 +148,14 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
           <span>Press Enter or end a sentence with a full stop to make a card.</span>
           <span className="flex flex-wrap gap-2">
           {!sketching && sketches < MAX_SKETCHES && (
-            <button type="button" onClick={() => setSketching(true)} disabled={disabled} className="rounded-full border border-ink px-3 py-1 font-bold text-ink">
+            <button type="button" onClick={() => setSketching(true)} disabled={disabled} className="btn btn-sm">
               Draw it instead
             </button>
           )}
           {voiceOk && (
             <button type="button" onClick={toggleVoice} disabled={disabled} aria-pressed={listening}
-              className={`rounded-full border px-3 py-1 font-bold ${listening ? "border-pen bg-pen text-white" : "border-ink text-ink"}`}>
-              {listening ? "● Listening… tap to stop" : "🎤 Say it instead"}
+              className={`btn btn-sm ${listening ? "!bg-pen-wash !text-pen" : ""}`}>
+              {listening ? "Listening. Tap to stop" : "Say it instead"}
             </button>
           )}
           </span>

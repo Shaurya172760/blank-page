@@ -36,10 +36,10 @@ export function NotesLoader({ topic, setTopic, notes, setNotes, onPack }: {
     <div className="space-y-4">
       {onPack && (
         <div>
-          <p className="font-bold">Use a ready-made study sheet</p>
+          <p className="font-semibold">Use a ready-made study sheet</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {DEMO_PACKS.map((p) => (
-              <button key={p.id} type="button" onClick={() => onPack(p.id)} className="rounded-full border border-ink bg-white px-3 py-1 text-sm font-bold">
+              <button key={p.id} type="button" onClick={() => onPack(p.id)} className="chip">
                 {p.title}
               </button>
             ))}
@@ -47,14 +47,14 @@ export function NotesLoader({ topic, setTopic, notes, setNotes, onPack }: {
         </div>
       )}
       <div>
-        <label htmlFor="topic" className="block font-bold">Topic</label>
+        <label htmlFor="topic" className="block font-semibold">Topic</label>
         <input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="For example: The French Revolution"
-          className="mt-1 w-full rounded-md border border-rule bg-white px-3 py-2" />
+          className="field mt-1" />
       </div>
       <div>
         <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="notes" className="block font-bold">Your notes</label>
-          <label className="cursor-pointer text-sm font-bold underline underline-offset-4 focus-within:outline focus-within:outline-2">
+          <label htmlFor="notes" className="block font-semibold">Your notes</label>
+          <label className="btn btn-sm cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus">
             {reading ? "Reading file…" : "Upload PDF, Word or text"}
             <input type="file" className="sr-only" disabled={reading}
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
@@ -67,7 +67,7 @@ export function NotesLoader({ topic, setTopic, notes, setNotes, onPack }: {
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); onFile(e.dataTransfer.files?.[0]); }}
           placeholder="Paste your class notes or a textbook section, or drop a PDF, Word or text file here."
-          className={`mt-1 w-full rounded-md border bg-white p-3 ${dragging ? "border-2 border-dashed border-ink" : "border-rule"}`} />
+          className={`field mt-1 p-3 ${dragging ? "ring-2 ring-focus" : ""}`} />
         {note && <p className="text-sm text-tick" role="status">{note}</p>}
         {error && <p className="text-sm text-pen" role="alert">{error}</p>}
         {notes.length > MAX_NOTES_CHARS && (

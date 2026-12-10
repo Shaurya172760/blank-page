@@ -11,7 +11,7 @@ const OPTIONS = [
 export function AccessibilityBar() {
   const { prefs, set } = usePrefs();
   return (
-    <div role="group" aria-label="Accessibility options" className="flex flex-wrap items-center gap-2 text-sm">
+    <div role="group" aria-label="Reading options" className="flex flex-wrap items-center gap-2">
       {OPTIONS.map((o) => (
         <button
           key={o.key}
@@ -19,9 +19,9 @@ export function AccessibilityBar() {
           aria-pressed={prefs[o.key]}
           title={o.hint}
           onClick={() => set({ [o.key]: !prefs[o.key] })}
-          className={`rounded-full border px-3 py-1 ${prefs[o.key] ? "border-ink bg-ink text-white" : "border-rule bg-white text-ink"}`}
+          className="chip"
         >
-          {prefs[o.key] ? "✓ " : ""}{o.label}
+          {o.label}{prefs[o.key] ? <span className="sr-only"> (on)</span> : null}
         </button>
       ))}
     </div>

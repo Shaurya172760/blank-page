@@ -51,12 +51,12 @@ export function Timer({ seconds, untimed, running, onExpire, startedAt, clockOff
     <div>
       <div className="flex items-center justify-between text-sm">
         <span className="text-ink-soft">{label}</span>
-        <span className={`tabular-nums text-lg font-bold ${urgent ? "text-pen" : ""}`} aria-live={left <= 15 && left % 5 === 0 ? "polite" : "off"}>
+        <span className={`tabular-nums text-lg font-semibold ${urgent ? "text-pen" : ""}`} aria-live={left <= 15 && left % 5 === 0 ? "polite" : "off"}>
           {left === 0 ? "Time’s up" : fmt(left)}
         </span>
       </div>
-      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-rule" role="progressbar" aria-valuemin={0} aria-valuemax={seconds} aria-valuenow={left} aria-label="Time remaining">
-        <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${urgent ? "bg-pen pulse-bar" : "bg-ink"}`} style={{ width: `${pct}%` }} />
+      <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-paper-3" role="progressbar" aria-valuemin={0} aria-valuemax={seconds} aria-valuenow={left} aria-label="Time remaining">
+        <div className={`timer-fill h-full w-full rounded-full ${urgent ? "bg-pen pulse-bar" : "bg-ink"}`} style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );
