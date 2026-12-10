@@ -36,15 +36,21 @@ function matching(keyPoints: KeyPoint[], keywords: string[]): KeyPoint[] {
 
 export const topicCount = topics.length;
 
-export async function runTopic(index: number, delayMs = 0) {
+export async function runTopic(index: number, delayMs = 0, only?: number) {
   const topic = topics[index];
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const timings: Record<string, number> = {};
+  let t = Date.now();
   const kp = await extractKeyPoints(topic.notes);
+  timings.keyPointsMs = Date.now() - t;
   const scores: WriteupScore[] = [];
 
-  for (const w of topic.writeups) {
+  const list = only === undefined ? topic.writeups : [topic.writeups[only]];
+  for (const w of list) {
     if (delayMs) await sleep(delayMs);
+    t = Date.now();
     const g = await gradeWriteup(topic.notes, kp.keyPoints, w.text);
+    timings[`${w.id}Ms`] = Date.now() - t;
     const wrong = g.issues.filter((i) => i.type === "wrong");
     const status = (k: KeyPoint) => g.points.find((p) => p.id === k.id)?.status ?? "missed";
     const s: WriteupScore = {
@@ -67,7 +73,7 @@ export async function runTopic(index: number, delayMs = 0) {
     }
     scores.push(s);
   }
-  return { topic: topic.name, keyPoints: kp.keyPoints.length, scores };
+  return { topic: topic.name, keyPoints: kp.keyPoints.length, scores, timings };
 }
 
 export function summarise(all: WriteupScore[]) {
