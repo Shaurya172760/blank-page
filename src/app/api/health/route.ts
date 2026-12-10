@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { gatewayCredits, ping } from "@/lib/ai/provider";
+import { storeCheck } from "@/lib/room/store";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,10 +12,11 @@ export async function GET(req: Request) {
   if (!token || url.searchParams.get("token") !== token) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const credits = await gatewayCredits();
+  const [credits, store] = await Promise.all([gatewayCredits(), storeCheck()]);
+  if (url.searchParams.get("only") === "store") return NextResponse.json({ store, credits });
   try {
-    return NextResponse.json({ ...(await ping(url.searchParams.get("model") ?? undefined)), credits });
+    return NextResponse.json({ ...(await ping(url.searchParams.get("model") ?? undefined)), credits, store });
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message, credits }, { status: 500 });
+    return NextResponse.json({ error: (err as Error).message, credits, store }, { status: 500 });
   }
 }

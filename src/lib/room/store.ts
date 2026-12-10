@@ -61,3 +61,19 @@ export function roomStore(): RoomStore {
 export function storeKind() {
   return redisFromEnv() ? "redis" : "memory";
 }
+
+/** Writes, reads and deletes a short-lived key to prove the database answers. */
+export async function storeCheck(): Promise<{ kind: string; ok: boolean; ms?: number; error?: string }> {
+  const r = redisFromEnv();
+  if (!r) return { kind: "memory", ok: false, error: "No Redis env vars found" };
+  const t = Date.now();
+  try {
+    const key = `health:${t}`;
+    await r.set(key, "ok", { ex: 30 });
+    const v = await r.get(key);
+    await r.del(key);
+    return { kind: "redis", ok: v === "ok", ms: Date.now() - t };
+  } catch (err) {
+    return { kind: "redis", ok: false, error: (err as Error).message };
+  }
+}
