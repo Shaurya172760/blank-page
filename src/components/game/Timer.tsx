@@ -56,7 +56,7 @@ export function Timer({ seconds, untimed, running, onExpire, startedAt, clockOff
         </span>
       </div>
       <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-paper-3" role="progressbar" aria-valuemin={0} aria-valuemax={seconds} aria-valuenow={left} aria-label="Time remaining">
-        <div className={`timer-fill h-full w-full rounded-full ${urgent ? "bg-pen pulse-bar" : "bg-ink"}`} style={{ transform: `scaleX(${pct / 100})` }} />
+        <div className={`timer-fill h-full w-full rounded-full ${urgent ? "!bg-pen pulse-bar" : ""}`} style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );

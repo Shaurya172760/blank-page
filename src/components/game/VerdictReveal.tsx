@@ -70,7 +70,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
     mood = c.falseAlarms.length ? "shocked" : "hyped";
     line = c.falseAlarms.length
       ? "Careful: you flagged something that was right. That usually means a mix-up of your own."
-      : <>You caught {c.realErrorsCaught} of {c.totalRealErrors} real {c.totalRealErrors === 1 ? "mistake" : "mistakes"}.</>;
+      : c.totalRealErrors === 0 ? <>There were no honest mistakes to catch this time.</> : <>You caught {c.realErrorsCaught} of {c.totalRealErrors} real {c.totalRealErrors === 1 ? "mistake" : "mistakes"}.</>;
   } else if (stage === "blind") {
     mood = verdict.sharedBlindSpotIds.length ? "thinking" : "hyped";
     line = verdict.sharedBlindSpotIds.length
@@ -97,7 +97,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
         <p className="mt-1 text-sm text-ink-soft">{a.explanation}</p>
         {a.evidenceQuote && (
           <details className="mt-1 text-sm">
-            <summary className="cursor-pointer font-semibold">Show the line from your notes{a.conceptId ? ` (${a.conceptId}: ${concept(a.conceptId)?.title})` : ""}</summary>
+            <summary className="cursor-pointer text-sm font-medium text-muted hover:text-ink">Show the line from your notes{a.conceptId ? ` (${a.conceptId}: ${concept(a.conceptId)?.title})` : ""}</summary>
             <p className="mt-1 border-l-4 border-rule pl-3 italic">“{a.evidenceQuote}”</p>
           </details>
         )}
@@ -170,7 +170,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
               <div key={idx}>
                 <h2 className="text-xl font-semibold">{idx === me ? "Your claims" : `${s.name}’s claims`}</h2>
                 <ul className="mt-2 space-y-2">
-                  {s.claims.map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch))}
+                  {[...s.claims].sort((x, y) => Number(verdict.audits[x.id]?.groundTruth === "SUPPORTED") - Number(verdict.audits[y.id]?.groundTruth === "SUPPORTED")).map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch))}
                 </ul>
               </div>
             ))}
@@ -185,9 +185,9 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
               const partnerName = verdict.players[1 - idx].name;
               return (
                 <div key={idx} className="sheet-flat p-5">
-                  <h2 className="font-semibold">{idx === me ? "How you checked" : `How ${p.name} checked`} {partnerName === p.name ? "" : idx === me ? partnerName : "you"}</h2>
+                  <h2 className="text-xl">{idx === me ? "How you checked" : `How ${p.name} checked`} {partnerName === p.name ? "" : idx === me ? partnerName : "you"}</h2>
                   <ul className="mt-2 space-y-1">
-                    <li>Real mistakes caught: <b>{c.realErrorsCaught} of {c.totalRealErrors}</b></li>
+                    <li>Real mistakes caught: <b>{c.totalRealErrors === 0 ? "none to catch" : `${c.realErrorsCaught} of ${c.totalRealErrors}`}</b></li>
                     <li>Bluff: <b>{c.bluffCaught === null ? "none to catch" : c.bluffCaught ? "sniped" : c.bluffMarkedAsError ? "flagged as an error" : "missed"}</b></li>
                     <li>False alarms: <b>{c.falseAlarms.length}</b></li>
                     <li>Missing ideas named correctly: <b>{c.missingFlaggedCorrectly.length}</b></li>
@@ -243,12 +243,12 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
               <h2 className="text-xl font-semibold">Your drills</h2>
               <div className="mt-2"><StudyPack drills={you.drills} /></div>
             </div>
-            <aside className="sheet p-5">
+            <aside className="sheet self-start p-5">
               <h2 className="text-lg font-semibold">Re-blurt in 48 hours</h2>
               <p className="mt-1 text-sm">Recalling again after a gap is what makes it stick. Add a reminder:</p>
               {saved && (
                 <div className="mt-3 flex flex-col gap-2">
-                  <a href={googleCalendarUrl(saved, window.location.origin)} target="_blank" rel="noreferrer" className="rounded-input border border-ink px-3 py-2 text-center font-semibold">Add to Google Calendar</a>
+                  <a href={googleCalendarUrl(saved, window.location.origin)} target="_blank" rel="noreferrer" className="btn btn-sm no-underline">Add to Google Calendar</a>
                   <button type="button" onClick={() => downloadIcs(saved, window.location.origin)} className="btn btn-sm">Download calendar file (.ics)</button>
                 </div>
               )}

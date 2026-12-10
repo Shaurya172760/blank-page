@@ -47,8 +47,8 @@ function Home() {
       <section className="grid items-center gap-10 pt-6 pb-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <div>
           <h1 className="max-w-[14ch] text-[length:var(--text-display-s)] leading-[1.04]">Write what you remember. Find out what you missed.</h1>
-          <p className="lead mt-5 text-ink-2">Hide your notes, recall everything, then swap and mark a friend’s page.</p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <p className="lead mt-5 text-ink-2">Recall it, swap with a friend, get marked against your own notes.</p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <button type="button" onClick={playDemo} className="btn btn-primary btn-lg">Play vs. a classmate</button>
             <button type="button" onClick={playSolo} className="btn btn-lg">Start solo</button>
           </div>
@@ -60,20 +60,23 @@ function Home() {
       <section aria-labelledby="modes-h" className="pt-6">
         <h2 id="modes-h" className="text-[length:var(--text-2xl)]">Pick how to play</h2>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
-          <button type="button" onClick={playDemo} className="sheet group flex flex-col items-start p-6 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
+          <button type="button" onClick={playDemo} className="sheet sheet-stock group flex flex-col items-start p-6 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
             <span className="rounded-pill bg-accent px-3 py-1 text-sm font-semibold text-accent-ink">Try it now, no sign-up</span>
             <span className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em]">Play vs. a classmate</span>
             <span className="mt-2 text-ink-2">A ready-made friend with a hidden bluff. Pick a study sheet and go.</span>
+            <span className="mt-auto pt-5 font-semibold text-accent-2 group-hover:underline">Play now</span>
           </button>
-          <button type="button" onClick={playSolo} className="sheet group flex flex-col items-start p-6 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
+          <button type="button" onClick={playSolo} className="sheet sheet-stock group flex flex-col items-start p-6 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
             <span className="text-sm text-muted">Your notes, just you</span>
             <span className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em]">Solo blurt</span>
             <span className="mt-2 text-ink-2">Paste or upload notes, write from memory, get marked and a study pack.</span>
+            <span className="mt-auto pt-5 font-semibold text-accent-2 group-hover:underline">Start solo</span>
           </button>
-          <Link href="/room" className="sheet group flex flex-col items-start p-6 text-left no-underline transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
+          <Link href="/room" className="sheet sheet-stock group flex flex-col items-start p-6 text-left no-underline transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
             <span className="text-sm text-muted">With a real friend</span>
             <span className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em]">2-player room</span>
             <span className="mt-2 text-ink-2">Share a 4-letter code, write separately, then swap and mark each other.</span>
+            <span className="mt-auto pt-5 font-semibold text-accent-2 group-hover:underline">Open a room</span>
           </Link>
         </div>
       </section>

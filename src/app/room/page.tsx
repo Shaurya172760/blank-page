@@ -78,7 +78,7 @@ export default function RoomLobby() {
           <h2 id="join-h" className="text-2xl font-semibold">Join a room</h2>
           <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
           <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
-            placeholder="ABCD" autoComplete="off" className="field mt-1 w-40 text-2xl font-semibold tracking-[0.12em]" />
+            placeholder="ABCD" autoComplete="off" className="field mt-1 w-full max-w-[12ch] text-2xl font-semibold tracking-[0.12em]" />
           <button type="button" onClick={join} disabled={!!busy || code.length !== 4} className="btn btn-primary btn-lg mt-5">
             {busy === "join" ? "Joining…" : "Join"}
           </button>

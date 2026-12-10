@@ -1,0 +1,29 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "app screens + short home",
+  "theme": "hum",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "hero": "Split",
+  "nav": "wordmark left, reading options right",
+  "footer": "none",
+  "imagery": "the product",
+  "photos": 0,
+  "entry": "claim stack",
+  "sections": [
+   "hero",
+   "modes",
+   "due",
+   "why"
+  ],
+  "signature": "the claim card in card stock, one tagged as the bluff",
+  "waived": [
+   "79",
+   "39b"
+  ],
+  "prompt": "a recall game for students",
+  "date": "2026-12-10"
+ }
+]

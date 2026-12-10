@@ -119,7 +119,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
               />
               {bluffLab && (
-                <label className={`chip shrink-0 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${isBluff ? "!border-bluff !bg-bluff !text-white" : ""}`}>
+                <label className={`chip chip-quiet shrink-0 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${isBluff ? "!border-bluff !bg-bluff !text-white" : ""}`}>
                   <input type="radio" name="bluff" className="sr-only" checked={isBluff} disabled={disabled} onChange={() => setBluffKey(c.key)} />
                   {isBluff ? "My bluff" : "Mark as bluff"}
                 </label>
