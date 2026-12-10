@@ -40,32 +40,74 @@ async function callGemini(system: string, prompt: string, temperature: number): 
       return await callGeminiModel(model, system, prompt, temperature);
     } catch (err) {
       last = err;
-      if (!(err instanceof AIError) || !/Gemini (404|429)/.test(err.message)) throw err;
+      if (!(err instanceof AIError) || !/Gemini (404|429|timeout)/.test(err.message)) throw err;
     }
   }
   throw last;
 }
 
-async function callGeminiModel(model: string, system: string, prompt: string, temperature: number): Promise<string> {
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS ?? 45_000);
+// Marking needs some reasoning but not long deliberation; "low" keeps responses fast.
+const GEMINI_THINKING = process.env.GEMINI_THINKING ?? "low";
+
+async function callGeminiModel(
+  model: string, system: string, prompt: string, temperature: number, withThinking = true,
+): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AIError("GEMINI_API_KEY is not set");
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
+  const generationConfig: Record<string, unknown> = { temperature, responseMimeType: "application/json" };
+  if (withThinking && GEMINI_THINKING !== "off") generationConfig.thinkingConfig = { thinkingLevel: GEMINI_THINKING };
+
+  const started = Date.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
+      signal: ctrl.signal,
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature, responseMimeType: "application/json" },
+        generationConfig,
       }),
-    },
-  );
-  if (!res.ok) throw new AIError(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    });
+  } catch (err) {
+    console.log(`[ai] ${model} failed after ${Date.now() - started}ms: ${(err as Error).name}`);
+    throw new AIError(`Gemini timeout after ${GEMINI_TIMEOUT_MS}ms (${model})`);
+  } finally {
+    clearTimeout(timer);
+  }
+  console.log(`[ai] ${model} ${res.status} in ${Date.now() - started}ms`);
+  if (!res.ok) {
+    const body = (await res.text()).slice(0, 400);
+    // Older models reject the thinking setting; retry once without it.
+    if (res.status === 400 && withThinking && /thinking/i.test(body)) {
+      return callGeminiModel(model, system, prompt, temperature, false);
+    }
+    throw new AIError(`Gemini ${res.status}: ${body}`);
+  }
   const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("");
-  if (!text) throw new AIError("Gemini returned no text");
+  const text = data?.candidates?.[0]?.content?.parts
+    ?.filter((p: { thought?: boolean }) => !p.thought)
+    .map((p: { text?: string }) => p.text ?? "")
+    .join("");
+  if (!text) throw new AIError(`Gemini returned no text (finish: ${data?.candidates?.[0]?.finishReason ?? "unknown"})`);
   return text;
+}
+
+/** Tiny round-trip used by /api/health to check the key, model and latency. */
+export async function ping(): Promise<{ provider: ProviderName; ms: number; reply: string }> {
+  const started = Date.now();
+  const provider = activeProvider();
+  const reply =
+    provider === "gemini"
+      ? await callGemini("Reply with JSON only.", 'Return {"ok": true}', 0)
+      : provider === "anthropic"
+        ? await callAnthropic("Reply with JSON only.", 'Return {"ok": true}', 0)
+        : '{"ok":"mock"}';
+  return { provider, ms: Date.now() - started, reply: reply.slice(0, 80) };
 }
 
 async function callAnthropic(system: string, prompt: string, temperature: number): Promise<string> {

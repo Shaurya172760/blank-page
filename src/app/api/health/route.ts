@@ -1,0 +1,18 @@
+import { NextResponse } from "next/server";
+import { ping } from "@/lib/ai/provider";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+// Checks the AI key, model and latency. Protected by the same token as /api/gate.
+export async function GET(req: Request) {
+  const token = process.env.GATE_TOKEN;
+  if (!token || new URL(req.url).searchParams.get("token") !== token) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  try {
+    return NextResponse.json(await ping());
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+  }
+}
