@@ -18,6 +18,15 @@ export async function GET(req: Request) {
   const w = wParam === null ? undefined : Number(wParam);
   if (!(i >= 0 && i < topicCount)) return NextResponse.json({ error: `topic must be 0-${topicCount - 1}` }, { status: 400 });
   try {
+    if (url.searchParams.get("full") === "1") {
+      // End-to-end: the same pipeline /api/check runs (key points, grading, study pack).
+      const { topics } = await import("../../../../fixtures/gate-fixtures");
+      const { checkWriteup } = await import("@/lib/engine/check");
+      const t = topics[i];
+      const started = Date.now();
+      const result = await checkWriteup(t.notes, t.writeups[w ?? 0].text);
+      return NextResponse.json({ ms: Date.now() - started, result });
+    }
     const r = await runTopic(i, 0, w);
     return NextResponse.json({ ...r, summary: summarise(r.scores) });
   } catch (err) {
