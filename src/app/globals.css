@@ -2,6 +2,8 @@
 @import "@fontsource/atkinson-hyperlegible/400.css";
 @import "@fontsource/atkinson-hyperlegible/700.css";
 @import "@fontsource/caveat/600.css";
+@import "@fontsource/opendyslexic/400.css";
+@import "@fontsource/opendyslexic/700.css";
 
 /* Blank Page: an exam booklet that gets marked.
    Paper and ink for the student's words; marking colours always come with a text label or symbol. */
@@ -46,13 +48,65 @@ body {
   padding: calc(var(--line) * 0.5) 1.25rem calc(var(--line) * 0.5) 4.25rem;
 }
 
-/* Dyslexia-friendly reading option: wider spacing, no italics, shorter lines. */
-.easy-read {
-  letter-spacing: 0.04em;
+/* Dyslexia-friendly font and spacing. */
+.dyslexic {
+  --font-sans: "OpenDyslexic", "Atkinson Hyperlegible", sans-serif;
+  font-family: var(--font-sans);
+  letter-spacing: 0.03em;
   word-spacing: 0.12em;
+  line-height: 1.75;
 }
-.easy-read .ruled {
+.dyslexic .ruled {
   --line: 2.4rem;
+}
+.dyslexic em, .dyslexic i, .dyslexic .italic {
+  font-style: normal;
+}
+
+/* High contrast: pure black on white, heavier rules, no tinted washes. */
+.high-contrast {
+  --color-paper: #ffffff;
+  --color-rule: #000000;
+  --color-margin: #000000;
+  --color-ink: #000000;
+  --color-ink-soft: #000000;
+  --color-tick: #005a2b;
+  --color-tick-wash: #ffffff;
+  --color-half: #6b3d00;
+  --color-half-wash: #ffffff;
+  --color-pen: #a00018;
+  --color-pen-wash: #ffffff;
+  --color-ghost: #000000;
+  --color-bluff: #5b21b6;
+  --color-bluff-wash: #ffffff;
+}
+.high-contrast body, .high-contrast {
+  background: #fff;
+}
+.high-contrast .border, .high-contrast [class*="border-"] {
+  border-width: 2px;
+}
+
+/* Bluff Lab accent: a theatrical violet that never appears elsewhere. */
+@theme {
+  --color-bluff: #6d28d9;
+  --color-bluff-wash: #f1eafe;
+}
+
+@keyframes pulse-bar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.pulse-bar {
+  animation: pulse-bar 1s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.mascot-bob {
+  animation: bob 2.6s ease-in-out infinite;
 }
 
 :focus-visible {

@@ -1,16 +1,29 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
+import { PrefsProvider } from "@/lib/game/prefs";
+import { AccessibilityBar } from "@/components/game/AccessibilityBar";
 
 export const metadata: Metadata = {
-  title: "Blank Page: write what you remember, see what you missed",
+  title: "Blank Page: write what you remember, find out what you missed",
   description:
-    "Write everything you remember about a topic. Blank Page checks it against your own notes, shows what you missed and what's wrong, and lets friends mark each other first.",
+    "A recall game for students. Hide your notes, write everything you remember, swap with a friend to mark each other (and catch their bluff), then get an AI verdict that quotes your own notes.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <PrefsProvider>
+          <header className="border-b border-rule bg-white">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <Link href="/" className="text-2xl font-bold tracking-tight">Blank Page</Link>
+              <AccessibilityBar />
+            </div>
+          </header>
+          <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
+        </PrefsProvider>
+      </body>
     </html>
   );
 }
