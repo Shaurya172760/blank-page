@@ -32,6 +32,10 @@ export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab,
           return (
             <li key={c.id} className="rounded-lg border border-rule bg-white p-4 shadow-sm">
               <p className="text-lg"><span className="mr-2 font-bold text-ink-soft">{i + 1}</span>{c.text}</p>
+              {c.sketch && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.sketch} alt={`Sketch by ${partnerName}: ${c.text}`} className="mt-2 w-full max-w-md rounded-md border border-rule bg-white" />
+              )}
               <div role="radiogroup" aria-label={`Your verdict on claim ${i + 1}`} className="mt-3 flex flex-wrap gap-2">
                 {OPTIONS.filter((o) => bluffLab || o.mark !== "bluff").map((o) => (
                   <button

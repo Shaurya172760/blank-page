@@ -27,6 +27,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const [bluffKey, setBluffKey] = useState<string | null>(null);
   const [check, setCheck] = useState<PeerCheck>({ marks: {}, reasons: {}, missingNotes: "" });
   const [copied, setCopied] = useState(false);
+  const [clockOffset, setClockOffset] = useState(0);
+  const [timeUp, setTimeUp] = useState(false);
   const failures = useRef(0);
 
   useEffect(() => { setSeat(loadSeat(code)); setCheckedSeat(true); }, [code]);
@@ -38,6 +40,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       setView(d); failures.current = 0; setError(null);
+      if (typeof d.serverNow === "number") setClockOffset(d.serverNow - Date.now());
     } catch (e) {
       if (++failures.current >= 3) setError((e as Error).message);
     }
@@ -102,6 +105,10 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const me = view.me - 1;
   const partner = view.players[1 - me];
   const you = view.players[me];
+  const written = claims.filter((c) => c.text.trim());
+  const hasBluff = claims.some((c) => c.key === bluffKey);
+  const canLock = written.length >= 3 && (!view.bluffLab || hasBluff);
+  const lockIn = () => act({ action: "submit", claims: written.map((c) => ({ text: c.text, isBluff: c.key === bluffKey, sketch: c.sketch })) });
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/room/${code}` : "";
   const status = (
     <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
@@ -141,7 +148,13 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
           <h1 className="text-3xl font-bold">{view.topic}</h1>
           <p className="text-ink-soft">Write everything you remember. {partner.name} is writing too, separately.</p>
           <div className="mt-3">
-            <Timer seconds={view.timer} untimed={prefs.untimed} running onExpire={() => {}} />
+            <Timer seconds={view.timer} untimed={prefs.untimed} running startedAt={view.startedAt} clockOffset={clockOffset}
+              label="Time left for both of you" onExpire={() => (canLock ? lockIn() : setTimeUp(true))} />
+            {timeUp && (
+              <p role="alert" className="mt-2 rounded-md border border-pen bg-pen-wash p-2 text-sm">
+                Time’s up. Lock in what you have{view.bluffLab && !hasBluff ? " (tag one claim as your bluff first)" : ""}.
+              </p>
+            )}
           </div>
           {view.bluffLab && (
             <div className="mt-4 rounded-lg border-2 border-bluff bg-bluff-wash p-3">
@@ -151,8 +164,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
           )}
           <div className="mt-4"><ClaimEditor claims={claims} setClaims={setClaims} bluffKey={bluffKey} setBluffKey={setBluffKey} bluffLab={view.bluffLab} disabled={busy} /></div>
           <div className="mt-5 text-right">
-            <button type="button" disabled={busy || claims.filter((c) => c.text.trim()).length < 3 || (view.bluffLab && !claims.some((c) => c.key === bluffKey))}
-              onClick={() => act({ action: "submit", claims: claims.filter((c) => c.text.trim()).map((c) => ({ text: c.text, isBluff: c.key === bluffKey })) })}
+            <button type="button" disabled={busy || !canLock}
+              onClick={lockIn}
               className="rounded-md bg-pen px-6 py-3 text-lg font-bold text-white disabled:opacity-40">Lock in my write-up</button>
             <p className="mt-1 text-sm text-ink-soft">At least 3 claims{view.bluffLab ? ", with exactly one tagged as your bluff" : ""}.</p>
           </div>
@@ -160,7 +173,14 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
       )}
 
       {view.phase === "writing" && you.submitted && (
-        <Mascot mood="thinking" say={<>Locked in. Waiting for {partner.name} to finish writing…</>} />
+        <div>
+          <Mascot mood="thinking" say={<>Locked in. Waiting for {partner.name} to finish writing…</>} />
+          {view.timer > 0 && (
+            <div className="mt-4">
+              <Timer seconds={view.timer} untimed={false} running startedAt={view.startedAt} clockOffset={clockOffset} label={`${partner.name}’s time left`} />
+            </div>
+          )}
+        </div>
       )}
 
       {view.phase === "checking" && view.partnerClaims && (

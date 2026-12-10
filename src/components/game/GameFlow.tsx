@@ -97,7 +97,7 @@ export function GameFlow({ mode, initial, onExit }: {
 
   const submission = (): PlayerSubmission => ({
     name: "You",
-    claims: claims.filter((c) => c.text.trim()).map((c, i) => ({ id: `P1_S${i + 1}`, text: c.text.trim(), isBluff: bluffLab && c.key === bluffKey })),
+    claims: claims.filter((c) => c.text.trim()).map((c, i) => ({ id: `P1_S${i + 1}`, text: c.text.trim(), isBluff: bluffLab && c.key === bluffKey, ...(c.sketch ? { sketch: c.sketch } : {}) })),
   });
 
   const enough = claims.filter((c) => c.text.trim()).length >= 3;

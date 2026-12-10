@@ -78,7 +78,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
       : "No blind spots. Impressive.";
   }
 
-  const auditRow = (a: ClaimAudit, text: string, isBluff: boolean, checkerMark?: string) => {
+  const auditRow = (a: ClaimAudit, text: string, isBluff: boolean, sketch?: string, checkerMark?: string) => {
     const b = BADGE[a.groundTruth];
     return (
       <li key={a.claimId} className="rounded-lg border border-rule bg-white p-3 shadow-sm">
@@ -86,6 +86,10 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
           <p>
             <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-pen decoration-2" : ""}>{text}</span>
             {isBluff && <span className="ml-1 text-sm text-bluff">(their bluff)</span>}
+            {sketch && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={sketch} alt={`Sketch: ${text}`} className="mt-2 block w-full max-w-xs rounded border border-rule bg-white" />
+            )}
           </p>
           <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-sm font-bold ${b.cls}`}>{b.label}</span>
         </div>
@@ -166,7 +170,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
               <div key={idx}>
                 <h2 className="text-xl font-bold">{idx === me ? "Your claims" : `${s.name}’s claims`}</h2>
                 <ul className="mt-2 space-y-2">
-                  {s.claims.map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me))}
+                  {s.claims.map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch))}
                 </ul>
               </div>
             ))}

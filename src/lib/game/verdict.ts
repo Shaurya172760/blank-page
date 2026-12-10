@@ -13,7 +13,7 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
   const concepts = map.concepts.map((c) => `${c.id} [${c.importance}] ${c.title}: ${c.keyFact}`).join("\n");
   const players = subs
     .map((s, i) => {
-      const lines = s.claims.map((c) => `  ${c.id}${c.isBluff ? " [TAGGED AS BLUFF by its author]" : ""}: ${c.text}`).join("\n");
+      const lines = s.claims.map((c) => `  ${c.id}${c.isBluff ? " [TAGGED AS BLUFF by its author]" : ""}${c.sketch ? " [caption of a drawn sketch]" : ""}: ${c.text}`).join("\n");
       return `PLAYER ${i + 1} (${s.name}) wrote:\n${lines}`;
     })
     .join("\n\n");

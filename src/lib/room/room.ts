@@ -23,6 +23,8 @@ export interface RoomView {
   bluffLab: boolean;
   timer: number;
   startedAt: number | null;
+  /** Server clock when this view was made, so every player counts down from the same moment. */
+  serverNow: number;
   conceptCount: number;
   players: { name: string; joined: boolean; submitted: boolean; checked: boolean }[];
   phase: Phase;
@@ -102,27 +104,31 @@ export async function viewRoom(code: string, player: 1 | 2, token: string): Prom
   return {
     code, me: player, topic: meta.topic, bluffLab: meta.bluffLab, timer: meta.timer,
     startedAt: all.startedAt ? Number(all.startedAt) : null,
+    serverNow: Date.now(),
     conceptCount: map.concepts.length,
     players: seats.map((s, i) => ({ name: s?.name ?? "Waiting…", joined: !!s, submitted: !!subs[i], checked: !!chks[i] })),
     phase,
     // The partner's bluff tag stays secret until the verdict.
-    partnerClaims: subs[me] && subs[partner] ? subs[partner]!.claims.map(({ id, text }) => ({ id, text })) : null,
+    partnerClaims: subs[me] && subs[partner] ? subs[partner]!.claims.map(({ id, text, sketch }) => ({ id, text, ...(sketch ? { sketch } : {}) })) : null,
     verdict,
     notes: verdict ? meta.notes : null,
     error: phase === "error" ? all.verdictError : null,
   };
 }
 
-export async function submitWriteup(code: string, player: 1 | 2, token: string, claims: { text: string; isBluff?: boolean }[]) {
+const sketchOk = (s: unknown): s is string => typeof s === "string" && s.startsWith("data:image/png;base64,") && s.length <= 150_000;
+
+export async function submitWriteup(code: string, player: 1 | 2, token: string, claims: { text: string; isBluff?: boolean; sketch?: string }[]) {
   const all = await load(code, player, token);
   const meta = parse<Meta>(all.meta)!;
   const seat = parse<Seat>(all[`p${player}`])!;
-  const list = claims.map((c) => ({ text: clean(c.text, 600), isBluff: !!c.isBluff })).filter((c) => c.text.length > 1).slice(0, 40);
+  const list = claims.map((c) => ({ text: clean(c.text, 600), isBluff: !!c.isBluff, sketch: sketchOk(c.sketch) ? c.sketch : undefined })).filter((c) => c.text.length > 1).slice(0, 40);
+  if (list.filter((c) => c.sketch).length > 2) throw new RoomError("Two sketches at most.");
   if (list.length < 3) throw new RoomError("Write at least 3 claims.");
   if (meta.bluffLab && list.filter((c) => c.isBluff).length !== 1) throw new RoomError("Tag exactly one claim as your bluff.");
   const sub: PlayerSubmission = {
     name: seat.name,
-    claims: list.map((c, i) => ({ id: `P${player}_S${i + 1}`, text: c.text, ...(meta.bluffLab && c.isBluff ? { isBluff: true } : {}) })),
+    claims: list.map((c, i) => ({ id: `P${player}_S${i + 1}`, text: c.text, ...(meta.bluffLab && c.isBluff ? { isBluff: true } : {}), ...(c.sketch ? { sketch: c.sketch } : {}) })),
   };
   const ok = await roomStore().setIfAbsent(code, `sub${player}`, JSON.stringify(sub));
   if (!ok) throw new RoomError("You’ve already locked in.", 409);

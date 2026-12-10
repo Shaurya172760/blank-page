@@ -130,3 +130,8 @@ body {
 .mark {
   animation: mark-in 380ms ease-out both;
 }
+
+.btn-primary { border-radius: 999px; background: var(--color-ink); color: white; padding: 0.4rem 1rem; font-weight: 700; }
+.btn-primary:disabled { opacity: 0.45; }
+.btn-quiet { border-radius: 999px; border: 1px solid var(--color-rule); background: white; padding: 0.3rem 0.9rem; font-size: 0.875rem; }
+.btn-quiet:disabled { opacity: 0.45; }

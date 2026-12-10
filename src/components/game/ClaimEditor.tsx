@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { splitSentences } from "@/lib/game/split";
+import { SketchPad } from "./SketchPad";
 
-export interface DraftClaim { key: string; text: string }
+export interface DraftClaim { key: string; text: string; sketch?: string }
+
+const MAX_SKETCHES = 2;
 
 let counter = 0;
 const newKey = () => `c${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -34,6 +37,8 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceOk, setVoiceOk] = useState(false);
+  const [sketching, setSketching] = useState(false);
+  const sketches = claims.filter((c) => c.sketch).length;
   const recRef = useRef<ReturnType<typeof getRecognition>>(null);
   const claimsRef = useRef(claims);
   claimsRef.current = claims;
@@ -101,6 +106,10 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
           return (
             <li key={c.key} className={`flex items-start gap-3 rounded-lg border bg-white p-3 shadow-sm ${isBluff ? "border-bluff ring-2 ring-bluff" : "border-rule"}`}>
               <span className="mt-1 w-7 shrink-0 text-right font-bold tabular-nums text-ink-soft">{i + 1}</span>
+              {c.sketch && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.sketch} alt={`Your sketch: ${c.text}`} className="h-16 w-28 shrink-0 rounded border border-rule object-contain bg-white" />
+              )}
               <textarea
                 aria-label={`Claim ${i + 1}`}
                 value={c.text}
@@ -137,14 +146,30 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         />
         <div className="flex items-center justify-between gap-3 text-sm text-ink-soft">
           <span>Press Enter or end a sentence with a full stop to make a card.</span>
+          <span className="flex flex-wrap gap-2">
+          {!sketching && sketches < MAX_SKETCHES && (
+            <button type="button" onClick={() => setSketching(true)} disabled={disabled} className="rounded-full border border-ink px-3 py-1 font-bold text-ink">
+              Draw it instead
+            </button>
+          )}
           {voiceOk && (
             <button type="button" onClick={toggleVoice} disabled={disabled} aria-pressed={listening}
               className={`rounded-full border px-3 py-1 font-bold ${listening ? "border-pen bg-pen text-white" : "border-ink text-ink"}`}>
               {listening ? "● Listening… tap to stop" : "🎤 Say it instead"}
             </button>
           )}
+          </span>
         </div>
       </div>
+      {sketching && (
+        <SketchPad
+          onCancel={() => setSketching(false)}
+          onAdd={(caption, png) => {
+            setClaims([...claimsRef.current, { key: newKey(), text: caption, sketch: png }]);
+            setSketching(false);
+          }}
+        />
+      )}
     </div>
   );
 }

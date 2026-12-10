@@ -23,6 +23,8 @@ export interface Claim {
   id: string; // "P1_S1"
   text: string;
   isBluff?: boolean;
+  /** PNG data URL when the claim is the caption of a sketch. */
+  sketch?: string;
 }
 
 export interface PlayerSubmission {
