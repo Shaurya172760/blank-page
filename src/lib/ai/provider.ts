@@ -110,6 +110,19 @@ async function callGeminiModel(
   return text;
 }
 
+/** AI Gateway credit balance (USD), or null if the gateway isn't configured. */
+export async function gatewayCredits(): Promise<unknown> {
+  if (!providerChain().includes("gateway")) return null;
+  try {
+    const res = await fetch("https://ai-gateway.vercel.sh/v1/credits", {
+      headers: { authorization: `Bearer ${await gatewayToken()}` },
+    });
+    return res.ok ? await res.json() : { error: res.status };
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+}
+
 /** Tiny round-trip used by /api/health to check the key, model and latency. */
 export async function ping(model?: string): Promise<{ provider: ProviderName; ms: number; reply: string }> {
   const started = Date.now();
@@ -215,8 +228,12 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
   const temperature = req.temperature ?? 0.2;
 
   if (chain[0] === "mock") {
-    if (!mockHandler) throw new AIError("No AI key set. Add GEMINI_API_KEY to .env.local (or turn on demo mode).");
-    return req.schema.parse(mockHandler(req as JsonRequest<unknown>));
+    if (mockHandler) return req.schema.parse(mockHandler(req as JsonRequest<unknown>));
+    if (process.env.AI_PROVIDER === "mock" && process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_MOCK === "1") {
+      const { devMock } = await import("./devmock");
+      return req.schema.parse(devMock(req as JsonRequest<unknown>));
+    }
+    throw new AIError("No AI key set. Add GEMINI_API_KEY to .env.local (or play the demo).");
   }
 
   let lastErr: unknown;

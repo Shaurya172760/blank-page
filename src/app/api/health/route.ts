@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ping } from "@/lib/ai/provider";
+import { gatewayCredits, ping } from "@/lib/ai/provider";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,9 +11,10 @@ export async function GET(req: Request) {
   if (!token || url.searchParams.get("token") !== token) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const credits = await gatewayCredits();
   try {
-    return NextResponse.json(await ping(url.searchParams.get("model") ?? undefined));
+    return NextResponse.json({ ...(await ping(url.searchParams.get("model") ?? undefined)), credits });
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+    return NextResponse.json({ error: (err as Error).message, credits }, { status: 500 });
   }
 }

@@ -1,0 +1,63 @@
+// Room storage: each room is a Redis hash with write-once fields per player, so two
+// players writing at the same moment never overwrite each other. Uses Upstash Redis
+// (connected through Vercel) in production and an in-memory map locally.
+import { Redis } from "@upstash/redis";
+
+const TTL_SECONDS = 60 * 60 * 24; // rooms expire after a day
+
+export interface RoomStore {
+  getAll(code: string): Promise<Record<string, string> | null>;
+  set(code: string, field: string, value: string): Promise<void>;
+  setIfAbsent(code: string, field: string, value: string): Promise<boolean>;
+  exists(code: string): Promise<boolean>;
+}
+
+function redisFromEnv(): Redis | null {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? new Redis({ url, token, automaticDeserialization: false }) : null;
+}
+
+class RedisStore implements RoomStore {
+  constructor(private r: Redis) {}
+  private key = (c: string) => `room:${c}`;
+  async getAll(code: string) {
+    const v = await this.r.hgetall<Record<string, string>>(this.key(code));
+    return v && Object.keys(v).length ? v : null;
+  }
+  async set(code: string, field: string, value: string) {
+    await this.r.hset(this.key(code), { [field]: value });
+    await this.r.expire(this.key(code), TTL_SECONDS);
+  }
+  async setIfAbsent(code: string, field: string, value: string) {
+    const ok = await this.r.hsetnx(this.key(code), field, value);
+    await this.r.expire(this.key(code), TTL_SECONDS);
+    return ok === 1;
+  }
+  async exists(code: string) {
+    return (await this.r.exists(this.key(code))) === 1;
+  }
+}
+
+const g = globalThis as unknown as { __rooms?: Map<string, Record<string, string>> };
+class MemoryStore implements RoomStore {
+  private m = (g.__rooms ??= new Map());
+  async getAll(code: string) { return this.m.get(code) ?? null; }
+  async set(code: string, field: string, value: string) { this.m.set(code, { ...(this.m.get(code) ?? {}), [field]: value }); }
+  async setIfAbsent(code: string, field: string, value: string) {
+    const cur = this.m.get(code) ?? {};
+    if (field in cur) return false;
+    this.m.set(code, { ...cur, [field]: value });
+    return true;
+  }
+  async exists(code: string) { return this.m.has(code); }
+}
+
+export function roomStore(): RoomStore {
+  const r = redisFromEnv();
+  return r ? new RedisStore(r) : new MemoryStore();
+}
+
+export function storeKind() {
+  return redisFromEnv() ? "redis" : "memory";
+}

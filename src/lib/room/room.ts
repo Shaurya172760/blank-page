@@ -1,0 +1,172 @@
+// Server-side room logic for 2-player games.
+import { randomBytes } from "node:crypto";
+import { roomStore } from "./store";
+import { buildSourceMap } from "@/lib/game/sourcemap";
+import { judge } from "@/lib/game/verdict";
+import type { Claim, PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/lib/game/types";
+
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O
+
+export class RoomError extends Error {
+  constructor(message: string, public status = 400) { super(message); }
+}
+
+interface Meta { topic: string; notes: string; bluffLab: boolean; timer: number; createdAt: number }
+interface Seat { name: string; token: string }
+
+export type Phase = "waiting" | "writing" | "checking" | "waiting-check" | "judging" | "verdict" | "error";
+
+export interface RoomView {
+  code: string;
+  me: 1 | 2;
+  topic: string;
+  bluffLab: boolean;
+  timer: number;
+  startedAt: number | null;
+  conceptCount: number;
+  players: { name: string; joined: boolean; submitted: boolean; checked: boolean }[];
+  phase: Phase;
+  partnerClaims: Claim[] | null;
+  verdict: Verdict | null;
+  notes: string | null;
+  error: string | null;
+}
+
+const parse = <T,>(s: string | undefined): T | null => (s ? (JSON.parse(s) as T) : null);
+const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
+
+async function newCode(): Promise<string> {
+  const store = roomStore();
+  for (let i = 0; i < 20; i++) {
+    const code = Array.from(randomBytes(4)).map((b) => LETTERS[b % LETTERS.length]).join("");
+    if (!(await store.exists(code))) return code;
+  }
+  throw new RoomError("Couldn't create a room. Try again.", 500);
+}
+
+export async function createRoom(input: { topic: string; notes: string; bluffLab: boolean; timer: number; name: string }) {
+  if (input.notes.trim().length < 80) throw new RoomError("Add at least a paragraph of notes.");
+  const sourceMap = await buildSourceMap(input.notes);
+  const code = await newCode();
+  const store = roomStore();
+  const token = randomBytes(12).toString("hex");
+  const meta: Meta = {
+    topic: clean(input.topic || sourceMap.topic, 80), notes: input.notes, bluffLab: input.bluffLab,
+    timer: Math.min(Math.max(input.timer, 0), 1800), createdAt: Date.now(),
+  };
+  await store.set(code, "meta", JSON.stringify(meta));
+  await store.set(code, "map", JSON.stringify(sourceMap));
+  await store.set(code, "p1", JSON.stringify({ name: clean(input.name || "Player 1", 30), token } satisfies Seat));
+  return { code, token, player: 1 as const };
+}
+
+export async function joinRoom(code: string, name: string) {
+  const store = roomStore();
+  const all = await store.getAll(code);
+  if (!all?.meta) throw new RoomError("No room with that code. Check the letters and try again.", 404);
+  const token = randomBytes(12).toString("hex");
+  const ok = await store.setIfAbsent(code, "p2", JSON.stringify({ name: clean(name || "Player 2", 30), token } satisfies Seat));
+  if (!ok) throw new RoomError("That room already has two players.", 409);
+  await store.set(code, "startedAt", String(Date.now()));
+  return { code, token, player: 2 as const };
+}
+
+async function load(code: string, player: number, token: string) {
+  const all = await roomStore().getAll(code);
+  if (!all?.meta) throw new RoomError("This room has expired or doesn't exist.", 404);
+  const seat = parse<Seat>(all[`p${player}`]);
+  if (!seat || seat.token !== token) throw new RoomError("You’re not a player in this room.", 403);
+  return all;
+}
+
+export async function viewRoom(code: string, player: 1 | 2, token: string): Promise<RoomView> {
+  const all = await load(code, player, token);
+  const meta = parse<Meta>(all.meta)!;
+  const map = parse<SourceMap>(all.map)!;
+  const seats = [parse<Seat>(all.p1), parse<Seat>(all.p2)];
+  const subs = [parse<PlayerSubmission>(all.sub1), parse<PlayerSubmission>(all.sub2)];
+  const chks = [parse<PeerCheck>(all.chk1), parse<PeerCheck>(all.chk2)];
+  const verdict = parse<Verdict>(all.verdict);
+  const me = player - 1;
+  const partner = 1 - me;
+
+  let phase: Phase;
+  if (verdict) phase = "verdict";
+  else if (all.verdictError && Date.now() - Number(all.verdictLock ?? 0) > 150_000) phase = "error";
+  else if (!seats[1]) phase = "waiting";
+  else if (!subs[me] || !subs[partner]) phase = "writing";
+  else if (!chks[me]) phase = "checking";
+  else if (!chks[partner]) phase = "waiting-check";
+  else phase = "judging";
+
+  return {
+    code, me: player, topic: meta.topic, bluffLab: meta.bluffLab, timer: meta.timer,
+    startedAt: all.startedAt ? Number(all.startedAt) : null,
+    conceptCount: map.concepts.length,
+    players: seats.map((s, i) => ({ name: s?.name ?? "Waiting…", joined: !!s, submitted: !!subs[i], checked: !!chks[i] })),
+    phase,
+    // The partner's bluff tag stays secret until the verdict.
+    partnerClaims: subs[me] && subs[partner] ? subs[partner]!.claims.map(({ id, text }) => ({ id, text })) : null,
+    verdict,
+    notes: verdict ? meta.notes : null,
+    error: phase === "error" ? all.verdictError : null,
+  };
+}
+
+export async function submitWriteup(code: string, player: 1 | 2, token: string, claims: { text: string; isBluff?: boolean }[]) {
+  const all = await load(code, player, token);
+  const meta = parse<Meta>(all.meta)!;
+  const seat = parse<Seat>(all[`p${player}`])!;
+  const list = claims.map((c) => ({ text: clean(c.text, 600), isBluff: !!c.isBluff })).filter((c) => c.text.length > 1).slice(0, 40);
+  if (list.length < 3) throw new RoomError("Write at least 3 claims.");
+  if (meta.bluffLab && list.filter((c) => c.isBluff).length !== 1) throw new RoomError("Tag exactly one claim as your bluff.");
+  const sub: PlayerSubmission = {
+    name: seat.name,
+    claims: list.map((c, i) => ({ id: `P${player}_S${i + 1}`, text: c.text, ...(meta.bluffLab && c.isBluff ? { isBluff: true } : {}) })),
+  };
+  const ok = await roomStore().setIfAbsent(code, `sub${player}`, JSON.stringify(sub));
+  if (!ok) throw new RoomError("You’ve already locked in.", 409);
+}
+
+export async function submitCheck(code: string, player: 1 | 2, token: string, check: PeerCheck) {
+  const all = await load(code, player, token);
+  const partnerSub = parse<PlayerSubmission>(all[`sub${3 - player}`]);
+  if (!partnerSub || !all[`sub${player}`]) throw new RoomError("Both players need to lock in first.");
+  const ids = new Set(partnerSub.claims.map((c) => c.id));
+  const marks: PeerCheck["marks"] = {};
+  let bluffs = 0;
+  for (const [id, m] of Object.entries(check.marks ?? {})) {
+    if (!ids.has(id) || !["true", "error", "bluff"].includes(m)) continue;
+    if (m === "bluff" && ++bluffs > 1) continue;
+    marks[id] = m;
+  }
+  const reasons: Record<string, string> = {};
+  for (const [id, r] of Object.entries(check.reasons ?? {})) if (ids.has(id) && r) reasons[id] = clean(r, 300);
+  const clean_: PeerCheck = { marks, reasons, missingNotes: clean(check.missingNotes ?? "", 600) };
+  const ok = await roomStore().setIfAbsent(code, `chk${player}`, JSON.stringify(clean_));
+  if (!ok) throw new RoomError("You’ve already submitted your marking.", 409);
+  return ensureVerdict(code);
+}
+
+/** Computes the verdict once both checks are in. A lock stops both players computing it. */
+export async function ensureVerdict(code: string) {
+  const store = roomStore();
+  const all = await store.getAll(code);
+  if (!all || all.verdict || !all.chk1 || !all.chk2) return;
+  const lock = Number(all.verdictLock ?? 0);
+  if (lock && Date.now() - lock < 150_000) return; // someone else is computing it
+  if (lock) await store.set(code, "verdictLock", String(Date.now()));
+  else if (!(await store.setIfAbsent(code, "verdictLock", String(Date.now())))) return;
+
+  try {
+    const meta = parse<Meta>(all.meta)!;
+    const map = parse<SourceMap>(all.map)!;
+    const subs = [parse<PlayerSubmission>(all.sub1)!, parse<PlayerSubmission>(all.sub2)!];
+    const checks = [parse<PeerCheck>(all.chk1), parse<PeerCheck>(all.chk2)];
+    const verdict = await judge(meta.notes, map, subs, checks);
+    await store.set(code, "verdict", JSON.stringify(verdict));
+  } catch (err) {
+    await store.set(code, "verdictError", (err as Error).message);
+    await store.set(code, "verdictLock", "1"); // expired lock: a retry may take over
+  }
+}

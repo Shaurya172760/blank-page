@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { ensureVerdict, joinRoom, RoomError, submitCheck, submitWriteup, viewRoom } from "@/lib/room/room";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+const fail = (err: unknown) =>
+  NextResponse.json({ error: (err as Error).message }, { status: err instanceof RoomError ? err.status : 500 });
+
+const who = (req: Request, b?: { player?: number; token?: string }) => {
+  const url = new URL(req.url);
+  const player = Number(b?.player ?? url.searchParams.get("player"));
+  const token = b?.token ?? req.headers.get("x-room-token") ?? "";
+  if (player !== 1 && player !== 2) throw new RoomError("Unknown player.", 403);
+  return { player: player as 1 | 2, token };
+};
+
+export async function GET(req: Request, ctx: { params: Promise<{ code: string }> }) {
+  try {
+    const { code } = await ctx.params;
+    const { player, token } = who(req);
+    return NextResponse.json(await viewRoom(code.toUpperCase(), player, token), { headers: { "cache-control": "no-store" } });
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
+  try {
+    const { code: raw } = await ctx.params;
+    const code = raw.toUpperCase();
+    const b = await req.json();
+    if (b.action === "join") return NextResponse.json(await joinRoom(code, String(b.name ?? "")));
+    const { player, token } = who(req, b);
+    if (b.action === "submit") await submitWriteup(code, player, token, Array.isArray(b.claims) ? b.claims : []);
+    else if (b.action === "check") await submitCheck(code, player, token, b.check ?? {});
+    else if (b.action === "retry") { await viewRoom(code, player, token); await ensureVerdict(code); }
+    else throw new RoomError("Unknown action.");
+    return NextResponse.json(await viewRoom(code, player, token));
+  } catch (err) {
+    return fail(err);
+  }
+}

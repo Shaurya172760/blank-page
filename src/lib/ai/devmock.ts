@@ -1,0 +1,64 @@
+// A crude stand-in for the AI, used ONLY for local end-to-end tests (AI_PROVIDER=mock).
+// It matches claims to sentences of the notes by word overlap. Never used in production.
+import type { JsonRequest } from "./provider";
+import { tokens } from "@/lib/engine/verify";
+
+const between = (s: string, a: string, b: string) => {
+  const i = s.indexOf(a);
+  const j = s.indexOf(b, i + a.length);
+  return i >= 0 && j > i ? s.slice(i + a.length, j) : "";
+};
+
+function sentences(notes: string) {
+  return notes.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(" ").length >= 5);
+}
+
+function best(claim: string, sents: string[]) {
+  const c = new Set(tokens(claim).filter((w) => w.length > 3));
+  let top = { s: "", score: 0 };
+  for (const s of sents) {
+    const t = tokens(s).filter((w) => w.length > 3);
+    const hit = t.filter((w) => c.has(w)).length / Math.max(1, c.size);
+    if (hit > top.score) top = { s, score: hit };
+  }
+  return top;
+}
+
+export function devMock(req: JsonRequest<unknown>): unknown {
+  const notes = between(req.prompt, 'NOTES:\n"""\n', '\n"""');
+  const sents = sentences(notes);
+  if (req.task === "sourcemap") {
+    return {
+      topic: "Test topic",
+      concepts: sents.slice(0, 8).map((s, i) => ({
+        id: `C${i + 1}`, title: s.split(" ").slice(0, 4).join(" "), keyFact: s.slice(0, 120),
+        exactQuote: s.split(" ").slice(0, 14).join(" "), importance: i % 3 === 2 ? "detail" : "core",
+      })),
+    };
+  }
+  if (req.task === "verdict") {
+    const claimLines = [...req.prompt.matchAll(/^\s+(P\d_S\d+)( \[TAGGED AS BLUFF by its author\])?: (.+)$/gm)];
+    const audits = claimLines.map(([, id, bluff, text]) => {
+      const m = best(text, sents);
+      const supported = m.score >= 0.5;
+      return {
+        claimId: id,
+        groundTruth: bluff ? (supported ? "ACCIDENTAL_TRUTH" : "VALID_BLUFF") : supported ? "SUPPORTED" : "UNVERIFIABLE",
+        conceptId: `C${Math.max(1, Math.min(8, sents.indexOf(m.s) + 1))}`,
+        evidenceQuote: m.s ? m.s.split(" ").slice(0, 12).join(" ") : null,
+        explanation: supported ? "Matches your notes." : "Not clearly in your notes.",
+        correction: bluff && !supported ? m.s : null,
+      };
+    });
+    const players = req.prompt.includes("PLAYER 2") ? [1, 2] : [1];
+    return {
+      audits,
+      missingFlags: players.map((p) => ({ checker: p, conceptIds: [] })),
+      players: players.map((p) => ({
+        player: p, coachLine: "Good effort. Focus on the gaps below.",
+        drills: sents[0] ? [{ type: "cloze", targetConceptId: "C1", reason: "MISSED_CONCEPT", advice: "Reread this line.", question: "", answer: sents[0], sourceQuote: sents[0], clozeAnswer: sents[0].split(" ")[0] }] : [],
+      })),
+    };
+  }
+  return {};
+}
