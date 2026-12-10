@@ -29,10 +29,26 @@ function stripFences(s: string): string {
   return (m ? m[1] : s).trim();
 }
 
+// Tried in order; a retired (404) or rate-limited (429) model falls through to the next.
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.5-flash-lite")
+  .split(",").map((m) => m.trim()).filter(Boolean);
+
 async function callGemini(system: string, prompt: string, temperature: number): Promise<string> {
+  let last: unknown;
+  for (const model of GEMINI_MODELS) {
+    try {
+      return await callGeminiModel(model, system, prompt, temperature);
+    } catch (err) {
+      last = err;
+      if (!(err instanceof AIError) || !/Gemini (404|429)/.test(err.message)) throw err;
+    }
+  }
+  throw last;
+}
+
+async function callGeminiModel(model: string, system: string, prompt: string, temperature: number): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AIError("GEMINI_API_KEY is not set");
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
