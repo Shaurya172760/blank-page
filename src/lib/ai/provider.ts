@@ -126,10 +126,10 @@ export async function gatewayCredits(): Promise<unknown> {
 /** Tiny round-trip used by /api/health to check the key, model and latency. */
 export async function ping(model?: string): Promise<{ provider: ProviderName; ms: number; reply: string }> {
   const started = Date.now();
-  const provider = activeProvider();
+  const provider = model?.includes("/") ? "gateway" : model ? "gemini" : activeProvider();
   const reply =
     provider === "gateway"
-      ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', 0)
+      ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', 0, model)
       : provider === "gemini"
       ? model
         ? await callGeminiModel(model, "Reply with JSON only.", 'Return {"ok": true}', 0)
@@ -177,10 +177,10 @@ async function gatewayToken(): Promise<string> {
   return getVercelOidcToken();
 }
 
-async function callGateway(system: string, prompt: string, temperature: number): Promise<string> {
+async function callGateway(system: string, prompt: string, temperature: number, only?: string): Promise<string> {
   const token = await gatewayToken();
   let last: unknown;
-  for (const model of GATEWAY_MODELS) {
+  for (const model of only ? [only] : GATEWAY_MODELS) {
     const started = Date.now();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 60_000);

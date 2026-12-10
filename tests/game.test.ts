@@ -15,6 +15,11 @@ test("does not split on decimals, abbreviations or a trailing full stop still be
   assert.deepEqual(splitSentences("A sentence.").complete, []);
 });
 
+test("a sentence ending in a single lowercase letter still splits; initials don't", () => {
+  assert.deepEqual(splitSentences("It gets closer to a. Next one").complete, ["It gets closer to a."]);
+  assert.deepEqual(splitSentences("Proposed by J. Smith in 1906. Next").complete, ["Proposed by J. Smith in 1906."]);
+});
+
 test("new lines always split", () => {
   assert.deepEqual(toClaims("one\ntwo\n\nthree", 2).map((c) => c.id), ["P2_S1", "P2_S2", "P2_S3"]);
 });

@@ -20,8 +20,9 @@ export function splitSentences(text: string): { complete: string[]; rest: string
       const next = chars[i + 1];
       if (next === undefined) continue; // could still be typing "3.14" or "e.g."
       if (!/\s/.test(next)) continue; // "3.14", "e.g.x"
-      const word = buf.trim().split(/\s+/).pop()!.replace(/[.!?]+$/, "").toLowerCase();
-      if (c === "." && (ABBREVIATIONS.includes(word) || /^[a-z]$/.test(word))) continue;
+      const raw = buf.trim().split(/\s+/).pop()!.replace(/[.!?]+$/, "");
+      // Skip known abbreviations and initials ("J. Smith"); a lone lowercase "a." ends a sentence.
+      if (c === "." && (ABBREVIATIONS.includes(raw.toLowerCase()) || /^[A-Z]$/.test(raw))) continue;
       if (buf.trim().length > 1) complete.push(buf.trim());
       buf = "";
     }
