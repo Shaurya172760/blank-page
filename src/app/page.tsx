@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { GameFlow, type FlowMode } from "@/components/game/GameFlow";
 import { DEMO_PACKS } from "@/lib/game/demo-packs";
 import { BAKED } from "@/lib/game/demo-baked";
+import { blocksText, keyText } from "@/lib/notes/text";
 import { loadSessions, removeSession, timeUntil, type SavedSession } from "@/lib/game/reblurt";
 
 function Home() {
@@ -20,6 +21,16 @@ function Home() {
     const id = params.get("reblurt");
     const s = id && all.find((x) => x.id === id);
     if (s) startReblurt(s);
+    const noteId = params.get("note");
+    if (noteId) {
+      fetch(`/api/notes/${encodeURIComponent(noteId)}`).then((r) => r.json()).then((d) => {
+        if (!d.note) return;
+        const key = keyText(blocksText(d.note.blocks), d.note.openFlags ?? []);
+        if (key.text.trim().length < 40) return;
+        setInitial({ topic: d.note.title || "My notes", notes: key.text });
+        setMode("solo");
+      }).catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -58,10 +69,11 @@ function Home() {
       </section>
 
       <section aria-labelledby="modes-h" className="pt-8">
-        <h2 id="modes-h" className="text-[length:var(--text-2xl)]">Three ways to start</h2>
+        <h2 id="modes-h" className="text-[length:var(--text-2xl)]">Ways to start</h2>
         <ul className="ruled mt-6">
           <ModeRow title="With a ready-made classmate" text="Pick a study sheet. Sam, Mia or Leo has already written theirs, with one bluff hidden in it." action={<button type="button" onClick={playDemo} className="btn">Try it now</button>} />
           <ModeRow title="Solo, with your notes" text="Paste or upload notes, write from memory, get marked and a short study pack." action={<button type="button" onClick={playSolo} className="btn">Start solo</button>} />
+          <ModeRow title="From your own notes" text="Write notes here, typed or by hand. Each sentence is checked against trusted sources, then you blurt from them." action={<Link href="/notes" className="btn">Open my notes</Link>} />
           <ModeRow title="With a friend, in a room" text="Share a 4-letter code, write at the same time, then swap and mark each other." action={<Link href="/room" className="btn">Open a room</Link>} />
         </ul>
       </section>

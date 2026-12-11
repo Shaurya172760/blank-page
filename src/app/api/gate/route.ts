@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bakePack, fuzzRun, runTopic, summarise, topicCount } from "@/lib/gate";
+import { bakePack, fuzzRun, notesRun, runTopic, summarise, topicCount } from "@/lib/gate";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -7,6 +7,7 @@ export const maxDuration = 120;
 // Accuracy test and demo baking on the deployed site. Disabled unless GATE_TOKEN is set.
 //   /api/gate?token=...&topic=0[&w=0]   accuracy test (topics 0-2, write-ups 0-2)
 //   /api/gate?token=...&bake=0          bake demo pack 0-2 (source map + verdict JSON)
+//   /api/gate?token=...&notes=web|source|read|merge   live notes pipeline checks
 //   /api/gate?token=...&fuzz=1          adversarial write-up (gibberish, injection, duplicates, off-notes facts)
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -16,6 +17,8 @@ export async function GET(req: Request) {
   }
   try {
     if (url.searchParams.get("fuzz") !== null) return NextResponse.json(await fuzzRun());
+    const notes = url.searchParams.get("notes");
+    if (notes !== null) return NextResponse.json(await notesRun(notes));
     const bake = url.searchParams.get("bake");
     if (bake !== null) return NextResponse.json(await bakePack(Number(bake)));
 

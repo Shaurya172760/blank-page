@@ -11,6 +11,8 @@ import { Timer } from "@/components/game/Timer";
 import { ClaimEditor, type DraftClaim } from "@/components/game/ClaimEditor";
 import { PeerCheckPanel } from "@/components/game/PeerCheckPanel";
 import { VerdictReveal } from "@/components/game/VerdictReveal";
+import { NotePicker } from "@/components/notes/NotePicker";
+import { NotesCompare } from "@/components/notes/NotesCompare";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -22,6 +24,11 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
+  const [peek, setPeek] = useState<{ whose: "host" | "guest" | "both"; host: string } | null>(null);
+  const [joinNoteId, setJoinNoteId] = useState("");
+  useEffect(() => {
+    fetch(`/api/room/${code}?peek=1`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
+  }, [code]);
 
   const [claims, setClaims] = useState<DraftClaim[]>([]);
   const [bluffKey, setBluffKey] = useState<string | null>(null);
@@ -71,7 +78,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const join = async () => {
     setBusy(true); setError(null);
     try {
-      const r = await fetch(`/api/room/${code}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name }) });
+      const r = await fetch(`/api/room/${code}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name, noteId: peek && peek.whose !== "host" ? joinNoteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       saveSeat(code, d); setSeat({ player: d.player, token: d.token });
@@ -87,8 +94,14 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
         <Mascot mood="idle" say={<>You’ve been invited to room <b>{code}</b>.</>} />
         <label htmlFor="name" className="mt-6 block font-semibold">Your name</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className="field mt-1" />
+        {peek && peek.whose !== "host" && (
+          <div className="mt-5">
+            <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
+            <NotePicker label="Pick your notes" value={joinNoteId} onChange={setJoinNoteId} />
+          </div>
+        )}
         {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-        <button type="button" onClick={join} disabled={busy} className="btn btn-primary btn-lg mt-5">{busy ? "Joining…" : "Join the game"}</button>
+        <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? (peek?.whose === "both" ? "Merging your notes…" : "Joining…") : "Join the game"}</button>
       </section>
     );
   }
@@ -123,7 +136,12 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   );
 
   if (view.phase === "verdict" && view.verdict) {
-    return <VerdictReveal verdict={view.verdict} me={me} notes={view.notes ?? ""} onPlayAgain={() => (window.location.href = "/room")} />;
+    return (
+      <>
+        <VerdictReveal verdict={view.verdict} me={me} notes={view.notes ?? ""} onPlayAgain={() => (window.location.href = "/room")} />
+        {view.compare && <NotesCompare verdict={view.verdict} compare={view.compare} me={me} />}
+      </>
+    );
   }
 
   return (

@@ -27,6 +27,27 @@ function best(claim: string, sents: string[]) {
 export function devMock(req: JsonRequest<unknown>): unknown {
   const notes = between(req.prompt, "<notes>\n", "\n</notes>");
   const sents = sentences(notes);
+  if (req.task === "note-screen") {
+    const list = between(req.prompt, "<sentences>\n", "\n</sentences>").split("\n").filter(Boolean);
+    return { items: list.map((_, i) => ({ n: i + 1, verdict: "suspect", category: "term" })) };
+  }
+  if (req.task === "note-judge") {
+    const sentence = between(req.prompt, "<sentence>\n", "\n</sentence>");
+    const m = req.prompt.match(/<source name="[^"]*">\n([\s\S]*?)\n<\/source>/);
+    const top = best(sentence, sentences(m ? m[1] : ""));
+    if (top.score < 0.4) return { verdict: "NOT_FOUND" };
+    const src = new Set(tokens(top.s));
+    const wrong = tokens(sentence).find((w) => w.length > 3 && !src.has(w));
+    if (!wrong) return { verdict: "SUPPORTED", sourceQuote: top.s };
+    const span = sentence.split(/\s+/).find((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "") === wrong) ?? wrong;
+    return { verdict: "CONTRADICTED", sourceQuote: top.s, span, category: "term", hint1: "Check one of the terms here.", hint2: "Which word doesn't match your source?", correct: top.s, why: "That's what the source says." };
+  }
+  if (req.task === "transcribe") return { text: "Mock handwriting: the mitochondria make ATP.", unreadable: 0 };
+  if (req.task === "merge") {
+    const a = between(req.prompt, "<notes_a>\n", "\n</notes_a>").split("\n").filter(Boolean);
+    const b = between(req.prompt, "<notes_b>\n", "\n</notes_b>").split("\n").filter(Boolean);
+    return { groups: [...a.map((_, i) => ({ a: [`A${i + 1}`], b: [], relation: "complementary" })), ...b.map((_, i) => ({ a: [], b: [`B${i + 1}`], relation: "complementary" }))] };
+  }
   if (req.task === "sourcemap") {
     return {
       topic: "Test topic",

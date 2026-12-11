@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { NotesLoader } from "@/components/game/NotesLoader";
 import { Mascot } from "@/components/game/Mascot";
 import { DEMO_PACKS } from "@/lib/game/demo-packs";
 import { saveSeat } from "@/lib/room/seat";
+import { NotePicker } from "@/components/notes/NotePicker";
+
+type Whose = "host" | "guest" | "both";
 
 const TIMERS = [{ label: "90 s", secs: 90 }, { label: "3 min", secs: 180 }, { label: "5 min", secs: 300 }, { label: "10 min", secs: 600 }];
 
@@ -19,11 +22,28 @@ export default function RoomLobby() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [whose, setWhose] = useState<Whose>("host");
+  const [fromNote, setFromNote] = useState(false);
+  const [noteId, setNoteId] = useState("");
+  const [peek, setPeek] = useState<{ whose: Whose; host: string; topic: string } | null>(null);
+  const [joinNoteId, setJoinNoteId] = useState("");
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("note");
+    if (id) { setFromNote(true); setNoteId(id); }
+  }, []);
+
+  // Before joining, find out whether this room needs the joiner's notes.
+  useEffect(() => {
+    setPeek(null);
+    if (code.length !== 4) return;
+    fetch(`/api/room/${code}?peek=1`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
+  }, [code]);
 
   const create = async () => {
     setError(null); setBusy("create");
     try {
-      const r = await fetch("/api/room", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, topic, notes, timer, bluffLab }) });
+      const r = await fetch("/api/room", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, topic, notes, timer, bluffLab, whose, noteId: whose !== "guest" && fromNote ? noteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       saveSeat(d.code, d);
@@ -35,7 +55,7 @@ export default function RoomLobby() {
     setError(null); setBusy("join");
     const c = code.trim().toUpperCase();
     try {
-      const r = await fetch(`/api/room/${c}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name }) });
+      const r = await fetch(`/api/room/${c}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name, noteId: peek && peek.whose !== "host" ? joinNoteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
       saveSeat(c, d);
@@ -56,10 +76,31 @@ export default function RoomLobby() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section aria-labelledby="create-h" className="sheet p-6">
           <h1 id="create-h" className="text-2xl font-semibold">Start a room</h1>
-          <div className="mt-4">
-            <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={setNotes}
-              onPack={(id) => { const p = DEMO_PACKS.find((x) => x.id === id)!; setTopic(p.title); setNotes(p.notes); }} />
+          <div role="group" aria-label="Whose notes" className="mt-4">
+            <p className="text-sm font-semibold text-ink">Mark both of you against</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([["host", "My notes"], ["guest", "My friend's notes"], ["both", "Both, merged"]] as const).map(([w, label]) => (
+                <button key={w} type="button" aria-pressed={whose === w} onClick={() => { setWhose(w); if (w === "both") setFromNote(true); }} className="chip">{label}</button>
+              ))}
+            </div>
+            {whose === "both" && <p className="mt-2 text-sm text-muted">Your friend picks one of their notes when they join. Where your notes disagree, the trusted sources decide; anything still unsettled isn't marked.</p>}
           </div>
+          {whose === "guest" ? (
+            <p className="mt-4">Your friend picks one of their notes when they join. Both of you write from memory, then you're both marked against their notes.</p>
+          ) : (
+            <div className="mt-4">
+              {whose === "host" && (
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <button type="button" aria-pressed={fromNote} onClick={() => setFromNote(true)} className="chip">One of my notes</button>
+                  <button type="button" aria-pressed={!fromNote} onClick={() => setFromNote(false)} className="chip">Paste, upload or a study sheet</button>
+                </div>
+              )}
+              {fromNote
+                ? <NotePicker label="Your notes for this game" value={noteId} onChange={setNoteId} />
+                : <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={setNotes}
+                    onPack={(id) => { const p = DEMO_PACKS.find((x) => x.id === id)!; setTopic(p.title); setNotes(p.notes); }} />}
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {TIMERS.map((t) => (
               <button key={t.secs} type="button" aria-pressed={timer === t.secs} onClick={() => setTimer(t.secs)}
@@ -69,7 +110,7 @@ export default function RoomLobby() {
               <input type="checkbox" checked={bluffLab} onChange={(e) => setBluffLab(e.target.checked)} className="size-4 accent-bluff" /> Bluff Lab
             </label>
           </div>
-          <button type="button" onClick={create} disabled={!!busy} className="btn btn-primary btn-lg mt-5 disabled:opacity-50">
+          <button type="button" onClick={create} disabled={!!busy || (whose !== "guest" && fromNote && !noteId)} className="btn btn-primary btn-lg mt-5">
             {busy === "create" ? "Reading your notes…" : "Create room"}
           </button>
         </section>
@@ -79,8 +120,14 @@ export default function RoomLobby() {
           <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
           <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
             placeholder="ABCD" autoComplete="off" className="field mt-1 w-full max-w-[12ch] text-2xl font-semibold tracking-[0.12em]" />
-          <button type="button" onClick={join} disabled={!!busy || code.length !== 4} className="btn btn-primary btn-lg mt-5">
-            {busy === "join" ? "Joining…" : "Join"}
+          {peek && peek.whose !== "host" && (
+            <div className="mt-4">
+              <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
+              <NotePicker label="Pick your notes" value={joinNoteId} onChange={setJoinNoteId} />
+            </div>
+          )}
+          <button type="button" onClick={join} disabled={!!busy || code.length !== 4 || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
+            {busy === "join" ? (peek && peek.whose === "both" ? "Merging your notes…" : "Joining…") : "Join"}
           </button>
         </section>
       </div>

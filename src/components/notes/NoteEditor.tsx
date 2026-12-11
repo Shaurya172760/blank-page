@@ -1,0 +1,401 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Block, InkBlock, Note, TextBlock } from "@/lib/notes/model";
+import { segments, sentenceHash } from "@/lib/notes/text";
+import { extractNotes } from "@/lib/extract";
+import { TextBlockEditor, type Mark } from "./TextBlockEditor";
+import { InkBlockEditor } from "./InkBlockEditor";
+import { AgeGate } from "./AgeGate";
+
+type Status = "ok" | "flag" | "not_checkable" | "unconfirmed" | "noise";
+interface Check {
+  status: Status;
+  category?: string;
+  span?: string;
+  hints?: [string, string];
+  source?: { title: string; url?: string; quote: string };
+}
+type Mode = "live" | "finish" | "off";
+
+const CATEGORY_LABEL: Record<string, string> = {
+  number: "a number", date: "a date", name: "a name", term: "a term", cause: "cause and effect",
+  definition: "a definition", process: "a step in a process", other: "a detail",
+};
+
+let blockSeq = 0;
+const newId = (p: string) => `${p}${Date.now().toString(36)}${(blockSeq++).toString(36)}`;
+
+export function NoteEditor({ id }: { id: string }) {
+  const [note, setNote] = useState<Note | null>(null);
+  const [mine, setMine] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [title, setTitle] = useState("");
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [source, setSource] = useState<Note["source"]>(null);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const version = useRef(0);
+  const [save, setSave] = useState<"saved" | "saving" | "unsaved" | "error">("saved");
+  const [saveError, setSaveError] = useState("");
+  const lastSaved = useRef("");
+
+  const [mode, setMode] = useState<Mode>("live");
+  const [useSource, setUseSource] = useState(false);
+  const [checks, setChecks] = useState<Record<string, Check>>({});
+  const pending = useRef(new Set<string>());
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState("");
+  const [needAge, setNeedAge] = useState(false);
+
+  const [hintLevel, setHintLevel] = useState<Record<string, number>>({});
+  const [revealed, setRevealed] = useState<Record<string, { correct?: string; why?: string }>>({});
+  const [changed, setChanged] = useState<{ hash: string; text: string }[]>([]);
+  const [convert, setConvert] = useState<{ blockId: string; text: string; busy: boolean; error: string; unreadable: number } | null>(null);
+  const [share, setShare] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const textRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  // ---------- load ----------
+  useEffect(() => {
+    try { const m = localStorage.getItem("bp-check-mode"); if (m === "live" || m === "finish" || m === "off") setMode(m); } catch {}
+    fetch(`/api/notes/${id}`).then(async (r) => {
+      const d = await r.json();
+      if (!r.ok) return setLoadError(d.error ?? "This note couldn't be opened.");
+      const n = d.note as Note;
+      setNote(n); setMine(d.mine); setTitle(n.title); setBlocks(n.blocks); setSource(n.source ?? null);
+      setDismissed(n.dismissed ?? []); setUseSource(!!n.source); version.current = n.version;
+      lastSaved.current = JSON.stringify({ title: n.title, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [] });
+    }).catch(() => setLoadError("This note couldn't be opened. Check your connection."));
+  }, [id]);
+
+  const setModePref = (m: Mode) => { setMode(m); try { localStorage.setItem("bp-check-mode", m); } catch {} };
+
+  // ---------- sentences and flags ----------
+  const textBlocks = blocks.filter((b): b is TextBlock => b.kind === "text");
+  const segs = useMemo(() => textBlocks.map((b) => ({ block: b, segs: segments(b.text).map((s) => ({ ...s, hash: sentenceHash(s.text) })) })), [textBlocks]);
+  const allSegs = segs.flatMap((x) => x.segs.map((s) => ({ ...s, blockId: x.block.id })));
+  const flags = allSegs.filter((s) => checks[s.hash]?.status === "flag" && !dismissed.includes(s.hash));
+  // Flags still open: checked ones, plus saved flags on sentences whose check hasn't come back yet.
+  const openFlags = [...new Set(allSegs.filter((s) => !dismissed.includes(s.hash) && (checks[s.hash] ? checks[s.hash].status === "flag" : note?.openFlags?.includes(s.hash))).map((s) => s.hash))];
+  const counts = useMemo(() => {
+    const done = allSegs.filter((s) => checks[s.hash]);
+    return {
+      checked: done.length,
+      flagged: openFlags.length,
+      unchecked: done.filter((s) => ["unconfirmed", "not_checkable", "noise"].includes(checks[s.hash].status)).length,
+    };
+  }, [allSegs, checks, openFlags.length]);
+
+  // Remember flagged sentences that the student has since rewritten, so they can see the correction.
+  const lastFlags = useRef<{ hash: string; text: string }[]>([]);
+  useEffect(() => {
+    const now = new Set(allSegs.map((s) => s.hash));
+    const gone = lastFlags.current.filter((f) => !now.has(f.hash));
+    if (gone.length) setChanged((c) => [...gone, ...c.filter((x) => !gone.some((g) => g.hash === x.hash))].slice(0, 3));
+    lastFlags.current = flags.map((f) => ({ hash: f.hash, text: f.text }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks, checks]);
+
+  // ---------- checking ----------
+  const runCheck = useCallback(async (finish: boolean) => {
+    if (!note || mode === "off") return;
+    const want: { hash: string; text: string }[] = [];
+    for (const b of blocks) {
+      if (b.kind !== "text") continue;
+      for (const s of segments(b.text, finish)) {
+        if (!s.complete) continue;
+        const hash = sentenceHash(s.text);
+        if (checks[hash] || pending.current.has(hash) || want.some((w) => w.hash === hash)) continue;
+        want.push({ hash, text: s.text });
+      }
+    }
+    if (!want.length) return;
+    const batch = want.slice(0, 40);
+    batch.forEach((w) => pending.current.add(w.hash));
+    setChecking(true); setCheckError("");
+    try {
+      const r = await fetch("/api/notes/check", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ noteId: note.id, sentences: batch.map((w) => w.text), topic: title, useSource: useSource && !!source }),
+      });
+      const d = await r.json();
+      if (r.status === 428) { setNeedAge(true); return; }
+      if (!r.ok) { setCheckError(d.error ?? "Checks paused. They'll resume when you keep writing."); return; }
+      setChecks((c) => { const next = { ...c }; batch.forEach((w, i) => { if (d.results?.[i]) next[w.hash] = d.results[i]; }); return next; });
+    } catch {
+      setCheckError("Checks paused: no connection.");
+    } finally {
+      batch.forEach((w) => pending.current.delete(w.hash));
+      setChecking(false);
+    }
+  }, [note, mode, blocks, checks, title, useSource, source]);
+
+  // Live: check finished sentences a moment after typing stops.
+  const textKey = textBlocks.map((b) => b.text).join("\u0001");
+  useEffect(() => {
+    if (mode !== "live" || !note) return;
+    const t = setTimeout(() => runCheck(false), 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textKey, mode, note, useSource]);
+
+  // A different source means different answers.
+  const firstSource = useRef(true);
+  useEffect(() => {
+    if (firstSource.current) { firstSource.current = false; return; }
+    setChecks({});
+  }, [useSource, source?.text]);
+
+  // ---------- saving ----------
+  useEffect(() => {
+    if (!note || !mine) return;
+    const payload = JSON.stringify({ title, blocks, source, dismissed, openFlags });
+    if (payload === lastSaved.current) return;
+    setSave("unsaved");
+    const t = setTimeout(async () => {
+      setSave("saving");
+      try {
+        const r = await fetch(`/api/notes/${note.id}`, {
+          method: "PUT", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ title, blocks, source, dismissed, openFlags, version: version.current }),
+        });
+        const d = await r.json();
+        if (!r.ok) { setSave("error"); setSaveError(d.error ?? "Not saved."); return; }
+        version.current = d.version; lastSaved.current = payload; setSave("saved"); setSaveError("");
+      } catch { setSave("error"); setSaveError("Not saved: no connection. Keep this tab open."); }
+    }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, blocks, source, dismissed, openFlags.join(",")]);
+
+  // ---------- block editing ----------
+  const setBlock = (b: Block) => setBlocks((bs) => bs.map((x) => (x.id === b.id ? b : x)));
+  const addInk = () => setBlocks((bs) => [...bs, { id: newId("i"), kind: "ink", width: 1000, height: 600, strokes: [] }]);
+  const removeBlock = (bid: string) => setBlocks((bs) => bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)));
+
+  const doConvert = async (blockId: string, png: string) => {
+    setConvert({ blockId, text: "", busy: true, error: "", unreadable: 0 });
+    try {
+      const r = await fetch("/api/notes/transcribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ png }) });
+      const d = await r.json();
+      if (r.status === 428) { setNeedAge(true); setConvert(null); return; }
+      if (!r.ok) return setConvert({ blockId, text: "", busy: false, error: d.error ?? "Couldn't read that.", unreadable: 0 });
+      setConvert({ blockId, text: d.text ?? "", busy: false, error: "", unreadable: d.unreadable ?? 0 });
+    } catch {
+      setConvert({ blockId, text: "", busy: false, error: "Couldn't reach the reader. Check your connection.", unreadable: 0 });
+    }
+  };
+
+  const acceptConvert = () => {
+    if (!convert?.text.trim()) return setConvert(null);
+    setBlocks((bs) => {
+      const existing = bs.find((b) => b.kind === "text" && b.fromInk === convert.blockId);
+      if (existing) return bs.map((b) => (b.id === existing.id ? { ...b, text: convert.text.trim() } as TextBlock : b));
+      const at = bs.findIndex((b) => b.id === convert.blockId);
+      const tb: TextBlock = { id: newId("t"), kind: "text", text: convert.text.trim(), fromInk: convert.blockId };
+      return [...bs.slice(0, at + 1), tb, ...bs.slice(at + 1)];
+    });
+    setConvert(null);
+  };
+
+  const upload = async (file: File) => {
+    setUploadError("");
+    try {
+      const { text } = await extractNotes(await file.arrayBuffer(), file.name, file.type);
+      setSource({ name: file.name.slice(0, 200), text: text.slice(0, 100_000) });
+      setUseSource(true);
+    } catch (err) {
+      setUploadError((err as Error).message || "That file couldn't be read.");
+    }
+  };
+
+  const reveal = async (sentence: string, hash: string) => {
+    if (!note) return;
+    const r = await fetch("/api/notes/reveal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ noteId: note.id, sentence, useSource: useSource && !!source }) });
+    const d = await r.json();
+    setRevealed((x) => ({ ...x, [hash]: r.ok ? d : { why: d.error ?? "No correction stored." } }));
+  };
+
+  const makeShare = async () => {
+    if (!note) return;
+    const r = await fetch(`/api/notes/${note.id}/share`, { method: "POST" });
+    if (r.ok) setShare(await r.json());
+  };
+
+  if (loadError) return <div className="mx-auto max-w-3xl"><p role="alert" className="sheet p-5">{loadError}</p><Link href="/notes" className="btn mt-4">Back to my notes</Link></div>;
+  if (!note) return <p className="text-muted">Opening your note…</p>;
+
+  const marksFor = (b: TextBlock): Mark[] =>
+    flags.filter((f) => f.blockId === b.id).map((f, i) => {
+      const span = checks[f.hash]?.span;
+      const off = span ? f.text.indexOf(span) : -1;
+      return off >= 0 ? { start: f.start + off, end: f.start + off + span!.length, n: i } : { start: f.start, end: f.end, n: i };
+    });
+
+  const shown = flags.slice(0, 3);
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/notes" className="text-sm font-semibold text-muted underline hover:text-ink">My notes</Link>
+          <p className="text-sm text-muted" role="status">
+            {!mine ? `Shared by ${note.ownerName}. You can read and blurt from it.` : save === "saved" ? "Saved" : save === "saving" ? "Saving…" : save === "unsaved" ? "Unsaved changes" : saveError}
+          </p>
+        </div>
+
+        <label htmlFor="note-title" className="sr-only">Title</label>
+        <input id="note-title" value={title} readOnly={!mine} maxLength={120} onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title, like Photosynthesis or The causes of WW1"
+          className="mt-4 w-full border-b border-ink bg-transparent pb-2 font-display text-[length:var(--text-2xl)] font-bold tracking-[-0.03em] text-ink outline-none placeholder:text-muted focus-visible:border-focus" />
+
+        <div className="mt-6 space-y-6">
+          {blocks.map((b) => b.kind === "text" ? (
+            <TextBlockEditor
+              key={b.id}
+              ref={(el) => { textRefs.current[b.id] = el; }}
+              value={b.text}
+              marks={marksFor(b)}
+              readOnly={!mine}
+              fromInk={!!b.fromInk}
+              label={b.fromInk ? "Text from your handwriting" : "Your notes"}
+              placeholder={blocks.length === 1 ? "Write your notes in your own words. Each sentence is checked when you finish it." : "Keep writing…"}
+              onChange={(text) => setBlock({ ...b, text })}
+              onBlur={() => { if (mode === "live") runCheck(true); }}
+            />
+          ) : (
+            <div key={b.id}>
+              <InkBlockEditor block={b as InkBlock} disabled={!mine} onChange={setBlock} onRemove={() => removeBlock(b.id)} onConvert={(png) => doConvert(b.id, png)} />
+              {convert?.blockId === b.id && (
+                <div className="sheet mt-3 p-4" aria-live="polite">
+                  {convert.busy ? <p>Reading your handwriting…</p> : convert.error ? (
+                    <p role="alert">{convert.error} <button type="button" onClick={() => setConvert(null)} className="underline">Close</button></p>
+                  ) : (
+                    <>
+                      <label htmlFor={`conv-${b.id}`} className="font-semibold text-ink">Is this what you wrote?</label>
+                      <p className="text-sm text-muted">Fix anything the reader got wrong. Leave your own mistakes in: that's what the check is for.{convert.unreadable ? ` ${convert.unreadable} word${convert.unreadable === 1 ? "" : "s"} couldn't be read and show as [?].` : ""}</p>
+                      <textarea id={`conv-${b.id}`} value={convert.text} onChange={(e) => setConvert({ ...convert, text: e.target.value })} rows={Math.min(12, Math.max(3, convert.text.split("\n").length + 1))} className="field mt-2" />
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" onClick={acceptConvert} className="btn btn-primary btn-sm">Add to my notes</button>
+                        <button type="button" onClick={() => setConvert(null)} className="btn btn-sm">Cancel</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {mine && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" onClick={addInk} className="btn">Add handwriting</button>
+            <button type="button" onClick={() => setBlocks((bs) => [...bs, { id: newId("t"), kind: "text", text: "" }])} className="btn">Add a text section</button>
+          </div>
+        )}
+
+        <section aria-labelledby="use-h" className="mt-12 border-t border-ink pt-6">
+          <h2 id="use-h" className="text-xl">Use these notes</h2>
+          <p className="mt-1 text-sm text-muted">Sentences still flagged are left out of the answer key, so nobody is marked against a mistake.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href={`/?note=${note.id}`} className="btn btn-primary">Blurt solo</Link>
+            <Link href={`/room?note=${note.id}`} className="btn">Blurt with a friend</Link>
+            {mine && <button type="button" onClick={makeShare} className="btn">Share with a friend</button>}
+          </div>
+          {share && (
+            <p className="mt-3" role="status">
+              Give your friend this code: <span className="font-mono text-lg font-semibold tracking-[0.12em] text-ink">{share.code}</span>. They enter it under My notes. It works for 7 days.
+            </p>
+          )}
+        </section>
+      </div>
+
+      <aside aria-labelledby="check-h" className="lg:sticky lg:top-6 lg:self-start">
+        <h2 id="check-h" className="text-xl">Checks</h2>
+        <div role="group" aria-label="When to check" className="mt-3 flex flex-wrap gap-2">
+          {([["live", "As I write"], ["finish", "When I ask"], ["off", "Off"]] as const).map(([m, label]) => (
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setModePref(m)} className="chip">{label}</button>
+          ))}
+        </div>
+        {mode === "finish" && <button type="button" onClick={() => runCheck(true)} disabled={checking} className="btn btn-primary btn-sm mt-3">Check my notes</button>}
+
+        <div className="mt-4 text-sm">
+          <p className="font-semibold text-ink">Checked against</p>
+          <div role="group" aria-label="Checked against" className="mt-2 flex flex-wrap gap-2">
+            <button type="button" aria-pressed={!useSource} onClick={() => setUseSource(false)} className="chip">Trusted websites</button>
+            {source && <button type="button" aria-pressed={useSource} onClick={() => setUseSource(true)} className="chip max-w-full truncate">{source.name}</button>}
+          </div>
+          {mine && (
+            <label className="mt-2 inline-block cursor-pointer text-sm font-semibold underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
+              {source ? "Replace the chapter" : "Upload your chapter or handout"}
+              <input type="file" accept=".pdf,.docx,.txt,.md,text/plain,application/pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+            </label>
+          )}
+          {uploadError && <p role="alert" className="mt-1">{uploadError}</p>}
+          <p className="mt-2 text-muted">{useSource && source ? "Your notes are checked against the file you uploaded." : "Your notes are checked against Wikipedia, Britannica, OpenStax, Khan Academy, BBC Bitesize and similar sites."}</p>
+        </div>
+
+        {needAge && <div className="mt-4"><AgeGate onDone={() => { setNeedAge(false); runCheck(true); }} /></div>}
+
+        <p className="mt-4 text-sm" role="status" aria-live="polite">
+          {mode === "off" ? "Checks are off." : checking ? "Checking…" : counts.checked
+            ? `${counts.checked} sentence${counts.checked === 1 ? "" : "s"} checked. ${counts.flagged ? `${counts.flagged} need${counts.flagged === 1 ? "s" : ""} a look.` : "Nothing contradicts the sources."}${counts.unchecked ? ` ${counts.unchecked} couldn't be checked.` : ""}`
+            : "Finished sentences are checked a moment after you stop typing."}
+        </p>
+        {checkError && <p role="alert" className="mt-1 text-sm">{checkError}</p>}
+
+        <ol className="ruled mt-4" aria-label="Sentences to look at">
+          {shown.map((f) => {
+            const c = checks[f.hash];
+            const level = hintLevel[f.hash] ?? 1;
+            const ans = revealed[f.hash];
+            return (
+              <li key={f.hash} className="py-4">
+                <button type="button" onClick={() => { const el = textRefs.current[f.blockId]; if (el) { el.focus(); el.setSelectionRange(f.start, f.end); } }}
+                  className="text-left text-ink underline decoration-wavy decoration-1 underline-offset-4 hover:decoration-2">
+                  “{f.text.length > 140 ? f.text.slice(0, 137) + "…" : f.text}”
+                </button>
+                <p className="mt-2 text-sm text-muted">Might be wrong: {CATEGORY_LABEL[c.category ?? "other"]}</p>
+                <p className="mt-1">{c.hints?.[0]}</p>
+                {level >= 2 && <p className="mt-2">{c.hints?.[1]}</p>}
+                {level >= 3 && c.source && (
+                  <p className="from-notes mt-2 text-sm">
+                    {c.source.url ? <a href={c.source.url} target="_blank" rel="noreferrer" className="font-semibold underline">{c.source.title}</a> : <span className="font-semibold">{c.source.title}</span>}: “{c.source.quote}”
+                  </p>
+                )}
+                {ans && <p className="mt-2 border-l-2 border-ink pl-3 text-sm"><span className="font-semibold text-ink">{ans.correct}</span>{ans.why ? ` ${ans.why}` : ""}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {level < 2 && <button type="button" onClick={() => setHintLevel((h) => ({ ...h, [f.hash]: 2 }))} className="btn btn-sm">Another hint</button>}
+                  {level === 2 && <button type="button" onClick={() => setHintLevel((h) => ({ ...h, [f.hash]: 3 }))} className="btn btn-sm">Show the source</button>}
+                  {level >= 3 && !ans && <button type="button" onClick={() => reveal(f.text, f.hash)} className="btn btn-sm">Show the answer</button>}
+                  <button type="button" onClick={() => setDismissed((d) => [...d, f.hash])} className="btn btn-sm">I'm sure it's right</button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        {flags.length > shown.length && <p className="mt-2 text-sm text-muted">{flags.length - shown.length} more after you fix these.</p>}
+        {shown.length > 0 && <p className="mt-3 text-sm text-muted">Fix the sentence in your notes. It's checked again when you finish it.</p>}
+
+        {changed.length > 0 && (
+          <div className="mt-6">
+            <p className="text-sm font-semibold text-ink">You changed a flagged sentence</p>
+            <ul className="ruled mt-2">
+              {changed.map((c) => (
+                <li key={c.hash} className="py-3 text-sm">
+                  <span className="line-through">{c.text}</span>
+                  {revealed[c.hash]
+                    ? <p className="mt-1"><span className="font-semibold text-ink">{revealed[c.hash].correct}</span>{revealed[c.hash].why ? ` ${revealed[c.hash].why}` : ""}</p>
+                    : <button type="button" onClick={() => reveal(c.text, c.hash)} className="mt-1 block font-semibold underline">Compare with the correct version</button>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <p className="mt-6 text-xs text-muted">Checks are made by AI and can be wrong. A sentence is flagged only when a source contradicts it and the quote is confirmed. You decide what to change.</p>
+      </aside>
+    </div>
+  );
+}

@@ -33,7 +33,15 @@ export interface JsonRequest<T> {
   prompt: string;
   schema: ZodType<T, ZodTypeDef, unknown>;
   temperature?: number;
+  /** Gateway models to try in order for this task (default: GATEWAY_MODELS). */
+  models?: string[];
+  /** No thinking: for quick screening calls where latency matters. */
+  fast?: boolean;
+  /** One image sent with the prompt (handwriting transcription). */
+  image?: { mime: string; data: string };
 }
+
+interface CallOpts { temperature: number; only?: string; models?: string[]; fast?: boolean; image?: { mime: string; data: string } }
 
 export class AIError extends Error {}
 
@@ -57,11 +65,11 @@ function stripFences(s: string): string {
 const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3-flash-preview,gemini-3.5-flash-lite")
   .split(",").map((m) => m.trim()).filter(Boolean);
 
-async function callGemini(system: string, prompt: string, temperature: number): Promise<string> {
+async function callGemini(system: string, prompt: string, o: CallOpts): Promise<string> {
   let last: unknown;
   for (const model of GEMINI_MODELS) {
     try {
-      return await callGeminiModel(model, system, prompt, temperature);
+      return await callGeminiModel(model, system, prompt, o.temperature, !o.fast, o.image);
     } catch (err) {
       last = err;
       if (!(err instanceof AIError) || !/Gemini (404|429|5\d\d|timeout)/.test(err.message)) throw err;
@@ -76,6 +84,7 @@ const GEMINI_THINKING = process.env.GEMINI_THINKING ?? "low";
 
 async function callGeminiModel(
   model: string, system: string, prompt: string, temperature: number, withThinking = true,
+  image?: { mime: string; data: string },
 ): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AIError("GEMINI_API_KEY is not set");
@@ -93,7 +102,7 @@ async function callGeminiModel(
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: [{ role: "user", parts: [{ text: prompt }, ...(image ? [{ inlineData: { mimeType: image.mime, data: image.data } }] : [])] }],
         generationConfig,
       }),
     });
@@ -108,7 +117,7 @@ async function callGeminiModel(
     const body = (await res.text()).slice(0, 400);
     // Older models reject the thinking setting; retry once without it.
     if (res.status === 400 && withThinking && /thinking/i.test(body)) {
-      return callGeminiModel(model, system, prompt, temperature, false);
+      return callGeminiModel(model, system, prompt, temperature, false, image);
     }
     throw new AIError(`Gemini ${res.status}: ${body}`);
   }
@@ -140,18 +149,18 @@ export async function ping(model?: string): Promise<{ provider: ProviderName; ms
   const provider = model?.includes("/") ? "gateway" : model ? "gemini" : activeProvider();
   const reply =
     provider === "gateway"
-      ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', 0, model)
+      ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', { temperature: 0, only: model })
       : provider === "gemini"
       ? model
         ? await callGeminiModel(model, "Reply with JSON only.", 'Return {"ok": true}', 0)
-        : await callGemini("Reply with JSON only.", 'Return {"ok": true}', 0)
+        : await callGemini("Reply with JSON only.", 'Return {"ok": true}', { temperature: 0 })
       : provider === "anthropic"
-        ? await callAnthropic("Reply with JSON only.", 'Return {"ok": true}', 0)
+        ? await callAnthropic("Reply with JSON only.", 'Return {"ok": true}', { temperature: 0 })
         : '{"ok":"mock"}';
   return { provider, ms: Date.now() - started, reply: reply.slice(0, 80) };
 }
 
-async function callAnthropic(system: string, prompt: string, temperature: number): Promise<string> {
+async function callAnthropic(system: string, prompt: string, o: CallOpts): Promise<string> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new AIError("ANTHROPIC_API_KEY is not set");
   const model = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
@@ -165,9 +174,11 @@ async function callAnthropic(system: string, prompt: string, temperature: number
     body: JSON.stringify({
       model,
       max_tokens: 4096,
-      temperature,
+      temperature: o.temperature,
       system: system + "\nRespond with a single JSON object and nothing else.",
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content: o.image
+        ? [{ type: "image", source: { type: "base64", media_type: o.image.mime, data: o.image.data } }, { type: "text", text: prompt }]
+        : prompt }],
     }),
   });
   if (!res.ok) throw new AIError(`Anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -188,10 +199,10 @@ async function gatewayToken(): Promise<string> {
   return getVercelOidcToken();
 }
 
-async function callGateway(system: string, prompt: string, temperature: number, only?: string): Promise<string> {
+async function callGateway(system: string, prompt: string, o: CallOpts): Promise<string> {
   const token = await gatewayToken();
   let last: unknown;
-  for (const model of only ? [only] : GATEWAY_MODELS) {
+  for (const model of o.only ? [o.only] : o.models?.length ? o.models : GATEWAY_MODELS) {
     const started = Date.now();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Number(process.env.GATEWAY_TIMEOUT_MS ?? 45_000));
@@ -202,12 +213,14 @@ async function callGateway(system: string, prompt: string, temperature: number, 
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({
           model,
-          temperature,
+          temperature: o.temperature,
           response_format: { type: "json_object" },
-          reasoning: { effort: "low" },
+          ...(o.fast ? {} : { reasoning: { effort: "low" } }),
           messages: [
             { role: "system", content: system + "\nRespond with a single JSON object and nothing else." },
-            { role: "user", content: prompt },
+            { role: "user", content: o.image
+              ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: `data:${o.image.mime};base64,${o.image.data}` } }]
+              : prompt },
           ],
         }),
       });
@@ -237,6 +250,7 @@ export function setMockHandler(fn: MockHandler | null) {
 export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
   const chain = providerChain();
   const temperature = req.temperature ?? 0.2;
+  const opts: CallOpts = { temperature, models: req.models, fast: req.fast, image: req.image };
 
   if (chain[0] === "mock") {
     if (mockHandler) return req.schema.parse(mockHandler(req as JsonRequest<unknown>));
@@ -253,9 +267,9 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const raw =
-          provider === "gateway" ? await callGateway(req.system, req.prompt, temperature)
-          : provider === "gemini" ? await callGemini(req.system, req.prompt, temperature)
-          : await callAnthropic(req.system, req.prompt, temperature);
+          provider === "gateway" ? await callGateway(req.system, req.prompt, opts)
+          : provider === "gemini" ? await callGemini(req.system, req.prompt, opts)
+          : await callAnthropic(req.system, req.prompt, opts);
         const parsed = req.schema.safeParse(camelize(JSON.parse(stripFences(raw))));
         if (parsed.success) return parsed.data;
         console.log(`[ai] ${provider} ${req.task}: answer didn't match the format: ${JSON.stringify(parsed.error.issues.slice(0, 3)).slice(0, 400)}`);
@@ -269,3 +283,5 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
   }
   throw lastErr instanceof Error ? lastErr : new AIError(String(lastErr));
 }
+
+export { gatewayToken };
