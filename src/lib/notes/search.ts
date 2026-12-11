@@ -14,6 +14,9 @@ export const TRUSTED_DOMAINS = [
   "nasa.gov",
 ];
 
+// Adaption's web search takes bare domains only (no paths), so BBC Bitesize is searched as bbc.co.uk.
+const ADAPTION_DOMAINS = [...new Set(TRUSTED_DOMAINS.map((d) => d.split("/")[0]))];
+
 export interface WebSource { url: string; title: string | null; text: string }
 
 /** Pulls every search result out of the model's steps, whatever shape the SDK wraps them in. */
@@ -52,4 +55,46 @@ export async function searchAndJudge(system: string, prompt: string, model = pro
   const unique = sources.filter((s) => !seen.has(s.url) && seen.add(s.url));
   console.log(`[check] search+judge ${model} in ${Date.now() - started}ms, ${unique.length} sources`);
   return { text: result.text, sources: unique };
+}
+
+interface AdaptionResult { url?: string; title?: string; summary?: string; highlights?: unknown }
+
+/**
+ * The same job on Adaption Labs: its Responses API runs the web search (limited to the trusted
+ * domains) and the model judges. Each result's highlights and summary are kept as the source text,
+ * so code can still check the model's quote against what the search returned.
+ */
+export async function searchAndJudgeAdaption(system: string, prompt: string, model = process.env.ADAPTION_SEARCH_MODEL || "gemma-4-31b-it") {
+  const started = Date.now();
+  const res = await fetch("https://api.prod.adaptionlabs.ai/api/v1/responses", {
+    method: "POST",
+    signal: AbortSignal.timeout(Number(process.env.SEARCH_TIMEOUT_MS ?? 25_000)),
+    headers: { "content-type": "application/json", authorization: `Bearer ${process.env.ADAPTION_API_KEY}` },
+    body: JSON.stringify({
+      model,
+      instructions: system,
+      input: prompt,
+      temperature: 0,
+      tools: [{ type: "web_search", filters: { allowed_domains: ADAPTION_DOMAINS }, search_context_size: "medium" }],
+    }),
+  });
+  if (!res.ok) throw new Error(`Adaption search ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const data = await res.json();
+  const sources: WebSource[] = [];
+  for (const item of (data?.output ?? []) as { type?: string; results?: AdaptionResult[] }[]) {
+    if (item.type !== "web_search_call") continue;
+    for (const r of item.results ?? []) {
+      if (!r.url) continue;
+      const hl = Array.isArray(r.highlights) ? r.highlights.filter((h): h is string => typeof h === "string") : typeof r.highlights === "string" ? [r.highlights] : [];
+      const text = [...hl, r.summary ?? ""].filter(Boolean).join("\n");
+      if (text) sources.push({ url: r.url, title: r.title ?? null, text });
+    }
+  }
+  const text = typeof data?.output_text === "string" ? data.output_text
+    : ((data?.output ?? []) as { type?: string; content?: { text?: string }[] }[])
+        .filter((o) => o.type === "message").flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("");
+  const seen = new Set<string>();
+  const unique = sources.filter((s) => !seen.has(s.url) && seen.add(s.url));
+  console.log(`[check] adaption search+judge ${model} in ${Date.now() - started}ms, ${unique.length} sources`);
+  return { text, sources: unique, raw: data };
 }

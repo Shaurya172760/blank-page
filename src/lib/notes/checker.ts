@@ -4,13 +4,13 @@
 //      educational sites. A flag is shown only when the source CONTRADICTS the sentence and
 //      code finds the quoted evidence in that source. Everything else stays quiet.
 // Results are cached by sentence (and source), so the same sentence is never checked twice.
-import { cacheTag } from "@/lib/ai/provider";
+import { cacheTag, searchProvider } from "@/lib/ai/provider";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { generateJSON } from "@/lib/ai/provider";
 import { findQuote, isNoise, normalize } from "@/lib/engine/verify";
 import { kv } from "./kv";
-import { searchAndJudge, TRUSTED_DOMAINS } from "./search";
+import { searchAndJudge, searchAndJudgeAdaption, TRUSTED_DOMAINS } from "./search";
 
 const VERSION = "chk1";
 const CACHE_TTL = 60 * 60 * 24 * 30;
@@ -122,7 +122,7 @@ async function judgeAgainstUpload(sentence: string, topic: string, upload: { nam
 }
 
 async function judgeAgainstWeb(sentence: string, topic: string): Promise<StoredCheck> {
-  const { text, sources } = await searchAndJudge(
+  const { text, sources } = await (searchProvider() === "adaption" ? searchAndJudgeAdaption : searchAndJudge)(
     JUDGE_SYSTEM + `\nSearch trusted educational sites (${TRUSTED_DOMAINS.join(", ")}) for the fact, then judge using only what the search returned. Your whole reply must be the JSON object.`,
     `Topic: ${topic || "unknown"}\n\n<sentence>\n${sentence}\n</sentence>`,
   );

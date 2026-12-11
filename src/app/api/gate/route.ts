@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withProvider, type ProviderName } from "@/lib/ai/provider";
+import { withProvider, type ProviderName, type SearchProvider } from "@/lib/ai/provider";
 import { bakePack, fuzzRun, notesRun, runTopic, summarise, topicCount } from "@/lib/gate";
 
 export const runtime = "nodejs";
@@ -9,13 +9,14 @@ export const maxDuration = 120;
 //   /api/gate?token=...&topic=0[&w=0]   accuracy test (topics 0-2, write-ups 0-2)
 //   /api/gate?token=...&bake=0          bake demo pack 0-2 (source map + verdict JSON)
 //   /api/gate?token=...&notes=web|source|read|merge   live notes pipeline checks
-//   add &provider=adaption|gateway to run any of these on one provider (&models=a,b &fast=c to pick models)
+//   add &provider=adaption|gateway to run any of these on one provider (&models=a,b &fast=c to pick models, &search=adaption for Adaption web search)
+//   /api/gate?token=...&probe=<sentence>   raw Adaption web search result
 //   /api/gate?token=...&fuzz=1          adversarial write-up (gibberish, injection, duplicates, off-notes facts)
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const p = q.get("provider") as ProviderName | null;
   const list = (k: string) => q.get(k)?.split(",").filter(Boolean);
-  return p ? withProvider(p, () => run(req), { main: list("models"), fast: list("fast") }) : run(req);
+  return p ? withProvider(p, () => run(req), { main: list("models"), fast: list("fast"), search: (q.get("search") as SearchProvider | null) ?? undefined }) : run(req);
 }
 
 async function run(req: Request) {
@@ -26,6 +27,13 @@ async function run(req: Request) {
   }
   try {
     if (url.searchParams.get("fuzz") !== null) return NextResponse.json(await fuzzRun());
+    // Raw Adaption web search for one sentence, to see what text comes back.
+    const probe = url.searchParams.get("probe");
+    if (probe !== null) {
+      const { searchAndJudgeAdaption } = await import("@/lib/notes/search");
+      const r = await searchAndJudgeAdaption("Search trusted educational sites for this fact, then say whether it is right in one sentence.", probe);
+      return NextResponse.json({ text: r.text, sources: r.sources.map((x) => ({ ...x, text: x.text.slice(0, 600), chars: x.text.length })), raw: JSON.stringify(r.raw).slice(0, 4000) });
+    }
     const notes = url.searchParams.get("notes");
     if (notes !== null) return NextResponse.json(await notesRun(notes));
     const bake = url.searchParams.get("bake");

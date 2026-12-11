@@ -18,10 +18,17 @@ function configured(): ProviderName[] {
 }
 
 // Lets one request (the gate's side-by-side test) try a provider without changing production.
-interface Override { provider: ProviderName; models?: string[]; fast?: string[] }
+interface Override { provider: ProviderName; models?: string[]; fast?: string[]; search?: SearchProvider }
+export type SearchProvider = "adaption" | "gateway";
 const override = new AsyncLocalStorage<Override>();
-export function withProvider<T>(p: ProviderName, fn: () => Promise<T>, models?: { main?: string[]; fast?: string[] }): Promise<T> {
-  return override.run({ provider: p, models: models?.main, fast: models?.fast }, fn);
+export function withProvider<T>(p: ProviderName, fn: () => Promise<T>, models?: { main?: string[]; fast?: string[]; search?: SearchProvider }): Promise<T> {
+  return override.run({ provider: p, models: models?.main, fast: models?.fast, search: models?.search }, fn);
+}
+
+/** Who runs the web search for note checks: WEB_SEARCH=adaption|gateway (default gateway). */
+export function searchProvider(): SearchProvider {
+  const s = override.getStore()?.search ?? process.env.WEB_SEARCH;
+  return s === "adaption" && process.env.ADAPTION_API_KEY ? "adaption" : "gateway";
 }
 
 export function providerChain(): ProviderName[] {
@@ -35,7 +42,7 @@ export function providerChain(): ProviderName[] {
 /** Part of a cache key that keeps one provider's (or one test model list's) answers apart. */
 export function cacheTag(): string {
   const ov = override.getStore();
-  if (ov?.models || ov?.fast) return `t:${ov.provider}:${(ov.models ?? []).join("+")}:${(ov.fast ?? []).join("+")}:`;
+  if (ov?.models || ov?.fast || ov?.search) return `t:${ov.provider}:${(ov.models ?? []).join("+")}:${(ov.fast ?? []).join("+")}:${ov.search ?? ""}:`;
   return activeProvider() === "adaption" ? "ad:" : "";
 }
 
