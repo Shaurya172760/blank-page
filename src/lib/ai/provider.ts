@@ -17,17 +17,25 @@ function configured(): ProviderName[] {
 }
 
 // Lets one request (the gate's side-by-side test) try a provider without changing production.
-const override = new AsyncLocalStorage<ProviderName>();
-export function withProvider<T>(p: ProviderName, fn: () => Promise<T>): Promise<T> {
-  return override.run(p, fn);
+interface Override { provider: ProviderName; models?: string[]; fast?: string[] }
+const override = new AsyncLocalStorage<Override>();
+export function withProvider<T>(p: ProviderName, fn: () => Promise<T>, models?: { main?: string[]; fast?: string[] }): Promise<T> {
+  return override.run({ provider: p, models: models?.main, fast: models?.fast }, fn);
 }
 
 export function providerChain(): ProviderName[] {
-  const forced = override.getStore() ?? (process.env.AI_PROVIDER as ProviderName | undefined);
+  const forced = override.getStore()?.provider ?? (process.env.AI_PROVIDER as ProviderName | undefined);
   if (forced === "mock") return ["mock"];
   const list = configured();
   if (forced && list.includes(forced)) return [forced, ...list.filter((p) => p !== forced)];
   return list.length ? list : ["mock"];
+}
+
+/** Part of a cache key that keeps one provider's (or one test model list's) answers apart. */
+export function cacheTag(): string {
+  const ov = override.getStore();
+  if (ov?.models || ov?.fast) return `t:${ov.provider}:${(ov.models ?? []).join("+")}:${(ov.fast ?? []).join("+")}:`;
+  return activeProvider() === "adaption" ? "ad:" : "";
 }
 
 export function activeProvider(): ProviderName {
@@ -226,7 +234,9 @@ const ADAPTION_VISION = (process.env.ADAPTION_VISION_MODELS || "qwen3.5-397b,gem
 async function callAdaption(system: string, prompt: string, o: CallOpts): Promise<string> {
   const key = process.env.ADAPTION_API_KEY;
   if (!key) throw new AIError("ADAPTION_API_KEY is not set");
-  const models = o.only ? [o.only] : o.image ? ADAPTION_VISION : o.fast ? ADAPTION_FAST : ADAPTION_MODELS;
+  const ov = override.getStore();
+  const models = o.only ? [o.only] : o.image ? ADAPTION_VISION
+    : o.fast ? (ov?.fast ?? ADAPTION_FAST) : (ov?.models ?? ADAPTION_MODELS);
   return callOpenAICompatible("adaption", ADAPTION_URL, key, models, system, prompt, o, false);
 }
 

@@ -9,11 +9,13 @@ export const maxDuration = 120;
 //   /api/gate?token=...&topic=0[&w=0]   accuracy test (topics 0-2, write-ups 0-2)
 //   /api/gate?token=...&bake=0          bake demo pack 0-2 (source map + verdict JSON)
 //   /api/gate?token=...&notes=web|source|read|merge   live notes pipeline checks
-//   add &provider=adaption|gateway to run any of these on one provider
+//   add &provider=adaption|gateway to run any of these on one provider (&models=a,b &fast=c to pick models)
 //   /api/gate?token=...&fuzz=1          adversarial write-up (gibberish, injection, duplicates, off-notes facts)
 export async function GET(req: Request) {
-  const p = new URL(req.url).searchParams.get("provider") as ProviderName | null;
-  return p ? withProvider(p, () => run(req)) : run(req);
+  const q = new URL(req.url).searchParams;
+  const p = q.get("provider") as ProviderName | null;
+  const list = (k: string) => q.get(k)?.split(",").filter(Boolean);
+  return p ? withProvider(p, () => run(req), { main: list("models"), fast: list("fast") }) : run(req);
 }
 
 async function run(req: Request) {
