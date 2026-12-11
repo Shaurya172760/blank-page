@@ -43,7 +43,7 @@ export function providerChain(): ProviderName[] {
 export function cacheTag(): string {
   const ov = override.getStore();
   if (ov?.models || ov?.fast || ov?.search) return `t:${ov.provider}:${(ov.models ?? []).join("+")}:${(ov.fast ?? []).join("+")}:${ov.search ?? ""}:`;
-  return activeProvider() === "adaption" ? "ad:" : "";
+  return (activeProvider() === "adaption" ? "ad:" : "") + (searchProvider() === "adaption" ? "as:" : "");
 }
 
 export function activeProvider(): ProviderName {
