@@ -57,11 +57,11 @@ export async function searchAndJudge(system: string, prompt: string, model = pro
   return { text: result.text, sources: unique };
 }
 
-interface AdaptionResult { url?: string; title?: string; summary?: string; highlights?: unknown }
+interface AdaptionResult { url?: string; title?: string; highlights?: unknown }
 
 /**
  * The same job on Adaption Labs: its Responses API runs the web search (limited to the trusted
- * domains) and the model judges. Each result's highlights and summary are kept as the source text,
+ * domains) and the model judges. Each result's highlights (page excerpts) are kept as the source text,
  * so code can still check the model's quote against what the search returned.
  */
 export async function searchAndJudgeAdaption(system: string, prompt: string, model = process.env.ADAPTION_SEARCH_MODEL || "gemma-4-31b-it") {
@@ -86,7 +86,9 @@ export async function searchAndJudgeAdaption(system: string, prompt: string, mod
     for (const r of item.results ?? []) {
       if (!r.url) continue;
       const hl = Array.isArray(r.highlights) ? r.highlights.filter((h): h is string => typeof h === "string") : typeof r.highlights === "string" ? [r.highlights] : [];
-      const text = [...hl, r.summary ?? ""].filter(Boolean).join("\n");
+      // Only the highlights are page text; "summary" is written by Adaption's model, so a quote
+      // matched against it would prove nothing.
+      const text = hl.join("\n");
       if (text) sources.push({ url: r.url, title: r.title ?? null, text });
     }
   }
