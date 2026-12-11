@@ -80,7 +80,7 @@ export async function mergeNotes(textA: string, textB: string, topic: string): P
   const toCheck = [...new Set(conflicts.flatMap((g) => [...g.a.map((i) => A[i]), ...g.b.map((i) => B[i])]))].slice(0, 30);
   const verdicts = new Map<string, { flagged: boolean; source?: string }>();
   if (toCheck.length) {
-    const res = await checkSentences(toCheck, { topic });
+    const res = await checkSentences(toCheck, { topic, judgeAll: true });
     toCheck.forEach((s, i) => verdicts.set(s, { flagged: res[i].status === "flag", source: res[i].source?.title }));
   }
 

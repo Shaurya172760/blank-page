@@ -16,7 +16,7 @@ const CACHE_TTL = 60 * 60 * 24 * 30;
 const FAST_MODELS = (process.env.SCREEN_MODELS || "google/gemini-2.5-flash-lite,google/gemini-2.5-flash").split(",").map((s) => s.trim());
 
 export type CheckStatus = "ok" | "flag" | "not_checkable" | "unconfirmed" | "noise";
-export const CATEGORIES = ["number", "date", "name", "term", "cause", "definition", "process", "other"] as const;
+export const CATEGORIES = ["number", "date", "name", "place", "term", "cause", "definition", "process", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** What the browser sees. The corrected statement stays on the server until the student asks. */
@@ -28,7 +28,7 @@ export interface PublicCheck {
   hints?: [string, string];
   source?: { title: string; url?: string; quote: string };
 }
-interface StoredCheck extends PublicCheck { correct?: string; why?: string }
+interface StoredCheck extends PublicCheck { correct?: string; why?: string; /** came from a source check, not just the quick screen */ judged?: boolean }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
 export const sourceKey = (source?: { text: string } | null) => (source?.text ? `src-${sha(source.text)}` : "web");
@@ -79,6 +79,7 @@ const TEMPLATE_HINTS: Record<Category, [string, string]> = {
   number: ["Double-check the number in this sentence.", "What figure does your textbook give here?"],
   date: ["Double-check the date in this sentence.", "Which year or period does your source give?"],
   name: ["Double-check the name in this sentence.", "Who or what does your source name here?"],
+  place: ["Double-check where this happens.", "Which place or part does your source give?"],
   term: ["One of the terms here may be the wrong one.", "Is there a similar-sounding term that fits better?"],
   cause: ["Check the cause and effect in this sentence.", "Which way round does it really work?"],
   definition: ["Check this definition against your source.", "What is the key feature that defines it?"],
@@ -95,14 +96,15 @@ function leaks(hint: string, sentence: string, correct: string): boolean {
 }
 
 function toStored(sentence: string, j: Judge, source: { title: string; url?: string; text: string } | null): StoredCheck {
-  if (j.verdict !== "CONTRADICTED" || !source || !j.sourceQuote) return { status: "unconfirmed" };
-  if (!findQuote(j.sourceQuote, source.text).found) return { status: "unconfirmed" };
+  if (j.verdict !== "CONTRADICTED" || !source || !j.sourceQuote) return { status: "unconfirmed", judged: true };
+  if (!findQuote(j.sourceQuote, source.text).found) return { status: "unconfirmed", judged: true };
   const category = j.category ?? "other";
   const span = j.span && sentence.includes(j.span.trim()) && j.span.trim().length < sentence.length ? j.span.trim() : undefined;
   const correct = j.correct?.trim() || undefined;
   let hints: [string, string] = [j.hint1?.trim() || "", j.hint2?.trim() || ""];
   if (!hints[0] || !hints[1] || (correct && hints.some((h) => leaks(h, sentence, correct)))) hints = TEMPLATE_HINTS[category];
-  return { status: "flag", category, span, hints, source: { title: source.title, url: source.url, quote: j.sourceQuote.trim() }, correct, why: j.why?.trim() || undefined };
+  const title = source.title.replace(/\s+/g, " ").trim().slice(0, 120);
+  return { status: "flag", category, span, hints, source: { title, url: source.url, quote: j.sourceQuote.trim() }, correct, why: j.why?.trim() || undefined, judged: true };
 }
 
 async function judgeAgainstUpload(sentence: string, topic: string, upload: { name: string; text: string }): Promise<StoredCheck> {
@@ -161,11 +163,11 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
   return out;
 }
 
-const publicPart = ({ correct: _c, why: _w, ...rest }: StoredCheck): PublicCheck => rest;
+const publicPart = ({ correct: _c, why: _w, judged: _j, ...rest }: StoredCheck): PublicCheck => rest;
 
 /** Checks sentences; returns one result per input sentence, in order. */
 export async function checkSentences(
-  sentences: string[], ctx: { topic: string; source?: { name: string; text: string } | null },
+  sentences: string[], ctx: { topic: string; source?: { name: string; text: string } | null; /** skip the quick screen: check every sentence against sources (used when two notes disagree) */ judgeAll?: boolean },
 ): Promise<PublicCheck[]> {
   const src = sourceKey(ctx.source);
   const results: (StoredCheck | null)[] = sentences.map((s) => (isNoise(s) ? { status: "noise" } : null));
@@ -173,12 +175,15 @@ export async function checkSentences(
   await Promise.all(sentences.map(async (_, i) => {
     if (results[i]) return;
     const hit = await kv.get(keys[i]);
-    if (hit) results[i] = JSON.parse(hit) as StoredCheck;
+    const r = hit ? (JSON.parse(hit) as StoredCheck) : null;
+    if (r && (!ctx.judgeAll || r.judged)) results[i] = r;
   }));
 
   const todo = sentences.map((s, i) => ({ s, i })).filter(({ i }) => !results[i]);
   if (todo.length) {
-    const screened = await screen(todo.map((t) => t.s), ctx.topic);
+    const screened = ctx.judgeAll
+      ? new Map(todo.map((_, k) => [k, { verdict: "suspect" } as { verdict: string; category?: Category }]))
+      : await screen(todo.map((t) => t.s), ctx.topic);
     const suspects: { s: string; i: number; category?: Category }[] = [];
     todo.forEach((t, k) => {
       const v = screened.get(k);

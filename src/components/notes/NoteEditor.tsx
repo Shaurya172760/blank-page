@@ -20,7 +20,7 @@ interface Check {
 type Mode = "live" | "finish" | "off";
 
 const CATEGORY_LABEL: Record<string, string> = {
-  number: "a number", date: "a date", name: "a name", term: "a term", cause: "cause and effect",
+  number: "a number", date: "a date", name: "a name", place: "a place", term: "a term", cause: "cause and effect",
   definition: "a definition", process: "a step in a process", other: "a detail",
 };
 
