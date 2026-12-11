@@ -10,7 +10,8 @@ export type ProviderName = "adaption" | "gateway" | "gemini" | "anthropic" | "mo
 function configured(): ProviderName[] {
   const list: ProviderName[] = [];
   if (process.env.ADAPTION_API_KEY) list.push("adaption");
-  if (process.env.AI_PROVIDER === "gateway" || process.env.AI_GATEWAY_API_KEY) list.push("gateway");
+  // On Vercel the gateway signs in with the project's OIDC token, so it's always available there.
+  if (process.env.AI_PROVIDER === "gateway" || process.env.AI_GATEWAY_API_KEY || process.env.VERCEL) list.push("gateway");
   if (process.env.GEMINI_API_KEY) list.push("gemini");
   if (process.env.ANTHROPIC_API_KEY) list.push("anthropic");
   return list;
@@ -222,14 +223,16 @@ async function callGateway(system: string, prompt: string, o: CallOpts): Promise
   return callOpenAICompatible("gateway", "https://ai-gateway.vercel.sh/v1/chat/completions", await gatewayToken(), models, system, prompt, o, true);
 }
 
-// Adaption Labs (OpenAI-compatible chat completions, open-weight models). Its model names have
+// Adaption Labs (OpenAI-compatible chat completions, open-weight models). Gemma 4 31B matched
+// Gemini 2.5 Flash on every gate test (blurt marking, note checks, merging, fuzz) at similar or
+// better speed; Qwen 3.5 397B was as accurate but took 30-40 s a call, and GLM-5.3-flash timed out. Its model names have
 // no "/", so a task's gateway model list doesn't apply: quick screening calls use the fast list,
 // everything else the main list. Both lists can be changed without a code change.
 const ADAPTION_URL = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
-const ADAPTION_MODELS = (process.env.ADAPTION_MODELS || "qwen3.5-397b,glm-5.2").split(",").map((m) => m.trim()).filter(Boolean);
-const ADAPTION_FAST = (process.env.ADAPTION_FAST_MODELS || "glm-5.3-flash,qwen3.8-27b").split(",").map((m) => m.trim()).filter(Boolean);
+const ADAPTION_MODELS = (process.env.ADAPTION_MODELS || "gemma-4-31b-it,qwen3.8-27b").split(",").map((m) => m.trim()).filter(Boolean);
+const ADAPTION_FAST = (process.env.ADAPTION_FAST_MODELS || "gemma-4-26b-a4b-it,qwen3.8-27b").split(",").map((m) => m.trim()).filter(Boolean);
 // Models that can read an image (for handwriting).
-const ADAPTION_VISION = (process.env.ADAPTION_VISION_MODELS || "qwen3.5-397b,gemma-4-31b-it").split(",").map((m) => m.trim()).filter(Boolean);
+const ADAPTION_VISION = (process.env.ADAPTION_VISION_MODELS || "gemma-4-31b-it,qwen3.5-397b").split(",").map((m) => m.trim()).filter(Boolean);
 
 async function callAdaption(system: string, prompt: string, o: CallOpts): Promise<string> {
   const key = process.env.ADAPTION_API_KEY;

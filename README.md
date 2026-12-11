@@ -82,7 +82,8 @@ You can also say your claims with your voice (Web Speech API) or draw them. Ever
 ## Tools, APIs and models
 
 - **Next.js 15** (App Router), **React 19**, **TypeScript**, **Tailwind CSS 4**, **Zod**
-- **Google Gemini 2.5 Flash** through the **Vercel AI Gateway**, with direct Gemini API access (Gemini 3 Flash) and Anthropic Claude as fallbacks
+- **Gemma 4 31B** (open-weight) on **Adaption Labs** for marking, note checks against an uploaded chapter, merging and handwriting; it matched Gemini 2.5 Flash on every accuracy test
+- **Google Gemini 2.5 Flash** through the **Vercel AI Gateway** for checks against trusted websites (with Parallel web search) and as the fallback; direct Gemini and Anthropic Claude are further fallbacks
 - **Upstash Redis** (via Vercel Marketplace) for rooms, notes, accounts, the check cache and rate limits (`@upstash/ratelimit`)
 - **Vercel AI SDK** with AI Gateway web search (**Parallel**, limited to trusted educational sites) for checking notes
 - **perfect-freehand** for pressure-sensitive handwriting
@@ -104,8 +105,10 @@ With no key, **Play vs. a classmate** still runs end to end using the saved verd
 
 | Setting | Purpose |
 | --- | --- |
+| `ADAPTION_API_KEY` | Adaption Labs (first choice when set) |
+| `ADAPTION_MODELS`, `ADAPTION_FAST_MODELS`, `ADAPTION_VISION_MODELS` | Adaption models in order; defaults `gemma-4-31b-it,qwen3.8-27b`, `gemma-4-26b-a4b-it,qwen3.8-27b`, `gemma-4-31b-it,qwen3.5-397b` |
 | `GEMINI_API_KEY` | Direct Gemini access |
-| `AI_PROVIDER` | `gateway`, `gemini` or `anthropic` (first choice; the others are fallbacks) |
+| `AI_PROVIDER` | `adaption`, `gateway`, `gemini` or `anthropic` (first choice; the others are fallbacks) |
 | `GATEWAY_MODELS` | Comma-separated AI Gateway models, default `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` |
 | `ANTHROPIC_API_KEY` | Claude as a fallback |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis for rooms; without them, rooms live in memory, which is fine for one local server |
@@ -124,7 +127,7 @@ npx tsc --noEmit  # type check
 ```
 src/app/                 pages (home, /room, /room/[code]) and API routes
 src/components/game/     claim editor, sketch pad, peer check, verdict, timer, mascot
-src/lib/ai/provider.ts   AI provider chain (gateway, Gemini, Anthropic) with timeouts and fallbacks
+src/lib/ai/provider.ts   AI provider chain (Adaption, gateway, Gemini, Anthropic) with timeouts and fallbacks
 src/lib/game/            source map, verdict prompt, assembly, scoring, demo packs, re-blurt
 src/lib/room/            room store (Redis or memory) and room logic
 src/lib/engine/verify.ts quote verification
