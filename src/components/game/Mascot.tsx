@@ -4,7 +4,7 @@
 // Four moods, each with its own face, plus a speech bubble.
 export type Mood = "idle" | "thinking" | "hyped" | "shocked" | "coach";
 
-export function Mascot({ mood = "idle", say, size = 88 }: { mood?: Mood; say?: React.ReactNode; size?: number }) {
+export function Mascot({ mood = "idle", say, size = 56 }: { mood?: Mood; say?: React.ReactNode; size?: number }) {
   return (
     <div className="flex items-end gap-3">
       <svg
@@ -53,8 +53,7 @@ export function Mascot({ mood = "idle", say, size = 88 }: { mood?: Mood; say?: R
         </>)}
       </svg>
       {say && (
-        <div role="status" className="sheet relative mb-4 max-w-md px-5 py-3 text-base">
-          <span aria-hidden className="absolute -left-1.5 bottom-5 h-3 w-3 rotate-45 bg-card" />
+        <div role="status" className="mb-2 max-w-md border-l-2 border-ink pl-3 text-base text-ink-2">
           {say}
         </div>
       )}

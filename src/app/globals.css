@@ -3,6 +3,7 @@
  * axes: light/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V (one colour), the marked page carries the screen in type and rules instead */
 /* Hallmark · waive 22 · ink and greys at zero chroma · a marked page is printed in plain black */
+/* Hallmark · waive 39b · input.field on /room · the 4-letter room code is set at text-2xl so it reads at a glance; the field grows with it */
 /* Hallmark · waive 79 · / at 1440x900 · the hero is centred in the screen; the space above and below it is equal, by design */
 /* Hallmark · waive 23 · / at 1280x800 · teal is only the Supported tag and the quote rule; the measured share is the ink head and ink button, which are text colour, not accent */
 /* Hallmark · kept: Page the mascot · the product spec names it; redrawn in plain ink with one teal pencil */
@@ -97,8 +98,8 @@ li:hover > .chip-quiet, li:focus-within > .chip-quiet { border-color: var(--colo
 
 /* ---------- Surfaces: flat paper ---------- */
 
-/* A well: the only box. Pale paper, one hairline, no shadow. */
-.sheet { border-radius: var(--radius-card); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); }
+/* A section of the page: no box, an ink rule over it. */
+.sheet { border-top: var(--rule-hair) solid var(--color-ink); padding-left: 0 !important; padding-right: 0 !important; }
 /* A ruled line: lines of a page, not boxes. The list that holds them opens on an ink rule. */
 .sheet-flat { border-bottom: var(--rule-hair) solid var(--color-rule); padding-left: 0; padding-right: 0; }
 .ruled { border-top: var(--rule-hair) solid var(--color-ink); }
@@ -163,5 +164,5 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-accent-soft: var(--color-hc-paper);
   --color-accent-soft-ink: var(--color-hc-teal);
 }
-.high-contrast .sheet, .high-contrast .chip, .high-contrast .btn, .high-contrast .field { border-width: 2px; }
+.high-contrast .chip, .high-contrast .btn, .high-contrast .field { border-width: 2px; }
 .high-contrast .sheet-flat, .high-contrast .ruled > * { border-bottom-width: 2px; }

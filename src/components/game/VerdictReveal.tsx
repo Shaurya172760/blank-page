@@ -8,7 +8,7 @@ import { downloadIcs, googleCalendarUrl, saveSession, type SavedSession } from "
 
 const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
   SUPPORTED: { label: "Supported", cls: "bg-accent-soft text-accent-soft-ink" },
-  REAL_ERROR: { label: "Contradicts notes", cls: "text-ink ring-2 ring-ink" },
+  REAL_ERROR: { label: "Contradicts notes", cls: "!px-0 text-ink underline decoration-2 underline-offset-4" },
   VALID_BLUFF: { label: "Bluff (false)", cls: "bg-ink text-paper" },
   ACCIDENTAL_TRUTH: { label: "Bluff, but true", cls: "bg-paper-3 text-ink" },
   UNVERIFIABLE: { label: "Not in your notes", cls: "text-muted ring-1 ring-rule" },
@@ -55,10 +55,10 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
   if (stage === "bluff") {
     const caught = you.checker?.bluffCaught;
     const fooled = you.bluff?.fooledPartner;
-    if (caught) { mood = "hyped"; line = <>Bullseye! You spotted {partner?.name}’s bluff.</>; }
+    if (caught) { mood = "hyped"; line = <>You spotted {partner?.name}’s bluff.</>; }
     else if (caught === false) { mood = "shocked"; line = <>Fooled! {partner?.name}’s bluff got past you.</>; }
     else if (fooled) { mood = "hyped"; line = <>Your bluff fooled {partner?.name}!</>; }
-    else if (you.bluff?.outcome === "ACCIDENTAL_TRUTH") { mood = "shocked"; line = "Accidental genius: your “lie” is actually true."; }
+    else if (you.bluff?.outcome === "ACCIDENTAL_TRUTH") { mood = "shocked"; line = "Your “lie” is actually true."; }
     else { mood = "thinking"; line = "Let’s see who bluffed whom."; }
   } else if (stage === "facts") {
     mood = you.ownErrorIds.length ? "thinking" : "hyped";
@@ -118,23 +118,23 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
       <h1 id="verdict-h" className="sr-only">Results</h1>
 
       {/* scoreboard */}
-      <div className={`sheet grid gap-x-10 gap-y-6 p-6 md:p-8 ${two ? "sm:grid-cols-2" : ""}`}>
+      <div className={`grid gap-x-10 gap-y-4 border-y border-ink py-4 ${two ? "sm:grid-cols-2" : ""}`}>
         {verdict.players.map((p, idx) => (
           <div key={idx}>
             <p className="font-semibold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>
             <p className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
-              <span className="flex flex-col"><span className="num font-display text-[length:var(--text-display-s)] font-semibold leading-none tracking-[-0.03em]">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
-              {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-semibold leading-none">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
+              <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none tracking-[-0.03em] text-ink">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
+              {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none text-ink">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
             </p>
           </div>
         ))}
       </div>
 
       {/* stage tabs */}
-      <nav aria-label="Results stages" className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label="Results stages" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
-            aria-pressed={n === i} className="chip">
+            aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">
             {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: two ? "Shared blind spots" : "Blind spots", pack: "Study pack" }[s]}
           </button>
         ))}
@@ -152,17 +152,17 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
               const checker = two ? verdict.checks[1 - idx] : null;
               const mark = checker?.marks[c.id] ?? "true";
               return (
-                <div key={idx} className="rounded-card bg-bluff-wash p-5 ring-1 ring-bluff">
-                  <p className="text-sm font-semibold text-bluff">{idx === me ? "Your" : `${p.name}’s`} bluff</p>
-                  <p className="mt-1 text-lg">“{c.text}”</p>
+                <div key={idx} className="border-t border-ink pt-4">
+                  <span className="inline-block rounded-pill bg-ink px-3 py-0.5 text-xs font-semibold text-paper">{idx === me ? "Your" : `${p.name}’s`} bluff</span>
+                  <p className={`mt-2 text-lg text-ink ${p.bluff.outcome === "VALID_BLUFF" ? "line-through decoration-2" : ""}`}>{c.text}</p>
                   {p.bluff.outcome === "VALID_BLUFF" && two && (
                     <p className="mt-2 font-semibold">{mark === "bluff" ? `Spotted by ${verdict.players[1 - idx].name}.` : mark === "error" ? `${verdict.players[1 - idx].name} knew it was wrong but didn’t call it the bluff.` : `${verdict.players[1 - idx].name} fell for it.`}</p>
                   )}
                   {p.bluff.outcome === "ACCIDENTAL_TRUTH" && (
-                    <p className="mt-2 font-semibold text-half">Accidental genius: this is actually true according to the notes.</p>
+                    <p className="mt-2 font-semibold text-half">This one is actually true according to the notes.</p>
                   )}
                   {p.bluff.outcome === "UNVERIFIABLE" && <p className="mt-2 text-ink-soft">The notes don’t cover this, so it can’t be judged.</p>}
-                  {a?.evidenceQuote && <p className="mt-2 border-l-4 border-bluff pl-3 text-sm italic">Your notes: “{a.evidenceQuote}”</p>}
+                  {a?.evidenceQuote && <p className="from-notes mt-3 text-sm">Your notes: “{a.evidenceQuote}”</p>}
                 </div>
               );
             })}

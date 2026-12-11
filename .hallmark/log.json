@@ -4,6 +4,36 @@
   "depth": "full",
   "scope": "site",
   "shape": "app screens + short home",
+  "theme": "ink",
+  "axes": "light/grotesk-sans/chromatic-teal",
+  "hero": "Settled",
+  "nav": "wordmark left, reading options right, ink rule",
+  "footer": "none",
+  "imagery": "the product",
+  "photos": 0,
+  "entry": "marked page",
+  "fingerprint": "ink-marked-page-ruled-lines",
+  "sections": [
+   "hero",
+   "modes",
+   "due",
+   "why"
+  ],
+  "signature": "the marked page, numbered lines with margin verdicts",
+  "waived": [
+   "22",
+   "23",
+   "79",
+   "39b"
+  ],
+  "prompt": "recall and peer-review for students",
+  "date": "2026-12-11"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "app screens + short home",
   "theme": "hum",
   "axes": "light/rounded-sans/chromatic-yellow",
   "hero": "Split",

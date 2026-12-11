@@ -58,7 +58,7 @@ function DrillCard({ d, n }: { d: Drill; n: number }) {
 }
 
 export function StudyPack({ drills }: { drills: Drill[] }) {
-  if (!drills.length) return <p className="text-ink-soft">No drills this time. Nothing to fix!</p>;
+  if (!drills.length) return <p className="text-ink-soft">No drills this time. Nothing to fix.</p>;
   return (
     <ol className="ruled">
       {drills.map((d, i) => <DrillCard key={i} d={d} n={i + 1} />)}

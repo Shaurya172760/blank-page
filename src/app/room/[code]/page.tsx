@@ -157,8 +157,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
             )}
           </div>
           {view.bluffLab && (
-            <div className="mt-5 rounded-stock bg-bluff-wash p-4 ring-1 ring-bluff">
-              <p className="font-semibold text-bluff">Bluff Lab is on</p>
+            <div className="mt-5 border-l-2 border-ink pl-4">
+              <p className="font-semibold text-ink">Bluff Lab is on</p>
               <p className="text-sm">Include one plausible lie and tag it. {partner.name} will try to spot it.</p>
             </div>
           )}

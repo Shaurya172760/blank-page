@@ -132,7 +132,7 @@ function MarkedPage() {
         <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
           <span className="line-no pt-1">04</span>
           <div>
-            <p className="text-lg text-ink">{claims[3]}</p>
+            <p className="text-lg text-ink [text-wrap:pretty]">{claims[3]}</p>
             <span className="mt-2 inline-block rounded-pill bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-soft-ink">Supported</span>
           </div>
         </li>
@@ -140,7 +140,7 @@ function MarkedPage() {
           <span className="line-no pt-1">07</span>
           <div>
             <p className="text-lg text-ink line-through decoration-2">{claims[6]}</p>
-            <span className="mt-2 inline-block rounded-pill px-3 py-0.5 text-xs font-semibold text-ink ring-2 ring-ink">Contradicts notes</span>
+            <span className="mt-2 inline-block text-xs font-semibold text-ink underline decoration-2 underline-offset-4">Contradicts notes</span>
             {quote && <p className="from-notes mt-3 text-sm">Your notes: “{quote}”</p>}
           </div>
         </li>

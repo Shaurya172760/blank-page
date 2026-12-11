@@ -210,8 +210,8 @@ export function GameFlow({ mode, initial, onExit }: {
         {timeUp && <p className="mt-2 text-sm font-semibold text-pen" role="status">Time’s up! Finish your sentence, tag your bluff and lock in.</p>}
 
         {bluffLab && (
-          <div className="mt-5 rounded-stock bg-bluff-wash p-4 ring-1 ring-bluff">
-            <p className="font-semibold text-bluff">Bluff Lab is on</p>
+          <div className="mt-5 border-l-2 border-ink pl-4">
+            <p className="font-semibold text-ink">Bluff Lab is on</p>
             <p className="text-sm">Include one plausible lie that sounds completely real, then tag it as your bluff. {mode === "demo" ? `${friend?.name} will try to spot it.` : "I’ll check whether it really is false."}</p>
           </div>
         )}
