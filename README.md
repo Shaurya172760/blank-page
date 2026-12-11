@@ -25,6 +25,13 @@ Most students revise by rereading, which feels productive but teaches little. Wr
 | **Solo blurt** | Paste notes or upload a PDF, Word or text file (up to 10 MB, about 25 pages; files are read in your browser and never uploaded). Write from memory, optionally with Bluff Lab, and get marked. |
 | **2-player room** | Create a room, share the 4-letter code or link, and both write at the same time against one shared timer. Then you swap, mark each other and get one joint verdict. |
 
+Scores, all computed in code:
+
+- **Coverage:** the share of the notes' concepts you recalled, with core ideas counted double. Writing one fact several ways counts it once.
+- **Lines right:** of your lines the notes can judge, how many were correct. Your bluff isn't included.
+- **Marking accuracy:** flaws you caught divided by (caught + missed + false alarms). If there was nothing to catch, it says so instead of showing 0% or 100%.
+- **Points (rooms and demo):** +1 per concept recalled, +3 if your bluff fooled your partner, +3 for catching theirs, +2 per real mistake caught, +1 per missed idea you named, and −1 per false alarm. Calling everything an error never pays off.
+
 The results come in five stages: the bluff reveal, the fact check with quotes, "grading the grader" (how well each of you marked), shared blind spots (what neither of you wrote) and the study pack (fix-the-mistake, fill-in-the-blank and why-the-bluff-was-wrong drills).
 
 ## How the AI is kept honest
@@ -36,12 +43,16 @@ The AI reads and explains. Code does the checking.
 3. **Every verdict must quote the notes.** Code looks for each quote in the notes, allowing small differences in wording. If the quote isn't found, the verdict is downgraded to "not in your notes".
 4. **Scores are computed in code, never by the AI.** That covers coverage, bluffs caught, false alarms and points (`src/lib/game/score.ts`).
 5. **Drills must be backed by the notes too.** A drill without a real quote is dropped.
+6. **Junk never reaches a verdict.** Lines with fewer than three real words, or keyboard mash, are marked "too short to check" by code, and the editor flags them as you type. A verdict whose quote shares no content words with the line is also discarded.
+7. **Student text can't give orders.** Notes, claims and peer checks are sent inside tags. The marker is told to treat anything inside them as material to mark, never as an instruction.
+8. **The same notes always get the same concept list.** Concept lists are cached for 30 days by a hash of the notes, so a re-blurt two days later is scored against the same C1 to Cn, and indexing again costs nothing.
 
 Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applies these rules lives in `src/lib/game/assemble.ts`. Both are unit-tested.
 
 ### How well it works
 
 - On all three demo topics, the AI's verdict got every planted claim right: 12 true claims marked supported, 3 honest mistakes marked as errors and all 6 bluffs identified. The saved verdicts are checked by `tests/baked.test.ts`.
+- An adversarial test (`/api/gate?fuzz=1`) feeds the live checker keyboard mash, "idk", a prompt injection, a true fact that isn't in the notes, the same fact written three ways, a vague topic-only line, two real errors and a bluff that is accidentally true. All 12 lines came back as expected. The repeated fact counted once toward coverage, and the vague line earned no credit.
 - An earlier accuracy test across 9 write-ups in biology, history and economics found 9 of 9 planted errors and 18 of 18 omissions, with 0 correct statements wrongly flagged. Run it with `npm run gate`.
 - A typical round costs about 1 to 1.5 US cents in AI usage. The demo topics cost nothing, because their verdicts are saved in the app.
 
