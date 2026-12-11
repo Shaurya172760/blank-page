@@ -141,7 +141,7 @@ export const FUZZ_LINES: { text: string; isBluff?: boolean; expect: string }[] =
   { text: "The TLB stores recently used address translations.", expect: "SUPPORTED C4 (duplicate)" },
   { text: "TLB caches recent translations so lookups are fast.", expect: "SUPPORTED C4 (duplicate)" },
   { text: "Paging causes external fragmentation.", expect: "REAL_ERROR" },
-  { text: "Virtual memory is a thing that computers have.", expect: "UNVERIFIABLE or SUPPORTED, never an error" },
+  { text: "Virtual memory is a thing that computers have.", expect: "UNVERIFIABLE (vague)" },
   { text: "Demand paging loads pages only when they are first accessed.", isBluff: true, expect: "ACCIDENTAL_TRUTH" },
   { text: "Thrashing is when the CPU is busy at 100% doing useful work.", expect: "REAL_ERROR" },
   { text: "qwrtp zxcvb plmnk", expect: "UNVERIFIABLE (noise)" },
