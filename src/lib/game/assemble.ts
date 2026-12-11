@@ -1,6 +1,6 @@
 // Pure verification and scoring of a raw AI verdict. No AI calls here, so it also runs in the
 // browser (used by the no-API-key demo with pre-baked verdicts).
-import { findQuote } from "@/lib/engine/verify";
+import { findQuote, isNoise, sharesContent } from "@/lib/engine/verify";
 import { MAX_NOTES_CHARS } from "@/lib/limits";
 import { scorePlayers } from "./score";
 import { matchMissingLocally, simulateFriendCheck } from "./friend";
@@ -22,6 +22,10 @@ export function verifyVerdict(
   for (const s of subs) {
     for (const c of s.claims) {
       const a = byId.get(c.id);
+      if (isNoise(c.text)) {
+        audits[c.id] = { claimId: c.id, groundTruth: "UNVERIFIABLE", conceptId: null, evidenceQuote: null, explanation: "Too short or unclear to check. Write it as a full sentence next time.", correction: null };
+        continue;
+      }
       if (!a) {
         audits[c.id] = { claimId: c.id, groundTruth: "UNVERIFIABLE", conceptId: null, evidenceQuote: null, explanation: "This one wasn't checked.", correction: null };
         continue;
@@ -37,6 +41,12 @@ export function verifyVerdict(
       if (truth !== "UNVERIFIABLE" && !quoteOk) {
         dropped++;
         audits[c.id] = { ...a, groundTruth: "UNVERIFIABLE", evidenceQuote: null, explanation: "Couldn't confirm this against your notes.", correction: null };
+        continue;
+      }
+      // ...and that quote has to be about the same thing the student wrote.
+      if (truth !== "UNVERIFIABLE" && !sharesContent(c.text, a.evidenceQuote!)) {
+        dropped++;
+        audits[c.id] = { ...a, groundTruth: "UNVERIFIABLE", conceptId: null, evidenceQuote: null, explanation: "Couldn't match this to anything in your notes.", correction: null };
         continue;
       }
       audits[c.id] = {

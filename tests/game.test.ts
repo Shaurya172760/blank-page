@@ -93,8 +93,9 @@ test("verdict: claims backed by an invented quote become unverifiable", () => {
 test("verdict: checker accuracy is computed in code", () => {
   const v = assemble(notes, map, subs, checks, raw);
   const [asha, ben] = v.players;
-  // Asha checked Ben: false alarm on P2_S1 (correct, marked error) and on P2_S2 (accidental truth, marked bluff)
-  assert.deepEqual(asha.checker!.falseAlarms, ["P2_S1", "P2_S2"]);
+  // Asha checked Ben: false alarm on P2_S1 (correct, marked error). P2_S2 was Ben's planted bluff; it turned out
+  // true, but Asha found the planted line, so that is not held against her.
+  assert.deepEqual(asha.checker!.falseAlarms, ["P2_S1"]);
   assert.equal(asha.checker!.bluffCaught, null); // Ben's bluff was accidentally true
   assert.deepEqual(asha.checker!.missingFlaggedCorrectly, ["C3"]);
   // Ben checked Asha: missed her real error, fooled by her bluff
@@ -121,8 +122,8 @@ test("verdict: drills need grounded quotes and a cloze answer inside the quote",
 
 test("verdict: points add up", () => {
   const v = assemble(notes, map, subs, checks, raw);
-  // Asha: 1 concept + bluff fooled Ben (3) + 1 missing flagged (1) - 2 false alarms = 3
-  assert.equal(v.players[0].points, 3);
+  // Asha: 1 concept + bluff fooled Ben (3) + 1 missing flagged (1) - 1 false alarm = 4
+  assert.equal(v.players[0].points, 4);
   // Ben: 1 concept, caught nothing = 1
   assert.equal(v.players[1].points, 1);
 });
@@ -143,4 +144,43 @@ test("verdict schema accepts snake_case keys and missing optional fields", async
   assert.equal(r.data!.audits[0].groundTruth, "SUPPORTED");
   assert.equal(r.data!.audits[0].evidenceQuote, null);
   assert.equal(r.data!.players[0].drills.length, 1);
+});
+
+test("noise lines are never marked, whatever the AI says", async () => {
+  const { isNoise, sharesContent } = await import("../src/lib/engine/verify");
+  for (const t of ["asdfgh", "idk", "...", "123", "qwrtp zxcvb hjkl", "the TLB"]) assert.ok(isNoise(t), t);
+  for (const t of ["The TLB caches translations.", "Thrashing happens when frames run out."]) assert.ok(!isNoise(t), t);
+  assert.ok(sharesContent("The TLB caches recent translations", "the MMU caches recent translations in the translation lookaside buffer (TLB)"));
+  assert.ok(!sharesContent("Bananas are yellow and sweet", "the MMU caches recent translations in the translation lookaside buffer (TLB)"));
+});
+
+test("assemble overrides a gibberish SUPPORTED and an off-topic quote", async () => {
+  const { assemble } = await import("../src/lib/game/assemble");
+  const notes = "The MMU caches recent translations in the translation lookaside buffer (TLB). Thrashing happens when processes do not have enough frames.";
+  const map = { topic: "VM", concepts: [{ id: "C1", title: "TLB", keyFact: "TLB caches translations", exactQuote: "The MMU caches recent translations in the translation lookaside buffer (TLB).", importance: "core" as const }] };
+  const sub = { name: "You", claims: [{ id: "P1_S1", text: "asdfgh" }, { id: "P1_S2", text: "Bananas are yellow and very sweet." }, { id: "P1_S3", text: "The TLB caches recent translations." }] };
+  const q = "The MMU caches recent translations in the translation lookaside buffer (TLB).";
+  const raw = { audits: ["P1_S1", "P1_S2", "P1_S3"].map((id) => ({ claimId: id, groundTruth: "SUPPORTED" as const, conceptId: "C1", evidenceQuote: q, explanation: "", correction: null })), missingFlags: [], players: [] };
+  const v = assemble(notes, map, [sub], [null], raw);
+  assert.equal(v.audits.P1_S1.groundTruth, "UNVERIFIABLE");
+  assert.equal(v.audits.P1_S2.groundTruth, "UNVERIFIABLE");
+  assert.equal(v.audits.P1_S3.groundTruth, "SUPPORTED");
+  assert.equal(v.players[0].accuracy.judged, 1);
+});
+
+test("repeating one fact doesn't raise coverage; marking scores have no divide-by-zero", async () => {
+  const { scorePlayers } = await import("../src/lib/game/score");
+  const map = { topic: "t", concepts: [{ id: "C1", title: "a", keyFact: "a", exactQuote: "a", importance: "core" as const }, { id: "C2", title: "b", keyFact: "b", exactQuote: "b", importance: "core" as const }] };
+  const audit = (id: string, g: "SUPPORTED" | "REAL_ERROR" | "ACCIDENTAL_TRUTH", c: string | null = "C1") => ({ claimId: id, groundTruth: g, conceptId: c, evidenceQuote: "a", explanation: "", correction: null });
+  const subs = [
+    { name: "A", claims: [{ id: "P1_S1", text: "x" }, { id: "P1_S2", text: "x" }, { id: "P1_S3", text: "x" }] },
+    { name: "B", claims: [{ id: "P2_S1", text: "y" }, { id: "P2_S2", text: "y", isBluff: true }] },
+  ];
+  const audits = { P1_S1: audit("P1_S1", "SUPPORTED"), P1_S2: audit("P1_S2", "SUPPORTED"), P1_S3: audit("P1_S3", "SUPPORTED"), P2_S1: audit("P2_S1", "SUPPORTED", "C2"), P2_S2: audit("P2_S2", "ACCIDENTAL_TRUTH") };
+  const checks: import("../src/lib/game/types").PeerCheck[] = [{ marks: { P2_S2: "bluff" }, missingNotes: "" }, { marks: {}, missingNotes: "" }];
+  const { players } = scorePlayers(map, subs, checks, audits, {}, {});
+  assert.equal(players[0].coverage, 50); // three lines, one concept
+  assert.equal(players[0].checker!.falseAlarms.length, 0); // found the planted line; it was true
+  assert.equal(players[0].checker!.auditScore, null); // nothing to catch
+  assert.equal(players[1].checker!.auditScore, null);
 });

@@ -79,3 +79,27 @@ export function locate(quote: string, text: string): { start: number; end: numbe
   const i = text.toLowerCase().indexOf(head.toLowerCase());
   return i >= 0 ? { start: i, end: Math.min(text.length, i + quote.trim().length) } : null;
 }
+
+const STOP = new Set("the a an and or of to in on is are was were be been by for with that this it its as at from their there which when so not no can has have had into than then they them these those what who will would".split(" "));
+
+/** Content words, cut to a 5-letter stem so "translations" meets "translates". */
+export function contentStems(text: string): string[] {
+  return normalize(text).split(" ").filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, 5));
+}
+
+/**
+ * Too short or too garbled to check: fewer than 3 real words, or mostly letter-runs with no vowels
+ * ("asdfgh", "idk", "...", "qwrtp zxcv"). Decided in code so no AI call can be talked into marking it.
+ */
+export function isNoise(text: string): boolean {
+  const words = normalize(text).split(" ").filter((w) => /[a-z]{2,}/.test(w));
+  if (words.length < 3) return true;
+  const garbled = words.filter((w) => w.length >= 4 && !/[aeiouy]/.test(w)).length;
+  return garbled / words.length > 0.5;
+}
+
+/** A verdict's quote must be about the same thing as the claim: at least one shared content word. */
+export function sharesContent(claim: string, quote: string): boolean {
+  const q = new Set(contentStems(quote));
+  return contentStems(claim).some((w) => q.has(w));
+}

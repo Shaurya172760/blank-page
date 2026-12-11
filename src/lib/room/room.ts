@@ -1,7 +1,7 @@
 // Server-side room logic for 2-player games.
 import { randomBytes } from "node:crypto";
 import { roomStore } from "./store";
-import { buildSourceMap } from "@/lib/game/sourcemap";
+import { cachedSourceMap } from "@/lib/game/sourcemap-cache";
 import { judge } from "@/lib/game/verdict";
 import type { Claim, PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/lib/game/types";
 
@@ -48,7 +48,7 @@ async function newCode(): Promise<string> {
 
 export async function createRoom(input: { topic: string; notes: string; bluffLab: boolean; timer: number; name: string }) {
   if (input.notes.trim().length < 80) throw new RoomError("Add at least a paragraph of notes.");
-  const sourceMap = await buildSourceMap(input.notes);
+  const sourceMap = await cachedSourceMap(input.notes);
   const code = await newCode();
   const store = roomStore();
   const token = randomBytes(12).toString("hex");

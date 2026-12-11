@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { splitSentences } from "@/lib/game/split";
 import { SketchPad } from "./SketchPad";
+import { isNoise } from "@/lib/engine/verify";
 
 export interface DraftClaim { key: string; text: string; sketch?: string }
 
@@ -116,8 +117,10 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 disabled={disabled}
                 onChange={(e) => edit(c.key, e.target.value.replace(/\n/g, " "))}
                 rows={Math.max(1, Math.ceil(c.text.length / 55))}
+                aria-describedby={isNoise(c.text) ? `short-${c.key}` : undefined}
                 className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
               />
+              {isNoise(c.text) && <span id={`short-${c.key}`} className="mt-1 shrink-0 text-xs text-muted">too short to check</span>}
               {bluffLab && (
                 <label className={`chip chip-quiet shrink-0 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${isBluff ? "!border-bluff !bg-bluff !text-white" : ""}`}>
                   <input type="radio" name="bluff" className="sr-only" checked={isBluff} disabled={disabled} onChange={() => setBluffKey(c.key)} />

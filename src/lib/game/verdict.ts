@@ -56,14 +56,17 @@ Return JSON in exactly this shape (these key names):
 CONCEPTS:
 ${concepts}
 
+<student_claims>
 ${players}
+</student_claims>
 
-${checkText}
+<checks>
+${checkText || "(no peer checks)"}
+</checks>
 
-NOTES:
-"""
+<notes>
 ${notes.slice(0, MAX_NOTES_CHARS)}
-"""`;
+</notes>`;
 }
 
 /** The one AI call that judges every claim for every player. */

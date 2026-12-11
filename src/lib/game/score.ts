@@ -36,22 +36,28 @@ export function checkerStats(
 ): CheckerStats {
   const stats: CheckerStats = {
     realErrorsCaught: 0, totalRealErrors: 0, bluffCaught: null, bluffMarkedAsError: false,
-    falseAlarms: [], missedErrors: [], missingFlaggedCorrectly: [],
+    falseAlarms: [], missedErrors: [], missingFlaggedCorrectly: [], auditScore: null,
   };
+  let caught = 0, missed = 0;
   for (const c of partner.claims) {
     const truth = audits[c.id]?.groundTruth ?? "UNVERIFIABLE";
     const mark = check.marks[c.id] ?? "true";
     if (truth === "REAL_ERROR") {
       stats.totalRealErrors++;
-      if (mark !== "true") stats.realErrorsCaught++;
-      else stats.missedErrors.push(c.id);
+      if (mark !== "true") { stats.realErrorsCaught++; caught++; }
+      else { stats.missedErrors.push(c.id); missed++; }
     } else if (truth === "VALID_BLUFF") {
       stats.bluffCaught = mark === "bluff";
       stats.bluffMarkedAsError = mark === "error";
+      if (mark !== "true") caught++; else missed++;
+    } else if (truth === "ACCIDENTAL_TRUTH" && mark === "bluff") {
+      // They found the line the author planted; it just happens to be true. Not a false alarm.
     } else if (RIGHT.includes(truth) && mark !== "true") {
       stats.falseAlarms.push(c.id);
     }
   }
+  const chances = caught + missed + stats.falseAlarms.length;
+  stats.auditScore = chances ? Math.round((caught / chances) * 100) : null;
   stats.missingFlaggedCorrectly = [...new Set(flaggedMissing)].filter((id) => partnerMissed.has(id));
   return stats;
 }
@@ -103,6 +109,10 @@ export function scorePlayers(
       coveredConceptIds: [...covered[i]],
       missedConceptIds: [...missed[i]],
       coverage: coverage(sourceMap.concepts, covered[i]),
+      accuracy: {
+        right: s.claims.filter((c) => !c.isBluff && audits[c.id]?.groundTruth === "SUPPORTED").length,
+        judged: s.claims.filter((c) => !c.isBluff && ["SUPPORTED", "REAL_ERROR"].includes(audits[c.id]?.groundTruth ?? "")).length,
+      },
       ownErrorIds,
       bluff,
       checker,

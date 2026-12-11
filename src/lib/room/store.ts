@@ -77,3 +77,19 @@ export async function storeCheck(): Promise<{ kind: string; ok: boolean; ms?: nu
     return { kind: "redis", ok: false, error: (err as Error).message };
   }
 }
+
+const memoryCache = new Map<string, { value: string; until: number }>();
+
+/** A plain key-value cache (Redis when configured, otherwise this server's memory). */
+export async function cacheGet(key: string): Promise<string | null> {
+  const r = redisFromEnv();
+  if (r) return (await r.get<string>(`cache:${key}`)) ?? null;
+  const hit = memoryCache.get(key);
+  return hit && hit.until > Date.now() ? hit.value : null;
+}
+
+export async function cacheSet(key: string, value: string, seconds: number): Promise<void> {
+  const r = redisFromEnv();
+  if (r) { await r.set(`cache:${key}`, value, { ex: seconds }); return; }
+  memoryCache.set(key, { value, until: Date.now() + seconds * 1000 });
+}

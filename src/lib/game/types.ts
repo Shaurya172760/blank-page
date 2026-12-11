@@ -95,6 +95,8 @@ export interface CheckerStats {
   falseAlarms: string[]; // claim ids that were right but marked wrong
   missedErrors: string[]; // claim ids that were wrong but marked true
   missingFlaggedCorrectly: string[]; // concept ids correctly named as missing
+  /** Caught flaws / (caught + false alarms + missed), 0-100; null when there was nothing to catch and nothing flagged. */
+  auditScore: number | null;
 }
 
 export interface PlayerResult {
@@ -102,6 +104,8 @@ export interface PlayerResult {
   coveredConceptIds: string[];
   missedConceptIds: string[];
   coverage: number; // 0-100, weighted core 2 / detail 1
+  /** Of the lines the notes could judge (bluff excluded), how many were right. */
+  accuracy: { right: number; judged: number };
   ownErrorIds: string[];
   bluff: { claimId: string; outcome: "VALID_BLUFF" | "ACCIDENTAL_TRUTH" | "UNVERIFIABLE"; fooledPartner: boolean | null } | null;
   checker: CheckerStats | null; // how well this player checked their partner

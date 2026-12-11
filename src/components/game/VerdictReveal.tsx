@@ -124,6 +124,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
             <p className="font-semibold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>
             <p className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
               <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none tracking-[-0.03em] text-ink">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
+              {p.accuracy && p.accuracy.judged > 0 && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none text-ink">{p.accuracy.right}/{p.accuracy.judged}</span> <span className="mt-1 text-sm text-muted">lines right</span></span>}
               {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none text-ink">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
             </p>
           </div>
@@ -193,6 +194,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
                   <h2 className="text-xl">{idx === me ? "How you checked" : `How ${p.name} checked`} {partnerName === p.name ? "" : idx === me ? partnerName : "you"}</h2>
                   <dl className="ruled mt-3">
                     {([
+                      ["Marking accuracy", c.auditScore === null || c.auditScore === undefined ? "nothing to catch" : `${c.auditScore}%`],
                       ["Real mistakes caught", c.totalRealErrors === 0 ? "none to catch" : `${c.realErrorsCaught} of ${c.totalRealErrors}`],
                       ["Bluff", c.bluffCaught === null ? "none to catch" : c.bluffCaught ? "caught" : c.bluffMarkedAsError ? "flagged as an error" : "missed"],
                       ["False alarms", String(c.falseAlarms.length)],
