@@ -25,7 +25,7 @@ function best(claim: string, sents: string[]) {
 }
 
 export function devMock(req: JsonRequest<unknown>): unknown {
-  const notes = between(req.prompt, 'NOTES:\n"""\n', '\n"""');
+  const notes = between(req.prompt, "<notes>\n", "\n</notes>");
   const sents = sentences(notes);
   if (req.task === "sourcemap") {
     return {
