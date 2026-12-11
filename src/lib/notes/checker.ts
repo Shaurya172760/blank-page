@@ -4,6 +4,7 @@
 //      educational sites. A flag is shown only when the source CONTRADICTS the sentence and
 //      code finds the quoted evidence in that source. Everything else stays quiet.
 // Results are cached by sentence (and source), so the same sentence is never checked twice.
+import { activeProvider } from "@/lib/ai/provider";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { generateJSON } from "@/lib/ai/provider";
@@ -32,7 +33,9 @@ interface StoredCheck extends PublicCheck { correct?: string; why?: string; /** 
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
 export const sourceKey = (source?: { text: string } | null) => (source?.text ? `src-${sha(source.text)}` : "web");
-const cacheKey = (sentence: string, src: string) => `bp:${VERSION}:${src}:${sha(normalize(sentence))}`;
+// A different provider judges differently, so Adaption's answers are cached apart from the gateway's.
+const cacheKey = (sentence: string, src: string) =>
+  `bp:${VERSION}:${activeProvider() === "adaption" ? "ad:" : ""}${src}:${sha(normalize(sentence))}`;
 
 const Category = z.preprocess((v) => (typeof v === "string" && (CATEGORIES as readonly string[]).includes(v.toLowerCase()) ? v.toLowerCase() : "other"), z.enum(CATEGORIES));
 

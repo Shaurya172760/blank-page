@@ -1,21 +1,29 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { ZodType, ZodTypeDef } from "zod";
 
 // One small interface over the AI providers so the engine never cares which is used.
-// AI_PROVIDER=gateway|gemini|anthropic|mock picks the first choice; if it fails, the other
-// configured providers are tried in order (gateway -> gemini -> anthropic).
+// AI_PROVIDER=adaption|gateway|gemini|anthropic|mock picks the first choice; if it fails, the
+// other configured providers are tried in order (adaption -> gateway -> gemini -> anthropic).
 
-export type ProviderName = "gateway" | "gemini" | "anthropic" | "mock";
+export type ProviderName = "adaption" | "gateway" | "gemini" | "anthropic" | "mock";
 
 function configured(): ProviderName[] {
   const list: ProviderName[] = [];
+  if (process.env.ADAPTION_API_KEY) list.push("adaption");
   if (process.env.AI_PROVIDER === "gateway" || process.env.AI_GATEWAY_API_KEY) list.push("gateway");
   if (process.env.GEMINI_API_KEY) list.push("gemini");
   if (process.env.ANTHROPIC_API_KEY) list.push("anthropic");
   return list;
 }
 
+// Lets one request (the gate's side-by-side test) try a provider without changing production.
+const override = new AsyncLocalStorage<ProviderName>();
+export function withProvider<T>(p: ProviderName, fn: () => Promise<T>): Promise<T> {
+  return override.run(p, fn);
+}
+
 export function providerChain(): ProviderName[] {
-  const forced = process.env.AI_PROVIDER as ProviderName | undefined;
+  const forced = override.getStore() ?? (process.env.AI_PROVIDER as ProviderName | undefined);
   if (forced === "mock") return ["mock"];
   const list = configured();
   if (forced && list.includes(forced)) return [forced, ...list.filter((p) => p !== forced)];
@@ -146,9 +154,11 @@ export async function gatewayCredits(): Promise<unknown> {
 /** Tiny round-trip used by /api/health to check the key, model and latency. */
 export async function ping(model?: string): Promise<{ provider: ProviderName; ms: number; reply: string }> {
   const started = Date.now();
-  const provider = model?.includes("/") ? "gateway" : model ? "gemini" : activeProvider();
+  const provider = model?.startsWith("adaption:") ? "adaption" : model?.includes("/") ? "gateway" : model ? "gemini" : activeProvider();
   const reply =
-    provider === "gateway"
+    provider === "adaption"
+      ? await callAdaption("Reply with JSON only.", 'Return {"ok": true}', { temperature: 0, only: model?.replace(/^adaption:/, "") || undefined })
+      : provider === "gateway"
       ? await callGateway("Reply with JSON only.", 'Return {"ok": true}', { temperature: 0, only: model })
       : provider === "gemini"
       ? model
@@ -200,14 +210,37 @@ async function gatewayToken(): Promise<string> {
 }
 
 async function callGateway(system: string, prompt: string, o: CallOpts): Promise<string> {
-  const token = await gatewayToken();
+  const models = o.only ? [o.only] : o.models?.length ? o.models : GATEWAY_MODELS;
+  return callOpenAICompatible("gateway", "https://ai-gateway.vercel.sh/v1/chat/completions", await gatewayToken(), models, system, prompt, o, true);
+}
+
+// Adaption Labs (OpenAI-compatible chat completions, open-weight models). Its model names have
+// no "/", so a task's gateway model list doesn't apply: quick screening calls use the fast list,
+// everything else the main list. Both lists can be changed without a code change.
+const ADAPTION_URL = "https://api.prod.adaptionlabs.ai/api/v1/chat/completions";
+const ADAPTION_MODELS = (process.env.ADAPTION_MODELS || "qwen3.5-397b,glm-5.2").split(",").map((m) => m.trim()).filter(Boolean);
+const ADAPTION_FAST = (process.env.ADAPTION_FAST_MODELS || "glm-5.3-flash,qwen3.8-27b").split(",").map((m) => m.trim()).filter(Boolean);
+// Models that can read an image (for handwriting).
+const ADAPTION_VISION = (process.env.ADAPTION_VISION_MODELS || "qwen3.5-397b,gemma-4-31b-it").split(",").map((m) => m.trim()).filter(Boolean);
+
+async function callAdaption(system: string, prompt: string, o: CallOpts): Promise<string> {
+  const key = process.env.ADAPTION_API_KEY;
+  if (!key) throw new AIError("ADAPTION_API_KEY is not set");
+  const models = o.only ? [o.only] : o.image ? ADAPTION_VISION : o.fast ? ADAPTION_FAST : ADAPTION_MODELS;
+  return callOpenAICompatible("adaption", ADAPTION_URL, key, models, system, prompt, o, false);
+}
+
+async function callOpenAICompatible(
+  label: string, url: string, token: string, models: string[], system: string, prompt: string,
+  o: CallOpts, withReasoning: boolean,
+): Promise<string> {
   let last: unknown;
-  for (const model of o.only ? [o.only] : o.models?.length ? o.models : GATEWAY_MODELS) {
+  for (const model of models) {
     const started = Date.now();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Number(process.env.GATEWAY_TIMEOUT_MS ?? 45_000));
     try {
-      const res = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      const res = await fetch(url, {
         method: "POST",
         signal: ctrl.signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
@@ -215,7 +248,7 @@ async function callGateway(system: string, prompt: string, o: CallOpts): Promise
           model,
           temperature: o.temperature,
           response_format: { type: "json_object" },
-          ...(o.fast ? {} : { reasoning: { effort: "low" } }),
+          ...(withReasoning && !o.fast ? { reasoning: { effort: "low" } } : {}),
           messages: [
             { role: "system", content: system + "\nRespond with a single JSON object and nothing else." },
             { role: "user", content: o.image
@@ -224,15 +257,15 @@ async function callGateway(system: string, prompt: string, o: CallOpts): Promise
           ],
         }),
       });
-      console.log(`[ai] gateway ${model} ${res.status} in ${Date.now() - started}ms`);
-      if (!res.ok) throw new AIError(`Gateway ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      console.log(`[ai] ${label} ${model} ${res.status} in ${Date.now() - started}ms`);
+      if (!res.ok) throw new AIError(`${label} ${res.status}: ${(await res.text()).slice(0, 300)}`);
       const data = await res.json();
       const text = data?.choices?.[0]?.message?.content;
-      if (!text) throw new AIError("Gateway returned no text");
+      if (!text) throw new AIError(`${label} returned no text`);
       return text;
     } catch (err) {
-      last = err;
-      console.log(`[ai] gateway ${model} failed: ${(err as Error).message.slice(0, 120)}`);
+      last = err instanceof Error && err.name === "AbortError" ? new AIError(`${label} timeout (${model})`) : err;
+      console.log(`[ai] ${label} ${model} failed: ${(err as Error).message.slice(0, 120)}`);
     } finally {
       clearTimeout(timer);
     }
@@ -267,7 +300,8 @@ export async function generateJSON<T>(req: JsonRequest<T>): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const raw =
-          provider === "gateway" ? await callGateway(req.system, req.prompt, opts)
+          provider === "adaption" ? await callAdaption(req.system, req.prompt, opts)
+          : provider === "gateway" ? await callGateway(req.system, req.prompt, opts)
           : provider === "gemini" ? await callGemini(req.system, req.prompt, opts)
           : await callAnthropic(req.system, req.prompt, opts);
         const parsed = req.schema.safeParse(camelize(JSON.parse(stripFences(raw))));
