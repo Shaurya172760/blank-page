@@ -121,8 +121,33 @@ async function judgeAgainstUpload(sentence: string, topic: string, upload: { nam
   return toStored(sentence, j, { title: upload.name, text: upload.text });
 }
 
+/**
+ * Adaption path: its Responses API only runs the search (limited to trusted sites); then the usual
+ * JSON judge reads the page excerpts it returned, as with an uploaded chapter. Splitting the two
+ * keeps the judge in strict JSON mode, and the quote must still be found in a real excerpt.
+ */
+async function judgeAgainstAdaptionWeb(sentence: string, topic: string): Promise<StoredCheck> {
+  const { sources } = await searchAndJudgeAdaption(
+    "Search the trusted educational sites for the fact in the student's sentence. Reply in one short sentence.",
+    `Topic: ${topic || "unknown"}\n\n<sentence>\n${sentence}\n</sentence>`,
+  );
+  if (!sources.length) return { status: "unconfirmed" };
+  const j = await generateJSON({
+    task: "note-judge",
+    system: JUDGE_SYSTEM,
+    prompt: `Topic: ${topic || "unknown"}\n\n<sentence>\n${sentence}\n</sentence>\n\n` +
+      sources.map((x, k) => `<source n="${k + 1}" name="${(x.title || x.url).replace(/["\n]/g, " ").trim()}">\n${x.text.slice(0, 4000)}\n</source>`).join("\n\n"),
+    schema: JudgeSchema,
+    temperature: 0,
+  });
+  const hit = j.sourceQuote ? sources.find((x) => findQuote(j.sourceQuote!, x.text).found) : undefined;
+  if (!hit) return { status: "unconfirmed" };
+  return toStored(sentence, j, { title: (hit.title || new URL(hit.url).hostname).split("\n")[0].trim(), url: hit.url, text: hit.text });
+}
+
 async function judgeAgainstWeb(sentence: string, topic: string): Promise<StoredCheck> {
-  const { text, sources } = await (searchProvider() === "adaption" ? searchAndJudgeAdaption : searchAndJudge)(
+  if (searchProvider() === "adaption") return judgeAgainstAdaptionWeb(sentence, topic);
+  const { text, sources } = await searchAndJudge(
     JUDGE_SYSTEM + `\nSearch trusted educational sites (${TRUSTED_DOMAINS.join(", ")}) for the fact, then judge using only what the search returned. Your whole reply must be the JSON object.`,
     `Topic: ${topic || "unknown"}\n\n<sentence>\n${sentence}\n</sentence>`,
   );
