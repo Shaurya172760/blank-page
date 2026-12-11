@@ -2,10 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { GameFlow, type FlowMode } from "@/components/game/GameFlow";
-import { DEMO_PACKS } from "@/lib/game/demo-packs";
-import { BAKED } from "@/lib/game/demo-baked";
 import { blocksText, keyText } from "@/lib/notes/text";
 import { loadSessions, removeSession, timeUntil, type SavedSession } from "@/lib/game/reblurt";
 
@@ -14,6 +12,8 @@ function Home() {
   const [mode, setMode] = useState<FlowMode | null>(null);
   const [initial, setInitial] = useState<Parameters<typeof GameFlow>[0]["initial"]>();
   const [sessions, setSessions] = useState<SavedSession[]>([]);
+  const [opening, setOpening] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const all = loadSessions();
@@ -39,6 +39,16 @@ function Home() {
     setMode(s.packId ? "solo" : "solo");
   };
 
+  const openSample = async () => {
+    setOpening(true);
+    try {
+      const r = await fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sample: true }) });
+      const d = await r.json();
+      if (d.id) { router.push(`/notes/${d.id}`); return; }
+    } catch {}
+    router.push("/notes");
+  };
+
   if (mode) {
     return (
       <GameFlow
@@ -57,25 +67,38 @@ function Home() {
     <div className="mx-auto max-w-5xl">
       <section className="grid min-h-[calc(100svh-7rem)] content-center items-center gap-12 pt-4 pb-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
-          <h1 className="max-w-[13ch] text-[length:var(--text-display-s)] leading-[1.02]">Write what you remember. Find out what you missed.</h1>
-          <p className="mt-5 max-w-[34ch] text-[length:var(--text-lead)]">Recall it, swap with a friend, get marked against your own notes.</p>
+          <h1 className="max-w-[13ch] text-[length:var(--text-display-s)] leading-[1.02]">Write your notes. Then prove you know them.</h1>
+          <p className="mt-5 max-w-[36ch] text-[length:var(--text-lead)]">Notes that get checked as you write, then blurts that test you on them, alone or with a friend.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <button type="button" onClick={playDemo} className="btn btn-primary btn-lg">Try it with a classmate</button>
-            <button type="button" onClick={playSolo} className="btn btn-lg">Start solo</button>
+            <Link href="/notes" className="btn btn-primary btn-lg">Start writing notes</Link>
+            <button type="button" onClick={playDemo} className="btn btn-lg">Try a blurt</button>
           </div>
-          <p className="mt-3 text-sm text-muted">No sign-up. A session takes about five minutes.</p>
+          <p className="mt-3 text-sm text-muted">No sign-up. Your notes save as you type.</p>
         </div>
-        <MarkedPage />
+        <NotesThenBlurt />
       </section>
 
-      <section aria-labelledby="modes-h" className="pt-8">
-        <h2 id="modes-h" className="text-[length:var(--text-2xl)]">Ways to start</h2>
-        <ul className="ruled mt-6">
-          <ModeRow title="With a ready-made classmate" text="Pick a study sheet. Sam, Mia or Leo has already written theirs, with one bluff hidden in it." action={<button type="button" onClick={playDemo} className="btn">Try it now</button>} />
-          <ModeRow title="Solo, with your notes" text="Paste or upload notes, write from memory, get marked and a short study pack." action={<button type="button" onClick={playSolo} className="btn">Start solo</button>} />
-          <ModeRow title="From your own notes" text="Write notes here, typed or by hand. Each sentence is checked against trusted sources, then you blurt from them." action={<Link href="/notes" className="btn">Open my notes</Link>} />
-          <ModeRow title="With a friend, in a room" text="Share a 4-letter code, write at the same time, then swap and mark each other." action={<Link href="/room" className="btn">Open a room</Link>} />
-        </ul>
+      <section aria-labelledby="halves-h" className="pt-8">
+        <h2 id="halves-h" className="text-[length:var(--text-2xl)]">Two halves of one habit</h2>
+        <div className="mt-8 grid gap-10 md:grid-cols-2">
+          <div className="border-t border-ink pt-5">
+            <h3 className="text-xl">Notes</h3>
+            <p className="mt-2">Type, or write by hand with a pen or finger. Each sentence is checked against your textbook or trusted sites. A mistake gets a hint, not the answer, so you fix it yourself.</p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link href="/notes" className="btn btn-primary">Open my notes</Link>
+              <button type="button" onClick={openSample} disabled={opening} className="btn">{opening ? "Opening…" : "Try a note with two mistakes"}</button>
+            </div>
+          </div>
+          <div className="border-t border-ink pt-5">
+            <h3 className="text-xl">Blurt</h3>
+            <p className="mt-2">Close your notes and write everything you remember. You get marked against your own notes, and see what you missed.</p>
+            <ul className="ruled mt-4">
+              <BlurtRow text="Alone, from notes you paste or upload" action={<button type="button" onClick={playSolo} className="btn btn-sm">Start solo</button>} />
+              <BlurtRow text="With a ready-made classmate who hid one bluff" action={<button type="button" onClick={playDemo} className="btn btn-sm">Try it now</button>} />
+              <BlurtRow text="With a friend, from my notes, theirs or both" action={<Link href="/room" className="btn btn-sm">Open a room</Link>} />
+            </ul>
+          </div>
+        </div>
       </section>
 
       {sessions.length > 0 && (
@@ -106,16 +129,16 @@ function Home() {
         <h2 id="why-h" className="text-[length:var(--text-2xl)]">Why it works</h2>
         <div className="mt-8 grid gap-10 md:grid-cols-3">
           <div className="border-t border-rule pt-4">
+            <h3 className="text-lg">Fixing your own mistakes</h3>
+            <p className="mt-2">A hint makes you think again. Being handed the answer doesn't, so the checker holds the answer back until you ask for it.</p>
+          </div>
+          <div className="border-t border-rule pt-4">
             <h3 className="text-lg">Writing from memory</h3>
             <p className="mt-2">Practising recall produced more learning than making concept maps in a study published in <i>Science</i> (Karpicke &amp; Blunt, 2011).</p>
           </div>
           <div className="border-t border-rule pt-4">
-            <h3 className="text-lg">Marking a friend</h3>
-            <p className="mt-2">Peer assessment lifts results across 54 studies (g = 0.31), and giving feedback can teach you more than receiving it.</p>
-          </div>
-          <div className="border-t border-rule pt-4">
-            <h3 className="text-lg">Marks you can trust</h3>
-            <p className="mt-2">Every verdict must quote your own notes. Code checks the quote exists; anything unproven is shown as “not in your notes”.</p>
+            <h3 className="text-lg">Checks you can trust</h3>
+            <p className="mt-2">A note is flagged only when a source contradicts it, and a mark only stands when it quotes your notes. Code checks every quote exists.</p>
           </div>
         </div>
       </section>
@@ -123,49 +146,54 @@ function Home() {
   );
 }
 
-function ModeRow({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
+function BlurtRow({ text, action }: { text: string; action: React.ReactNode }) {
   return (
-    <li className="grid items-center gap-3 py-5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] sm:gap-8">
-      <h3 className="text-lg">{title}</h3>
-      <p>{text}</p>
-      <div>{action}</div>
+    <li className="flex items-center justify-between gap-4 py-3">
+      <p className="min-w-0">{text}</p>
+      <div className="shrink-0">{action}</div>
     </li>
   );
 }
 
-/** The home's signature: a page from a real demo session, marked the way a session marks it. */
-function MarkedPage() {
-  const pack = DEMO_PACKS[0];
-  const claims = pack.sample.claims;
-  const quote = BAKED[pack.id]?.raw.audits.find((a) => a.claimId === "P1_S7")?.evidenceQuote;
+/** The home's signature: a note being checked as it's written, then the same student's blurt on the same topic being marked. */
+function NotesThenBlurt() {
   return (
-    <figure>
-      <ol aria-label="A marked page from a demo session" className="ruled">
-        <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
-          <span className="line-no pt-1">04</span>
-          <div>
-            <p className="text-lg text-ink [text-wrap:pretty]">{claims[3]}</p>
+    <figure className="grid gap-8">
+      <div>
+        <p className="text-sm font-semibold text-muted">1. Your notes, checked as you write</p>
+        <ol aria-label="Notes being checked" className="ruled mt-2">
+          <Line no="01"><p className="text-lg text-ink">Cellular respiration releases energy from glucose to make ATP.</p></Line>
+          <Line no="02">
+            <p className="text-lg text-ink"><span className="underline decoration-ink decoration-wavy decoration-2 underline-offset-[5px]">Glycolysis happens in the mitochondria</span> and does not need oxygen.</p>
+            <p className="from-notes mt-2 text-sm">Hint: check where in the cell this first stage takes place.</p>
+          </Line>
+        </ol>
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-muted">2. Your blurt, marked against them</p>
+        <ol aria-label="A blurt being marked" className="ruled mt-2">
+          <Line no="04">
+            <p className="text-lg text-ink">The Krebs cycle takes place in the mitochondrial matrix.</p>
             <span className="mt-2 inline-block rounded-pill bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-soft-ink">Supported</span>
-          </div>
-        </li>
-        <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
-          <span className="line-no pt-1">07</span>
-          <div>
-            <p className="text-lg text-ink line-through decoration-2">{claims[6]}</p>
+          </Line>
+          <Line no="07">
+            <p className="text-lg text-ink line-through decoration-2">ATP synthase is powered by sodium ions flowing back into the matrix.</p>
             <span className="mt-2 inline-block text-xs font-semibold text-ink underline decoration-2 underline-offset-4">Contradicts notes</span>
-            {quote && <p className="from-notes mt-3 text-sm">Your notes: “{quote}”</p>}
-          </div>
-        </li>
-        <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
-          <span className="line-no pt-1">08</span>
-          <div>
-            <p className="text-lg text-ink">{claims[pack.sample.bluffIndex]}</p>
-            <span className="mt-2 inline-block rounded-pill bg-ink px-3 py-0.5 text-xs font-semibold text-paper">The bluff</span>
-          </div>
-        </li>
-      </ol>
-      <figcaption className="mt-3 text-sm text-muted">Three lines from a demo session on virtual memory.</figcaption>
+            <p className="from-notes mt-2 text-sm">Your notes: “Hydrogen ions flow back through ATP synthase, which makes ATP.”</p>
+          </Line>
+        </ol>
+      </div>
+      <figcaption className="sr-only">A note on cellular respiration with one sentence flagged, and a blurt on the same topic marked against it.</figcaption>
     </figure>
+  );
+}
+
+function Line({ no, children }: { no: string; children: React.ReactNode }) {
+  return (
+    <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-3">
+      <span className="line-no pt-1">{no}</span>
+      <div>{children}</div>
+    </li>
   );
 }
 
