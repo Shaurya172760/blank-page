@@ -74,7 +74,6 @@ Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applie
 
 There is a reading options bar on every screen:
 
-- **Untimed** turns the countdown into a calm stopwatch.
 - **Dyslexia font** switches to OpenDyslexic with wider spacing.
 - **High contrast** switches to near-black on near-white with heavier lines.
 

@@ -18,7 +18,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
-      if (saved) setPrefs({ ...DEFAULT, ...JSON.parse(saved) });
+      // The untimed switch was removed from the header, so an old saved "untimed" is ignored.
+      if (saved) setPrefs({ ...DEFAULT, ...JSON.parse(saved), untimed: false });
     } catch {}
   }, []);
   useEffect(() => {

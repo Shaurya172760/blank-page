@@ -3,7 +3,6 @@
 import { usePrefs } from "@/lib/game/prefs";
 
 const OPTIONS = [
-  { key: "untimed", label: "Untimed", hint: "Replace the countdown with a calm stopwatch" },
   { key: "dyslexic", label: "Dyslexia font", hint: "OpenDyslexic with wider spacing" },
   { key: "highContrast", label: "High contrast", hint: "Black on white with heavier lines" },
 ] as const;
