@@ -15,9 +15,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="antialiased">
         <PrefsProvider>
-          <header className="torn bg-paper-2">
+          <header className="border-b border-ink bg-paper">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <Link href="/" className="font-display text-2xl font-semibold tracking-[-0.03em] no-underline">Blank Page</Link>
+              <Link href="/" className="font-display text-2xl font-bold tracking-[-0.04em] text-ink no-underline">Blank Page</Link>
               <AccessibilityBar />
             </div>
           </header>

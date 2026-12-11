@@ -155,18 +155,20 @@ export function GameFlow({ mode, initial, onExit }: {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="setup-h">
         <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a classmate I’ve prepared." : "Add your notes. I’ll hide them while you write."} />
-        <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Play against a classmate" : "Solo blurt"}</h1>
+        <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
         {mode === "demo" ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-3">
+          <ul className="ruled mt-6">
             {DEMO_PACKS.map((p) => (
-              <button key={p.id} type="button" onClick={() => { choosePack(p.id); startIndexing(p.notes, p); setStep("write"); }}
-                className="sheet p-5 text-left transition-[translate] duration-[var(--dur-short)] ease-[var(--ease-snap)] hover:-translate-y-1 active:translate-y-0">
-                <p className="text-sm text-ink-soft">{p.subject}</p>
-                <p className="mt-1 text-lg font-semibold">{p.title}</p>
-                <p className="mt-2 text-sm">vs. {p.friend.name}</p>
-              </button>
+              <li key={p.id}>
+                <button type="button" onClick={() => { choosePack(p.id); startIndexing(p.notes, p); setStep("write"); }}
+                  className="group grid w-full items-baseline gap-1 py-5 text-left hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-focus sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-2">
+                  <span className="text-sm text-muted">{p.subject}</span>
+                  <span className="text-lg font-semibold text-ink group-hover:underline">{p.title}</span>
+                  <span className="text-sm">with {p.friend.name}</span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <div className="mt-4">
             <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={(n) => { setNotes(n); }} onPack={choosePack} />

@@ -123,7 +123,7 @@ export function SketchPad({ onAdd, onCancel }: { onAdd: (caption: string, png: s
       />
       {error && <p role="alert" className="mt-1 text-sm text-pen">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={add} disabled={!inked || !caption.trim()} className="btn btn-primary btn-sm">Add sketch card</button>
+        <button type="button" onClick={add} disabled={!inked || !caption.trim()} className="btn btn-primary btn-sm">Add sketch</button>
         <button type="button" onClick={onCancel} className="btn btn-sm">Cancel</button>
       </div>
     </div>

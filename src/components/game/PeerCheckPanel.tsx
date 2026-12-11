@@ -26,12 +26,14 @@ export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab,
 
   return (
     <div>
-      <ol className="space-y-3">
+      <ol className="ruled">
         {claims.map((c, i) => {
           const mark = check.marks[c.id] ?? "true";
           return (
-            <li key={c.id} className="sheet-flat p-5">
-              <p className="text-lg"><span className="mr-2 font-semibold text-ink-soft">{i + 1}</span>{c.text}</p>
+            <li key={c.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
+              <span className="line-no pt-1">{String(i + 1).padStart(2, "0")}</span>
+              <div className="min-w-0">
+              <p className={`text-lg text-ink ${mark === "error" ? "line-through decoration-2" : ""}`}>{c.text}</p>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.sketch} alt={`Sketch by ${partnerName}: ${c.text}`} className="mt-2 w-full max-w-md rounded-input border border-rule bg-white" />
@@ -58,11 +60,12 @@ export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab,
                   />
                 </div>
               )}
+              </div>
             </li>
           );
         })}
       </ol>
-      <div className="mt-6 rounded-card bg-paper-2 p-5">
+      <div className="sheet mt-8 p-5">
         <label htmlFor="missing" className="font-semibold">What did {partnerName} miss?</label>
         <p className="text-sm text-ink-soft">List up to 3 ideas from the notes that {partnerName} didn’t mention. You score for each one you get right.</p>
         <textarea

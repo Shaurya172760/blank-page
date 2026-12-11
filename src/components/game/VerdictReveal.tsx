@@ -7,11 +7,11 @@ import { StudyPack } from "./StudyPack";
 import { downloadIcs, googleCalendarUrl, saveSession, type SavedSession } from "@/lib/game/reblurt";
 
 const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
-  SUPPORTED: { label: "Supported", cls: "bg-tick-wash text-tick border-tick" },
-  REAL_ERROR: { label: "Contradicts notes", cls: "bg-pen-wash text-pen border-pen" },
-  VALID_BLUFF: { label: "Bluff (false)", cls: "bg-bluff-wash text-bluff border-bluff" },
-  ACCIDENTAL_TRUTH: { label: "Bluff, but true", cls: "bg-half-wash text-half border-half" },
-  UNVERIFIABLE: { label: "Not in your notes", cls: "bg-paper-2 text-ink-soft border-ghost" },
+  SUPPORTED: { label: "Supported", cls: "bg-accent-soft text-accent-soft-ink" },
+  REAL_ERROR: { label: "Contradicts notes", cls: "text-ink ring-2 ring-ink" },
+  VALID_BLUFF: { label: "Bluff (false)", cls: "bg-ink text-paper" },
+  ACCIDENTAL_TRUTH: { label: "Bluff, but true", cls: "bg-paper-3 text-ink" },
+  UNVERIFIABLE: { label: "Not in your notes", cls: "text-muted ring-1 ring-rule" },
 };
 
 type Stage = "bluff" | "facts" | "grader" | "blind" | "pack";
@@ -81,27 +81,32 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
   const auditRow = (a: ClaimAudit, text: string, isBluff: boolean, sketch?: string, checkerMark?: string) => {
     const b = BADGE[a.groundTruth];
     return (
-      <li key={a.claimId} className="sheet-flat p-4">
+      <li key={a.claimId} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
+        <span className="line-no pt-0.5">{a.claimId.split("_S")[1]?.padStart(2, "0")}</span>
+        <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p>
-            <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-pen decoration-2" : ""}>{text}</span>
+          <p className="text-ink">
+            <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-2" : ""}>{text}</span>
             {isBluff && <span className="ml-1 text-sm text-bluff">(their bluff)</span>}
             {sketch && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={sketch} alt={`Sketch: ${text}`} className="mt-2 block w-full max-w-xs rounded border border-rule bg-white" />
             )}
           </p>
-          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-sm font-semibold ${b.cls}`}>{b.label}</span>
+          <span className={`shrink-0 rounded-pill px-3 py-0.5 text-xs font-semibold ${b.cls}`}>{b.label}</span>
         </div>
-        {a.correction && <p className="mt-1 font-semibold">{a.correction}</p>}
-        <p className="mt-1 text-sm text-ink-soft">{a.explanation}</p>
-        {a.evidenceQuote && (
+        {a.correction && <p className="mt-2 font-semibold text-ink">{a.correction}</p>}
+        {a.groundTruth !== "SUPPORTED" && <p className="mt-1 text-sm text-muted">{a.explanation}</p>}
+        {a.evidenceQuote && (a.groundTruth === "SUPPORTED" ? (
           <details className="mt-1 text-sm">
-            <summary className="cursor-pointer text-sm font-medium text-muted hover:text-ink">Show the line from your notes{a.conceptId ? ` (${a.conceptId}: ${concept(a.conceptId)?.title})` : ""}</summary>
-            <p className="mt-1 border-l-4 border-rule pl-3 italic">“{a.evidenceQuote}”</p>
+            <summary className="cursor-pointer text-sm text-muted hover:text-ink">Show the line from your notes{a.conceptId ? ` (${a.conceptId}: ${concept(a.conceptId)?.title})` : ""}</summary>
+            <p className="from-notes mt-2">“{a.evidenceQuote}”</p>
           </details>
-        )}
-        {checkerMark && <p className="mt-1 text-xs text-ink-soft">Checker said: {checkerMark}</p>}
+        ) : (
+          <p className="from-notes mt-3 text-sm">Your notes{a.conceptId ? `, ${a.conceptId}` : ""}: “{a.evidenceQuote}”</p>
+        ))}
+        {checkerMark && <p className="mt-1 text-xs text-muted">Checker said: {checkerMark}</p>}
+        </div>
       </li>
     );
   };
@@ -113,13 +118,13 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
       <h1 id="verdict-h" className="sr-only">Results</h1>
 
       {/* scoreboard */}
-      <div className={`grid gap-x-10 gap-y-6 rounded-card bg-accent p-6 text-accent-ink md:p-8 ${two ? "sm:grid-cols-2" : ""}`} style={{ backgroundImage: "var(--grain), var(--fibre)" }}>
+      <div className={`sheet grid gap-x-10 gap-y-6 p-6 md:p-8 ${two ? "sm:grid-cols-2" : ""}`}>
         {verdict.players.map((p, idx) => (
           <div key={idx}>
             <p className="font-semibold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>
             <p className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
-              <span className="flex flex-col"><span className="num font-display text-[length:var(--text-display-s)] font-semibold leading-none tracking-[-0.03em]">{p.coverage}%</span> <span className="mt-1 text-sm">of the notes recalled</span></span>
-              {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-semibold leading-none">{p.points}</span> <span className="mt-1 text-sm">points</span></span>}
+              <span className="flex flex-col"><span className="num font-display text-[length:var(--text-display-s)] font-semibold leading-none tracking-[-0.03em]">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
+              {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-semibold leading-none">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
             </p>
           </div>
         ))}
@@ -169,7 +174,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
             {verdict.submissions.map((s, idx) => (
               <div key={idx}>
                 <h2 className="text-xl font-semibold">{idx === me ? "Your claims" : `${s.name}’s claims`}</h2>
-                <ul className="mt-2 space-y-2">
+                <ul className="ruled mt-3">
                   {[...s.claims].sort((x, y) => Number(verdict.audits[x.id]?.groundTruth === "SUPPORTED") - Number(verdict.audits[y.id]?.groundTruth === "SUPPORTED")).map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch))}
                 </ul>
               </div>
@@ -178,27 +183,33 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
         )}
 
         {stage === "grader" && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-10 sm:grid-cols-2">
             {verdict.players.map((p, idx) => {
               const c = p.checker;
               if (!c) return null;
               const partnerName = verdict.players[1 - idx].name;
               return (
-                <div key={idx} className="sheet-flat p-5">
+                <div key={idx}>
                   <h2 className="text-xl">{idx === me ? "How you checked" : `How ${p.name} checked`} {partnerName === p.name ? "" : idx === me ? partnerName : "you"}</h2>
-                  <ul className="mt-2 space-y-1">
-                    <li>Real mistakes caught: <b>{c.totalRealErrors === 0 ? "none to catch" : `${c.realErrorsCaught} of ${c.totalRealErrors}`}</b></li>
-                    <li>Bluff: <b>{c.bluffCaught === null ? "none to catch" : c.bluffCaught ? "sniped" : c.bluffMarkedAsError ? "flagged as an error" : "missed"}</b></li>
-                    <li>False alarms: <b>{c.falseAlarms.length}</b></li>
-                    <li>Missing ideas named correctly: <b>{c.missingFlaggedCorrectly.length}</b></li>
-                  </ul>
+                  <dl className="ruled mt-3">
+                    {([
+                      ["Real mistakes caught", c.totalRealErrors === 0 ? "none to catch" : `${c.realErrorsCaught} of ${c.totalRealErrors}`],
+                      ["Bluff", c.bluffCaught === null ? "none to catch" : c.bluffCaught ? "caught" : c.bluffMarkedAsError ? "flagged as an error" : "missed"],
+                      ["False alarms", String(c.falseAlarms.length)],
+                      ["Missing ideas named correctly", String(c.missingFlaggedCorrectly.length)],
+                    ] as const).map(([k, v]) => (
+                      <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                        <dt>{k}</dt><dd className="font-semibold text-ink">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
                   {c.falseAlarms.map((id) => (
-                    <p key={id} className="mt-2 rounded bg-half-wash p-2 text-sm">
+                    <p key={id} className="from-notes mt-3 text-sm">
                       Watch out: “{claim(id)?.text}” was marked {MARK_TEXT[verdict.checks[idx]?.marks[id] ?? "error"]}, but your notes support it.
                     </p>
                   ))}
                   {c.missedErrors.map((id) => (
-                    <p key={id} className="mt-2 rounded bg-pen-wash p-2 text-sm">Missed: “{claim(id)?.text}” contradicts the notes.</p>
+                    <p key={id} className="mt-3 border-l-2 border-ink pl-3 text-sm">Missed: “{claim(id)?.text}” contradicts the notes.</p>
                   ))}
                 </div>
               );
@@ -209,14 +220,14 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
         {stage === "blind" && (
           <div>
             {verdict.sharedBlindSpotIds.length > 0 && (
-              <ul className="space-y-2">
+              <ul className="ruled">
                 {verdict.sharedBlindSpotIds.map((id) => {
                   const c = concept(id)!;
                   return (
-                    <li key={id} className="rounded-card bg-paper-2 p-5">
-                      <p className="font-semibold">{c.id}: {c.title}{c.importance === "core" && <span className="ml-2 text-sm text-pen">core idea</span>}</p>
+                    <li key={id} className="py-4">
+                      <p className="font-semibold">{c.id}: {c.title}{c.importance === "core" && <span className="ml-2 rounded-pill px-2 py-0.5 text-xs font-semibold ring-1 ring-ink">core idea</span>}</p>
                       <p className="mt-1">{c.keyFact}</p>
-                      <p className="mt-1 text-sm italic text-ink-soft">Your notes: “{c.exactQuote}”</p>
+                      <p className="from-notes mt-2 text-sm">Your notes: “{c.exactQuote}”</p>
                     </li>
                   );
                 })}

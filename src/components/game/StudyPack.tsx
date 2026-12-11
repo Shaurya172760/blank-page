@@ -17,7 +17,7 @@ function DrillCard({ d, n }: { d: Drill; n: number }) {
   const clozeOk = d.type === "cloze" && d.clozeAnswer && normalize(answer) === normalize(d.clozeAnswer);
 
   return (
-    <li className="sheet-flat p-5">
+    <li className="py-5">
       <p className="text-sm font-semibold text-ink-soft">{n}. {KIND[d.type]}</p>
       {d.type === "fix" && <p className="mt-1">Rewrite your sentence so it matches your notes:</p>}
       <p className={`mt-1 text-lg ${d.type === "fix" ? "line-through decoration-pen" : ""}`}>{d.question}</p>
@@ -60,7 +60,7 @@ function DrillCard({ d, n }: { d: Drill; n: number }) {
 export function StudyPack({ drills }: { drills: Drill[] }) {
   if (!drills.length) return <p className="text-ink-soft">No drills this time. Nothing to fix!</p>;
   return (
-    <ol className="space-y-3">
+    <ol className="ruled">
       {drills.map((d, i) => <DrillCard key={i} d={d} n={i + 1} />)}
     </ol>
   );

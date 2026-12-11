@@ -4,7 +4,7 @@
 
 Live: https://blank-page-ruby.vercel.app · Built for Ryze Hacks 2026, theme: AI in Education.
 
-Blank Page is a recall game for students. You hide your notes and write down everything you remember, one sentence at a time. Each sentence becomes a claim card. You can also hide one deliberate lie, your bluff. Then you swap pages with a friend and mark each other: true, error, or the bluff. Last, the AI checks both pages against your own notes. Every verdict quotes the notes as proof, and you get a short study pack aimed at what you missed.
+Blank Page is a recall game for students. You hide your notes and write down everything you remember, one sentence at a time. Each sentence becomes its own numbered line. You can also hide one deliberate lie, your bluff. Then you swap pages with a friend and mark each other: true, error, or the bluff. Last, the AI checks both pages against your own notes. Every verdict quotes the notes as proof, and you get a short study pack aimed at what you missed.
 
 ## The problem
 
@@ -53,7 +53,7 @@ There is a reading options bar on every screen:
 - **Dyslexia font** switches to OpenDyslexic with wider spacing.
 - **High contrast** switches to near-black on near-white with heavier lines.
 
-You can also say your claims with your voice (Web Speech API) or draw them. Every colour state also has a word, so nothing is shown by colour alone. The body face is Lexend, which was designed for reading fluency. Every control works by keyboard with a visible focus ring, and the app respects reduced motion. The sketch pad needs a pointer, but the claim it captions can always be typed instead.
+You can also say your claims with your voice (Web Speech API) or draw them. Every colour state also has a word, so nothing is shown by colour alone. The type is Epilogue, set large with generous line spacing. Every control works by keyboard with a visible focus ring, and the app respects reduced motion. The sketch pad needs a pointer, but the claim it captions can always be typed instead.
 
 ## Tools, APIs and models
 
@@ -63,8 +63,8 @@ You can also say your claims with your voice (Web Speech API) or draw them. Ever
 - **Vercel** for hosting
 - **unpdf** and **mammoth** to read PDF and Word files in the browser
 - **Web Speech API** for voice input, the Canvas API for sketches
-- Fonts: **Lexend** and **OpenDyslexic** (Fontsource, self-hosted)
-- Built with **Claude** (Anthropic) as a coding assistant. Visual design system: Hallmark, theme "Hum".
+- Fonts: **Epilogue**, **IBM Plex Mono** and **OpenDyslexic** (Fontsource, self-hosted)
+- Built with **Claude** (Anthropic) as a coding assistant. Visual design system: Hallmark, theme "Ink".
 
 ## Run it locally
 

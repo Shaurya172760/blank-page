@@ -100,12 +100,12 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
 
   return (
     <div>
-      <ol className="space-y-2" aria-label="Your claim cards">
+      <ol className="ruled" aria-label="Your lines">
         {claims.map((c, i) => {
           const isBluff = bluffKey === c.key;
           return (
-            <li key={c.key} className={`sheet-flat flex items-start gap-3 p-3 ${isBluff ? "ring-2 ring-bluff" : ""}`}>
-              <span className="mt-1 w-7 shrink-0 text-right font-semibold tabular-nums text-ink-soft">{i + 1}</span>
+            <li key={c.key} className={`flex items-start gap-3 py-3 ${isBluff ? "bg-paper-2" : ""}`}>
+              <span className="line-no mt-1 w-7 shrink-0 text-right">{String(i + 1).padStart(2, "0")}</span>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.sketch} alt={`Your sketch: ${c.text}`} className="h-16 w-28 shrink-0 rounded border border-rule object-contain bg-white" />
@@ -132,7 +132,9 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         })}
       </ol>
 
-      <div className="sheet mt-4 p-4 ring-1 ring-field focus-within:ring-2 focus-within:ring-focus">
+      <div className="mt-1 flex items-start gap-3 border-b-2 border-ink py-3 focus-within:border-focus">
+        <span aria-hidden className="line-no mt-1 w-7 shrink-0 text-right">{String(claims.length + 1).padStart(2, "0")}</span>
+        <div className="min-w-0 flex-1">
         <label htmlFor="draft" className="sr-only">Write a claim</label>
         <textarea
           id="draft" value={draft} disabled={disabled} autoFocus rows={3}
@@ -141,11 +143,11 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); flush(); }
           }}
           onBlur={() => { if (draft.trim().length > 20) flush(); }}
-          placeholder={claims.length ? "Keep going. Each sentence becomes a card." : "Start writing. Each sentence you finish becomes a card…"}
+          placeholder={claims.length ? "Keep going. Each sentence gets its own line." : "Start writing. Each sentence you finish gets its own numbered line…"}
           className="w-full resize-none bg-transparent text-lg leading-relaxed outline-none"
         />
         <div className="flex items-center justify-between gap-3 text-sm text-ink-soft">
-          <span>Press Enter or end a sentence with a full stop to make a card.</span>
+          <span>Press Enter or end a sentence with a full stop to start a new line.</span>
           <span className="flex flex-wrap gap-2">
           {!sketching && sketches < MAX_SKETCHES && (
             <button type="button" onClick={() => setSketching(true)} disabled={disabled} className="btn btn-sm">
@@ -159,6 +161,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
             </button>
           )}
           </span>
+        </div>
         </div>
       </div>
       {sketching && (
