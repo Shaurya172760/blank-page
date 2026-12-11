@@ -22,9 +22,8 @@ export default function Privacy() {
       <ul className="mt-3 list-disc space-y-2 pl-5">
         <li><b>Vercel</b> hosts the site and routes AI requests through its AI Gateway, which doesn't keep prompts or answers.</li>
         <li><b>Upstash</b> stores notes, accounts and rooms (Redis, US East).</li>
-        <li><b>Adaption Labs</b> runs the open models (Google's Gemma 4) that mark recall, read handwriting and check note sentences against an uploaded chapter.</li>
-        <li><b>Google Gemini</b>, through Vercel, checks a note sentence against trusted websites, and takes over if Adaption is unavailable. Paid API use isn't used to train Google's models.</li>
-        <li><b>Parallel</b>, through Vercel, runs the web searches for checks. Only the single sentence being checked is sent, never your name or account.</li>
+        <li><b>Adaption Labs</b> runs the open models (Google's Gemma 4) that mark recall, read handwriting and check note sentences, and searches trusted websites for those checks. Only the single sentence being checked is sent to a search, never your name or account.</li>
+        <li><b>Google Gemini</b> and <b>Parallel</b>, through Vercel, take over only if Adaption is unavailable. Paid API use isn't used to train Google's models.</li>
       </ul>
 
       <h2 className="mt-10 text-xl">AI can be wrong</h2>

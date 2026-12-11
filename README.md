@@ -82,8 +82,9 @@ You can also say your claims with your voice (Web Speech API) or draw them. Ever
 ## Tools, APIs and models
 
 - **Next.js 15** (App Router), **React 19**, **TypeScript**, **Tailwind CSS 4**, **Zod**
-- **Gemma 4 31B** (open-weight) on **Adaption Labs** for marking, note checks against an uploaded chapter, merging and handwriting; it matched Gemini 2.5 Flash on every accuracy test
-- **Google Gemini 2.5 Flash** through the **Vercel AI Gateway** for checks against trusted websites (with Parallel web search) and as the fallback; direct Gemini and Anthropic Claude are further fallbacks
+- **Gemma 4 31B** (open-weight) on **Adaption Labs** for marking, note checks, merging and handwriting; it matched Gemini 2.5 Flash on every accuracy test
+- **Adaption web search**, limited to trusted educational sites, for checking notes against the web. Adaption only searches; the usual JSON judge reads the page excerpts it returns, and code confirms the quote is in a real excerpt (not Adaption's AI-written summary)
+- **Google Gemini 2.5 Flash** through the **Vercel AI Gateway** (with Parallel web search) as the fallback; direct Gemini and Anthropic Claude are further fallbacks
 - **Upstash Redis** (via Vercel Marketplace) for rooms, notes, accounts, the check cache and rate limits (`@upstash/ratelimit`)
 - **Vercel AI SDK** with AI Gateway web search (**Parallel**, limited to trusted educational sites) for checking notes
 - **perfect-freehand** for pressure-sensitive handwriting
@@ -107,6 +108,7 @@ With no key, **Play vs. a classmate** still runs end to end using the saved verd
 | --- | --- |
 | `ADAPTION_API_KEY` | Adaption Labs (first choice when set) |
 | `ADAPTION_MODELS`, `ADAPTION_FAST_MODELS`, `ADAPTION_VISION_MODELS` | Adaption models in order; defaults `gemma-4-31b-it,qwen3.8-27b`, `gemma-4-26b-a4b-it,qwen3.8-27b`, `gemma-4-31b-it,qwen3.5-397b` |
+| `WEB_SEARCH` | `adaption` to search with Adaption (falls back to the gateway's Parallel search); default `gateway` |
 | `GEMINI_API_KEY` | Direct Gemini access |
 | `AI_PROVIDER` | `adaption`, `gateway`, `gemini` or `anthropic` (first choice; the others are fallbacks) |
 | `GATEWAY_MODELS` | Comma-separated AI Gateway models, default `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` |

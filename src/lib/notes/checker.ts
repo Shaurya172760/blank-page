@@ -146,7 +146,10 @@ async function judgeAgainstAdaptionWeb(sentence: string, topic: string): Promise
 }
 
 async function judgeAgainstWeb(sentence: string, topic: string): Promise<StoredCheck> {
-  if (searchProvider() === "adaption") return judgeAgainstAdaptionWeb(sentence, topic);
+  if (searchProvider() === "adaption") {
+    try { return await judgeAgainstAdaptionWeb(sentence, topic); }
+    catch (err) { console.warn("[check] adaption search failed, using the gateway:", (err as Error).message.slice(0, 160)); }
+  }
   const { text, sources } = await searchAndJudge(
     JUDGE_SYSTEM + `\nSearch trusted educational sites (${TRUSTED_DOMAINS.join(", ")}) for the fact, then judge using only what the search returned. Your whole reply must be the JSON object.`,
     `Topic: ${topic || "unknown"}\n\n<sentence>\n${sentence}\n</sentence>`,
