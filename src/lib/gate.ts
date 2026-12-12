@@ -1,7 +1,7 @@
 // Accuracy test for the game engine, used by `npm run gate` and by /api/gate on the deployed site.
 import { topics } from "../../fixtures/gate-fixtures";
 import { buildSourceMap } from "./game/sourcemap";
-import { assemble, judgeParts, judgeRaw } from "./game/verdict";
+import { assemble, judge, judgeParts, judgeRaw } from "./game/verdict";
 import { toClaims } from "./game/split";
 import { DEMO_PACKS, friendSubmission, sampleSubmission } from "./game/demo-packs";
 import { normalize, tokens } from "./engine/verify";
@@ -214,3 +214,39 @@ export async function notesRun(kind: string) {
   }
   return { error: "kind must be web, source, read or merge" };
 }
+
+/**
+ * A full demo game on the live AI: the sample answer against the ready-made classmate, with a
+ * feedback check that names the bluff and writes correct fixes. Shows the per-concept statuses and
+ * whether the written corrections were credited.
+ */
+export async function gameRun(index = 0) {
+  const pack = DEMO_PACKS[index];
+  const t = Date.now();
+  const map = await buildSourceMap(pack.notes);
+  const subs = [sampleSubmission(pack), friendSubmission(pack)];
+  const f = (i: number) => `P2_S${i + 1}`;
+  const check = {
+    marks: { [f(pack.friend.bluffIndex)]: "bluff" as const, [f(pack.friend.misconceptionIndex)]: "error" as const },
+    reasons: {
+      [f(pack.friend.bluffIndex)]: FIXES[pack.id]?.bluff ?? "",
+      [f(pack.friend.misconceptionIndex)]: FIXES[pack.id]?.misconception ?? "",
+    },
+    missingNotes: "",
+  };
+  const v = await judge(pack.notes, map, subs, [check, null], { simulateFriend: true });
+  const p0 = v.players[0];
+  const count = (st: string) => Object.values(p0.conceptStatus ?? {}).filter((x) => x === st).length;
+  return {
+    pack: pack.id, ms: Date.now() - t, conceptsChecked: v.conceptsChecked,
+    you: { coverage: p0.coverage, points: p0.points, covered: count("covered"), partial: count("partial"), wrong: count("wrong"), missed: count("missed"), unsure: count("unsure") },
+    feedback: { bluffCaught: p0.checker?.bluffCaught, fixesRight: p0.checker?.fixesRight, errorsCaught: p0.checker?.realErrorsCaught },
+  };
+}
+
+const FIXES: Record<string, { bluff: string; misconception: string }> = {
+  "virtual-memory": {
+    bluff: "The dirty bit is set when a page is written to, so the OS knows it must be saved before eviction.",
+    misconception: "Paging avoids external fragmentation, because any free frame can hold any page.",
+  },
+};

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withProvider, type ProviderName, type SearchProvider } from "@/lib/ai/provider";
-import { bakePack, fuzzRun, notesRun, runTopic, summarise, topicCount } from "@/lib/gate";
+import { bakePack, fuzzRun, gameRun, notesRun, runTopic, summarise, topicCount } from "@/lib/gate";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -34,6 +34,7 @@ async function run(req: Request) {
       const r = await searchAndJudgeAdaption("Search trusted educational sites for this fact, then say whether it is right in one sentence.", probe);
       return NextResponse.json({ text: r.text, sources: r.sources.map((x) => ({ ...x, text: x.text.slice(0, 600), chars: x.text.length })), raw: JSON.stringify(r.raw).slice(0, 4000) });
     }
+    if (url.searchParams.get("game") !== null) return NextResponse.json(await gameRun(Number(url.searchParams.get("game") || 0)));
     const notes = url.searchParams.get("notes");
     if (notes !== null) return NextResponse.json(await notesRun(notes));
     const bake = url.searchParams.get("bake");

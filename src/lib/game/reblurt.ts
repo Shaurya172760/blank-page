@@ -94,7 +94,11 @@ export function saveSession(
     playedAt: now,
     dueAt: dues.length ? Math.max(now + 3600_000, Math.min(...dues)) : now + 48 * 3600_000,
     boxes,
-    history: [...(prev?.history ?? []), { at: now, coverage: s.coverage }].slice(-20),
+    // A "just these" game covers a few ideas, so its score isn't comparable: keep it out of the history.
+    history: s.sourceMap.concepts.length < (prev?.sourceMap.concepts.length ?? 0)
+      ? prev?.history ?? []
+      : [...(prev?.history ?? []), { at: now, coverage: s.coverage }].slice(-20),
+    coverage: s.sourceMap.concepts.length < (prev?.sourceMap.concepts.length ?? 0) ? prev!.coverage : s.coverage,
   };
   write([session, ...all.filter((x) => x.topic !== s.topic)]);
   return session;

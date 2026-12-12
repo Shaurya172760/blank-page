@@ -1,12 +1,12 @@
 "use client";
 
-import { takeFocus } from "@/lib/game/focus";
+import { startFocus, takeFocus } from "@/lib/game/focus";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GameFlow, type FlowMode } from "@/components/game/GameFlow";
 import { blocksText, keyText } from "@/lib/notes/text";
-import { loadSessions, removeSession, timeUntil, type SavedSession } from "@/lib/game/reblurt";
+import { loadSessions, removeSession, sessionProgress, timeUntil, type SavedSession } from "@/lib/game/reblurt";
 
 function Home() {
   const params = useSearchParams();
@@ -108,19 +108,40 @@ function Home() {
 
       {sessions.length > 0 && (
         <section aria-labelledby="due-h" className="mt-16">
-          <h2 id="due-h" className="text-[length:var(--text-2xl)]">Due for a re-blurt</h2>
+          <h2 id="due-h" className="text-[length:var(--text-2xl)]">Your topics</h2>
+          <p className="mt-2 max-w-[60ch] text-sm text-muted">Each idea comes back on its own schedule: tomorrow if you missed it, then 3, 7, 14 and 30 days as you keep getting it. An idea counts as learned after you've recalled it on different days.</p>
           <ul className="ruled mt-6">
-            {sessions.map((s) => {
+            {[...sessions].sort((a, b) => a.dueAt - b.dueAt).map((s) => {
               const due = s.dueAt <= Date.now();
+              const pr = sessionProgress(s);
+              const hist = s.history ?? [{ at: s.playedAt, coverage: s.coverage }];
               return (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <li key={s.id} className="grid gap-4 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">{s.topic}</p>
-                    <p className="text-sm text-muted">{s.coverage}% recalled last time</p>
+                    <p className="text-sm text-muted">
+                      {pr.learned} of {pr.total} ideas learned. {pr.due.length ? `${pr.due.length} due now.` : "Nothing due yet."}
+                    </p>
+                    {hist.length > 0 && (
+                      <div className="mt-3 flex items-end gap-1" role="img"
+                        aria-label={`Recall over ${hist.length} game${hist.length === 1 ? "" : "s"}: ${hist.map((h) => `${h.coverage}%`).join(", ")}`}>
+                        {hist.map((h, i) => (
+                          <span key={i} title={`${new Date(h.at).toLocaleDateString()}: ${h.coverage}%`}
+                            className={`w-3 rounded-t-[2px] ${i === hist.length - 1 ? "bg-accent" : "bg-rule-ink"}`}
+                            style={{ height: `${Math.max(3, Math.round(h.coverage * 0.4))}px` }} />
+                        ))}
+                        <span className="ml-2 text-xs text-muted">
+                          {hist.length > 1 ? `First game ${hist[0].coverage}%, latest ${hist[hist.length - 1].coverage}%` : `${hist[0].coverage}% recalled`}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-pill px-3 py-1 text-xs font-semibold ${due ? "bg-ink text-paper" : "ring-1 ring-rule text-muted"}`}>{timeUntil(s.dueAt)}</span>
                     <button type="button" onClick={() => startReblurt(s)} className="btn btn-primary btn-sm">Re-blurt</button>
+                    {pr.due.length > 0 && pr.due.length < pr.total && (
+                      <button type="button" onClick={() => startFocus(s.topic, s.notes, s.sourceMap, pr.due)} className="btn btn-sm">Just the {pr.due.length} due</button>
+                    )}
                     <button type="button" onClick={() => { removeSession(s.id); setSessions(loadSessions()); }} className="text-sm font-semibold text-muted underline hover:text-ink" aria-label={`Remove ${s.topic}`}>Remove</button>
                   </div>
                 </li>
