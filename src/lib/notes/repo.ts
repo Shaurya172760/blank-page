@@ -83,6 +83,25 @@ export async function getNote(owner: Owner, id: string): Promise<Note> {
   return note;
 }
 
+/**
+ * Adds lines to the end of one of the owner's notes, as a new text block. When `id` isn't theirs
+ * (or is empty), a new note is made instead, so "Add to my notes" always lands somewhere.
+ */
+export async function appendToNote(owner: Owner, id: string | null, title: string, text: string): Promise<{ id: string; created: boolean }> {
+  const clean = text.trim().slice(0, LIMITS.textBlock);
+  if (!clean) throw new NoteError("Nothing to add.", 400);
+  const note = id ? await read(id) : null;
+  if (note && note.owner === owner.id && note.blocks.length < LIMITS.blocks) {
+    const block = { id: `t${Date.now().toString(36)}`, kind: "text" as const, text: clean };
+    const next: Note = { ...note, blocks: [...note.blocks, block], version: note.version + 1, updatedAt: Date.now() };
+    await write(next);
+    await kv.zadd(listKey(owner.id), next.updatedAt, note.id);
+    return { id: note.id, created: false };
+  }
+  const made = await createNote(owner, { title: title.slice(0, LIMITS.title), blocks: [{ id: "t1", kind: "text", text: clean }] });
+  return { id: made.id, created: true };
+}
+
 export async function saveNote(owner: Owner, id: string, save: NoteSave): Promise<Note> {
   const note = await read(id);
   if (!note || note.owner !== owner.id) throw new NoteError("You can only edit your own notes.", 403);

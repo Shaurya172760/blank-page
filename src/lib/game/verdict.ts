@@ -43,6 +43,7 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
    - "explanation": one short sentence to the student.
    - "correction": for REAL_ERROR or VALID_BLUFF, the corrected statement; otherwise null.
    Spelling mistakes and informal wording are fine.
+2b) "fixes": for every line a checker marked ERROR or THE BLUFF and gave a reason, is their reason a correct statement of what the notes say? {"checker":1,"claimId":"P2_S3","right":true}. Empty array if there are none.
 2) "missingFlags": for each player who checked a partner, map what they said their partner "missed" to concept ids (empty array if nothing matches).
 3) "players": for each player, "coachLine" (one friendly sentence from a mascot about their biggest win or gap) and up to 3 "drills" aimed ONLY at their gaps:
    - type "fix": rewrite one of their own wrong sentences. "question" = their sentence, "answer" = the corrected sentence. reason OWN_ERROR.
@@ -53,6 +54,7 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
 Return JSON in exactly this shape (these key names):
 {"audits":[{"claimId":"P1_S1","groundTruth":"SUPPORTED","conceptId":"C1","evidenceQuote":"...","explanation":"...","correction":null}],
  "missingFlags":[{"checker":1,"conceptIds":["C3"]}],
+ "fixes":[{"checker":1,"claimId":"P2_S3","right":true}],
  "players":[{"player":1,"coachLine":"...","drills":[{"type":"cloze","targetConceptId":"C3","reason":"MISSED_CONCEPT","advice":"...","question":"... _____ ...","answer":"...","sourceQuote":"...","clozeAnswer":"..."}]}]}
 
 CONCEPTS:

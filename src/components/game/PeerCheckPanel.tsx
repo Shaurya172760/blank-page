@@ -8,6 +8,13 @@ const OPTIONS: { mark: Mark; label: string; cls: string }[] = [
   { mark: "bluff", label: "The bluff", cls: "bluff" },
 ];
 
+/** Why the feedback can't be sent yet: naming the bluff means saying what's actually true. */
+export function checkProblem(check: PeerCheck): string | null {
+  const bluff = Object.entries(check.marks).find(([, m]) => m === "bluff");
+  if (bluff && (check.reasons?.[bluff[0]] ?? "").trim().length < 5) return "Write what's actually true for the line you think is the bluff.";
+  return null;
+}
+
 /** Audit a partner's claim cards: true, a genuine error, or their deliberate bluff (only one). */
 export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab, disabled }: {
   partnerName: string;
@@ -51,7 +58,9 @@ export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab,
               </div>
               {mark !== "true" && (
                 <div className="mt-3">
-                  <label className="text-sm text-ink-soft" htmlFor={`why-${c.id}`}>Why is this wrong? (optional, earns credit if you’re right)</label>
+                  <label className="text-sm text-ink-soft" htmlFor={`why-${c.id}`}>
+                    {mark === "bluff" ? "What's actually true? Write the correct version to claim the bluff." : "What's actually true? (optional, earns points if you're right)"}
+                  </label>
                   <input
                     id={`why-${c.id}`} disabled={disabled}
                     value={check.reasons?.[c.id] ?? ""}

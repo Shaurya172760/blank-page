@@ -10,7 +10,7 @@ import { usePrefs } from "@/lib/game/prefs";
 import { Mascot } from "@/components/game/Mascot";
 import { Timer } from "@/components/game/Timer";
 import { ClaimEditor, type DraftClaim } from "@/components/game/ClaimEditor";
-import { PeerCheckPanel } from "@/components/game/PeerCheckPanel";
+import { checkProblem, PeerCheckPanel } from "@/components/game/PeerCheckPanel";
 import { VerdictReveal } from "@/components/game/VerdictReveal";
 import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
@@ -90,7 +90,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
       const r = await fetch(`/api/room/${code}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name, noteId: peek && peek.whose !== "host" ? joinNoteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      saveSeat(code, d); setSeat({ player: d.player, token: d.token });
+      const noteId = peek && peek.whose !== "host" ? joinNoteId : undefined;
+      saveSeat(code, { ...d, noteId }); setSeat({ player: d.player, token: d.token, noteId });
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
@@ -149,8 +150,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   if (view.phase === "verdict" && view.verdict) {
     return (
       <>
-        <VerdictReveal verdict={view.verdict} me={me} notes={view.notes ?? ""} onPlayAgain={() => (window.location.href = "/room")} />
-        {view.compare && <NotesCompare verdict={view.verdict} compare={view.compare} me={me} />}
+        <VerdictReveal verdict={view.verdict} me={me} notes={view.notes ?? ""} myNoteId={seat?.noteId ?? null} onPlayAgain={() => (window.location.href = "/room")} />
+        {view.compare && <NotesCompare verdict={view.verdict} compare={view.compare} me={me} notes={view.notes ?? ""} myNoteId={seat?.noteId ?? null} />}
       </>
     );
   }
@@ -231,16 +232,17 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
 
       {view.phase === "checking" && view.partnerClaims && (
         <div>
-          <Mascot mood="thinking" say={<>Swap time! Mark {partner.name}’s claims.{view.bluffLab ? " One of them is a deliberate bluff." : ""}</>} />
-          <h1 className="mt-6 text-3xl font-semibold">Swap and check</h1>
+          <Mascot mood="thinking" say={<>Swap time! Give {partner.name} feedback on each line.{view.bluffLab ? " One of them is a deliberate bluff." : ""}</>} />
+          <h1 className="mt-6 text-3xl font-semibold">Swap and give feedback</h1>
           <div className="mt-4"><PeerCheckPanel partnerName={partner.name} claims={view.partnerClaims} check={check} setCheck={setCheck} bluffLab={view.bluffLab} disabled={busy} /></div>
-          <button type="button" disabled={busy} onClick={() => act({ action: "check", check })} className="btn btn-primary btn-lg mt-6 disabled:opacity-50">
-            {busy ? "Submitting…" : "Submit my marking"}
+          {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
+          <button type="button" disabled={busy || !!checkProblem(check)} onClick={() => act({ action: "check", check })} className="btn btn-primary btn-lg mt-6 disabled:opacity-50">
+            {busy ? "Sending…" : "Send my feedback"}
           </button>
         </div>
       )}
 
-      {view.phase === "waiting-check" && <Mascot mood="thinking" say={<>Marking sent. Waiting for {partner.name} to finish marking you…</>} />}
+      {view.phase === "waiting-check" && <Mascot mood="thinking" say={<>Feedback sent. Waiting for {partner.name} to finish theirs…</>} />}
 
       {view.phase === "judging" && (
         <div className="flex flex-col items-center py-10"><Mascot mood="thinking" size={120} say="Both markings are in. Checking every claim against your notes…" /></div>

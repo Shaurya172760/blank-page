@@ -1,5 +1,6 @@
 "use client";
 
+import { GapActions } from "@/components/game/GapActions";
 import { findQuote } from "@/lib/engine/verify";
 import type { Verdict } from "@/lib/game/types";
 import type { MergeResult } from "@/lib/notes/merge";
@@ -8,10 +9,13 @@ import type { MergeResult } from "@/lib/notes/merge";
  * Both sets of notes against both blurts, idea by idea. Framed as gaps to fill, never as a ranking.
  * Everything here is worked out in code from the verdict and the two notes; no extra AI call.
  */
-export function NotesCompare({ verdict, compare, me }: {
+export function NotesCompare({ verdict, compare, me, notes, myNoteId }: {
   verdict: Verdict;
   compare: { names: [string, string]; notesA: string; notesB: string; merge: MergeResult };
   me: number;
+  /** The merged notes the game was marked against. */
+  notes: string;
+  myNoteId?: string | null;
 }) {
   const [nameA, nameB] = compare.names;
   const recalled = verdict.players.map((p) => new Set(p.coveredConceptIds));
@@ -38,6 +42,18 @@ export function NotesCompare({ verdict, compare, me }: {
     <section aria-labelledby="cmp-h" className="mx-auto mt-16 max-w-4xl border-t border-ink pt-8">
       <h2 id="cmp-h" className="text-[length:var(--text-2xl)]">Your notes, compared</h2>
       <p className="mt-2 max-w-[60ch]">Each idea in the merged notes: who wrote it down, and who recalled it. Fill the gaps from each other's notes.</p>
+
+      {(() => {
+        // Ideas only the other person wrote down: the quickest way to fill your own notes.
+        const theirsOnly = rows.filter((r) => (me === 0 ? r.inB && !r.inA : r.inA && !r.inB)).map((r) => r.c.id);
+        const other = me === 0 ? nameB : nameA;
+        return theirsOnly.length > 0 && (
+          <div className="mt-6">
+            <p className="font-semibold text-ink">{theirsOnly.length} idea{theirsOnly.length === 1 ? " is" : "s are"} only in {other}'s notes.</p>
+            <GapActions map={verdict.sourceMap} notes={notes} ids={theirsOnly} topic={verdict.sourceMap.topic} noteId={myNoteId} addLabel={`Add ${other}'s extra ideas to my notes`} />
+          </div>
+        );
+      })()}
 
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[40rem] border-collapse text-left text-sm">

@@ -10,7 +10,7 @@ import { usePrefs } from "@/lib/game/prefs";
 import { Mascot } from "./Mascot";
 import { Timer } from "./Timer";
 import { ClaimEditor, type DraftClaim } from "./ClaimEditor";
-import { PeerCheckPanel } from "./PeerCheckPanel";
+import { checkProblem, PeerCheckPanel } from "./PeerCheckPanel";
 import { VerdictReveal } from "./VerdictReveal";
 import { NotesLoader } from "./NotesLoader";
 
@@ -254,15 +254,16 @@ export function GameFlow({ mode, initial, onExit }: {
         <div className="mb-4 flex justify-end">
           <QuitButton label="Quit this game" dirty onQuit={onExit} confirm="Quit? Your blurt and your marking won't be saved." />
         </div>
-        <Mascot mood="thinking" say={<>Your turn to mark {friend.name}. One of these is a deliberate bluff. Can you find it, and any honest mistakes?</>} />
-        <h1 id="check-h" className="mt-8 text-[length:var(--text-3xl)]">Swap and check</h1>
+        <Mascot mood="thinking" say={<>Your turn to give {friend.name} feedback. One line is a deliberate bluff. Can you find it, and any honest mistakes?</>} />
+        <h1 id="check-h" className="mt-8 text-[length:var(--text-3xl)]">Swap and give feedback</h1>
         <p className="text-ink-soft">{friend.name} wrote these from memory. Your notes are still hidden.</p>
         <div className="mt-4">
           <PeerCheckPanel partnerName={friend.name} claims={friend.claims} check={check} setCheck={setCheck} bluffLab={bluffLab} />
         </div>
         {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-        <button type="button" onClick={() => runVerdict(check)} className="btn btn-primary btn-lg mt-6">
-          Submit my marking
+        {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
+        <button type="button" onClick={() => runVerdict(check)} disabled={!!checkProblem(check)} className="btn btn-primary btn-lg mt-6">
+          Send my feedback
         </button>
       </section>
     );

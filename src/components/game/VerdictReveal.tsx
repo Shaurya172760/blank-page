@@ -7,6 +7,7 @@ import { StudyPack } from "./StudyPack";
 import { downloadIcs, googleCalendarUrl, outcomeFor, saveSession, sessionProgress, timeUntil, type Outcome, type SavedSession } from "@/lib/game/reblurt";
 import { ConceptMap } from "./ConceptMap";
 import { Disagree } from "./Disagree";
+import { GapActions } from "./GapActions";
 
 const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
   SUPPORTED: { label: "Supported", cls: "bg-accent-soft text-accent-soft-ink" },
@@ -18,7 +19,7 @@ const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
 
 type Stage = "bluff" | "facts" | "grader" | "blind" | "pack";
 
-export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId }: {
+export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId, myNoteId }: {
   verdict: Verdict;
   me: number; // index of the viewing player
   notes: string;
@@ -26,6 +27,8 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
   /** Leaves the results; shown on every stage, not just the last. */
   onExit?: () => void;
   packId?: string;
+  /** The note this player brought into a room, for "Add to my notes". */
+  myNoteId?: string | null;
 }) {
   const two = verdict.submissions.length === 2;
   const anyBluff = verdict.players.some((p) => p.bluff);
@@ -164,7 +167,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
             aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">
-            {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: "What you covered", pack: "Study pack" }[s]}
+            {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Your feedback", blind: "What you covered", pack: "Study pack" }[s]}
           </button>
         ))}
       </nav>
@@ -222,11 +225,12 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
                   <h2 className="text-xl">{idx === me ? "How you checked" : `How ${p.name} checked`} {partnerName === p.name ? "" : idx === me ? partnerName : "you"}</h2>
                   <dl className="ruled mt-3">
                     {([
-                      ["Marking accuracy", c.auditScore === null || c.auditScore === undefined ? "nothing to catch" : `${c.auditScore}%`],
+                      ["Feedback accuracy", c.auditScore === null || c.auditScore === undefined ? "nothing to catch" : `${c.auditScore}%`],
                       ["Real mistakes caught", c.totalRealErrors === 0 ? "none to catch" : `${c.realErrorsCaught} of ${c.totalRealErrors}`],
                       ["Bluff", c.bluffCaught === null ? "none to catch" : c.bluffCaught ? "caught" : c.bluffMarkedAsError ? "flagged as an error" : "missed"],
                       ["False alarms", String(c.falseAlarms.length)],
                       ["Missing ideas named correctly", String(c.missingFlaggedCorrectly.length)],
+                      ["Corrections that were right", String(c.fixesRight?.length ?? 0)],
                     ] as const).map(([k, v]) => (
                       <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
                         <dt>{k}</dt><dd className="font-semibold text-ink">{v}</dd>
@@ -251,16 +255,54 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
           <div>
             <ConceptMap concepts={verdict.sourceMap.concepts} result={you} topic={verdict.sourceMap.topic} owners={me} />
             {!verdict.conceptsChecked && <p className="mt-4 text-sm text-muted">These were marked from your lines alone, without the second check on each idea.</p>}
+            {(() => {
+              const gapIds = [...you.missedConceptIds, ...(you.partialConceptIds ?? [])];
+              return gapIds.length > 0 && !two && (
+                <div className="mt-8 border-t border-rule pt-4">
+                  <p className="text-sm">Come back to these after a break, or practise just them now.</p>
+                  <GapActions map={verdict.sourceMap} notes={notes} ids={gapIds} topic={verdict.sourceMap.topic} />
+                </div>
+              );
+            })()}
             {two && <h2 className="mt-10 text-xl">Between the two of you</h2>}
             {verdict.sourceMap.concepts.some((c) => c.owner !== undefined) && (
               <p className="mb-4 text-sm text-muted">You're on different courses, so an idea that's only in the other person's notes never counts as a miss.</p>
             )}
-            {two && verdict.sharedBlindSpotIds.length > 0 && (
-              <div className="mt-4">
-                <h3 className="font-semibold">Both of you missed</h3>
-                <ul className="mt-1 list-disc pl-5 text-sm">{verdict.sharedBlindSpotIds.map((id) => <li key={id}>{concept(id)?.title}</li>)}</ul>
-              </div>
-            )}
+            {two && partner && (() => {
+              // Ideas the partner got that I didn't, with the line they wrote: learn it from them.
+              const mineSt = you.conceptStatus ?? {};
+              const theirSt = partner.conceptStatus ?? {};
+              const newToYou = verdict.sourceMap.concepts.filter((c) =>
+                (c.owner === undefined || c.owner === me) &&
+                (theirSt[c.id] ?? (partner.coveredConceptIds.includes(c.id) ? "covered" : "missed")) === "covered" &&
+                ["missed", "wrong", "partial"].includes(mineSt[c.id] ?? (you.missedConceptIds.includes(c.id) ? "missed" : "covered")));
+              const theirLine = (id: string) => verdict.submissions[partnerIdx!].claims.find((k) => verdict.audits[k.id]?.groundTruth === "SUPPORTED" && verdict.audits[k.id]?.conceptId === id)?.text;
+              return (
+                <>
+                  {newToYou.length > 0 && (
+                    <div className="mt-4">
+                      <h3 className="font-semibold">New to you: {partner.name} remembered these</h3>
+                      <ul className="ruled mt-2">
+                        {newToYou.map((c) => (
+                          <li key={c.id} className="py-3">
+                            <p className="font-semibold text-ink">{c.title}</p>
+                            {theirLine(c.id) && <p className="mt-1 text-sm">{partner.name} wrote: “{theirLine(c.id)}”</p>}
+                          </li>
+                        ))}
+                      </ul>
+                      <GapActions map={verdict.sourceMap} notes={notes} ids={newToYou.map((c) => c.id)} topic={verdict.sourceMap.topic} noteId={myNoteId} addLabel="Add to my notes" />
+                    </div>
+                  )}
+                  {verdict.sharedBlindSpotIds.length > 0 && (
+                    <div className="mt-8">
+                      <h3 className="font-semibold">Both of you missed</h3>
+                      <ul className="mt-1 list-disc pl-5 text-sm">{verdict.sharedBlindSpotIds.map((id) => <li key={id}>{concept(id)?.title}</li>)}</ul>
+                      <GapActions map={verdict.sourceMap} notes={notes} ids={verdict.sharedBlindSpotIds} topic={verdict.sourceMap.topic} />
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             {two && (
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {verdict.players.map((p, idx) => (
@@ -309,7 +351,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
       <div className="mt-8 flex justify-between">
         <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="btn">Back</button>
         {i < stages.length - 1 && (
-          <button type="button" onClick={() => setI(i + 1)} className="btn btn-primary">Next: {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: "What you covered", pack: "Study pack" }[stages[i + 1]]}</button>
+          <button type="button" onClick={() => setI(i + 1)} className="btn btn-primary">Next: {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Your feedback", blind: "What you covered", pack: "Study pack" }[stages[i + 1]]}</button>
         )}
       </div>
       {verdict.droppedQuotes > 0 && (

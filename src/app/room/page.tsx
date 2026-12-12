@@ -48,7 +48,7 @@ export default function RoomLobby() {
       const r = await fetch("/api/room", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, topic, notes, timer, bluffLab, whose, noteId: whose !== "guest" && fromNote ? noteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      saveSeat(d.code, d);
+      saveSeat(d.code, { ...d, noteId: whose !== "guest" && fromNote ? noteId : undefined });
       router.push(`/room/${d.code}`);
     } catch (e) { setError((e as Error).message); setBusy(null); }
   };
@@ -60,7 +60,7 @@ export default function RoomLobby() {
       const r = await fetch(`/api/room/${c}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "join", name, noteId: peek && peek.whose !== "host" ? joinNoteId : undefined }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      saveSeat(c, d);
+      saveSeat(c, { ...d, noteId: peek && peek.whose !== "host" ? joinNoteId : undefined });
       router.push(`/room/${c}`);
     } catch (e) { setError((e as Error).message); setBusy(null); }
   };

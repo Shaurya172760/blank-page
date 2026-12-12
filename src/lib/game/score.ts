@@ -14,6 +14,7 @@ export const POINTS = {
   bluffCaught: 3, // you named your partner's bluff
   errorCaught: 2, // you flagged a real mistake
   missingFlagged: 1, // you named a concept your partner missed
+  fixRight: 2, // your correction of a wrong line (or the bluff) was right
   falseAlarm: -1, // you flagged something that was right
 };
 
@@ -71,6 +72,7 @@ export function checkerStats(
   audits: Record<string, ClaimAudit>,
   partnerMissed: Set<string>,
   flaggedMissing: string[],
+  fixes: string[] = [],
 ): CheckerStats {
   const stats: CheckerStats = {
     realErrorsCaught: 0, totalRealErrors: 0, bluffCaught: null, bluffMarkedAsError: false,
@@ -97,6 +99,11 @@ export function checkerStats(
   const chances = caught + missed + stats.falseAlarms.length;
   stats.auditScore = chances ? Math.round((caught / chances) * 100) : null;
   stats.missingFlaggedCorrectly = [...new Set(flaggedMissing)].filter((id) => partnerMissed.has(id));
+  // A correction only counts on a line that really was wrong and that they marked.
+  stats.fixesRight = fixes.filter((id) => {
+    const t = audits[id]?.groundTruth;
+    return (t === "REAL_ERROR" || t === "VALID_BLUFF") && (check.marks[id] ?? "true") !== "true" && !!check.reasons?.[id]?.trim();
+  });
   return stats;
 }
 
@@ -108,6 +115,7 @@ export function scorePlayers(
   missingFlags: Record<number, string[]>,
   coach: Record<number, { coachLine: string; drills: Drill[] }>,
   evidence: Coverage | null = null,
+  fixes: Record<number, string[]> = {},
 ): { players: PlayerResult[]; sharedBlindSpotIds: string[] } {
   const statuses = submissions.map((s, i) => conceptStatuses(sourceMap, s, audits, evidence?.[i + 1]));
   const ids = (i: number, ...want: ConceptStatus[]) => new Set(Object.entries(statuses[i]).filter(([, st]) => want.includes(st)).map(([id]) => id));
@@ -136,7 +144,7 @@ export function scorePlayers(
     const myCheck = checks[i];
     const checker =
       partner !== null && myCheck
-        ? checkerStats(submissions[partner], myCheck, audits, missed[partner], missingFlags[i + 1] ?? [])
+        ? checkerStats(submissions[partner], myCheck, audits, missed[partner], missingFlags[i + 1] ?? [], fixes[i + 1] ?? [])
         : null;
 
     let points = covered[i].size * POINTS.concept;
@@ -145,6 +153,7 @@ export function scorePlayers(
       if (checker.bluffCaught) points += POINTS.bluffCaught;
       points += checker.realErrorsCaught * POINTS.errorCaught;
       points += checker.missingFlaggedCorrectly.length * POINTS.missingFlagged;
+      points += (checker.fixesRight?.length ?? 0) * POINTS.fixRight;
       points += checker.falseAlarms.length * POINTS.falseAlarm;
     }
 

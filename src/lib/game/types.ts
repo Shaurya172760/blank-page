@@ -82,6 +82,8 @@ export const VerdictResponseSchema = z.object({
   audits: z.array(ClaimAuditSchema),
   /** concept ids each checker named in their "what did they miss?" box, indexed by checker player number */
   missingFlags: z.array(z.object({ checker: z.coerce.number(), conceptIds: z.array(z.string()).default([]) })).default([]),
+  /** Whether each correction a checker wrote is right, by checker player number. */
+  fixes: z.array(z.object({ checker: z.coerce.number(), claimId: z.string(), right: z.preprocess((v) => v === true || v === "true", z.boolean()) })).optional().catch(undefined),
   players: z.array(z.object({
     player: z.coerce.number(),
     coachLine: z.string().default(""),
@@ -102,6 +104,8 @@ export interface CheckerStats {
   falseAlarms: string[]; // claim ids that were right but marked wrong
   missedErrors: string[]; // claim ids that were wrong but marked true
   missingFlaggedCorrectly: string[]; // concept ids correctly named as missing
+  /** Claim ids where the checker's written correction was right. */
+  fixesRight?: string[];
   /** Caught flaws / (caught + false alarms + missed), 0-100; null when there was nothing to catch and nothing flagged. */
   auditScore: number | null;
 }

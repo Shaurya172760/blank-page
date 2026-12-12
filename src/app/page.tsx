@@ -1,5 +1,6 @@
 "use client";
 
+import { takeFocus } from "@/lib/game/focus";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +22,10 @@ function Home() {
     const id = params.get("reblurt");
     const s = id && all.find((x) => x.id === id);
     if (s) startReblurt(s);
+    if (params.get("focus")) {
+      const f = takeFocus();
+      if (f) { setInitial({ topic: f.topic, notes: f.notes, sourceMap: f.sourceMap }); setMode("solo"); }
+    }
     const noteId = params.get("note");
     if (noteId) {
       fetch(`/api/notes/${encodeURIComponent(noteId)}`).then((r) => r.json()).then((d) => {

@@ -79,6 +79,13 @@ export function verifyVerdict(
   return { audits, dropped, missingFlags, coach };
 }
 
+/** Corrections the AI judged right, by checker. Code still checks each was on a wrong, marked line. */
+function fixesBy(raw: VerdictResponse): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  for (const f of raw.fixes ?? []) if (f.right) (out[f.checker] ??= []).push(f.claimId);
+  return out;
+}
+
 /**
  * Verifies the raw AI output and computes every score in code.
  * With simulateFriend, player 2 is the simulated classmate: their check of player 1 is
@@ -103,6 +110,6 @@ export function assemble(
     missingFlags[2] = sim.flaggedConceptIds;
   }
 
-  const { players, sharedBlindSpotIds } = scorePlayers(map, subs, finalChecks, v.audits, missingFlags, v.coach, evidence);
+  const { players, sharedBlindSpotIds } = scorePlayers(map, subs, finalChecks, v.audits, missingFlags, v.coach, evidence, fixesBy(raw));
   return { sourceMap: map, submissions: subs, checks: finalChecks, audits: v.audits, players, sharedBlindSpotIds, droppedQuotes: v.dropped, conceptsChecked: !!evidence };
 }
