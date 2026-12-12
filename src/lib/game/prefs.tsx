@@ -34,12 +34,13 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     const el = document.documentElement;
     el.classList.toggle("dyslexic", prefs.dyslexic);
     el.classList.toggle("high-contrast", prefs.highContrast);
-    el.classList.toggle("dark", isDark(prefs));
+    const mode = (d: boolean) => { if (d) el.dataset.mode = "dark"; else delete el.dataset.mode; };
+    mode(isDark(prefs));
     setDark(isDark(prefs));
     if (prefs.theme) return;
     // Following the device: switch when its setting changes.
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-    const on = () => { el.classList.toggle("dark", mq.matches); setDark(mq.matches); };
+    const on = () => { mode(mq.matches); setDark(mq.matches); };
     mq?.addEventListener("change", on);
     return () => mq?.removeEventListener("change", on);
   }, [prefs]);

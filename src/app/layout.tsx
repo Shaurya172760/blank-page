@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 // Applies saved reading options before the first paint, so a dark-mode page never flashes white.
-const PREFS_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("bp-prefs")||"{}"),c=document.documentElement.classList,d=p.theme?p.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)c.add("dark");if(p.highContrast)c.add("high-contrast");if(p.dyslexic)c.add("dyslexic")}catch(e){}`;
+const PREFS_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("bp-prefs")||"{}"),c=document.documentElement.classList,d=p.theme?p.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.dataset.mode="dark";if(p.highContrast)c.add("high-contrast");if(p.dyslexic)c.add("dyslexic")}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

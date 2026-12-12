@@ -1,11 +1,13 @@
 /* Hallmark · shape: app screens + a short home · genre: editorial · theme: Ink (deal 1/3, seed recall-peer-review-students-write-57ac·d851fbee·2026-12-11·r0) · redesign: full
  * hero: Settled, head left, a checked note over a marked blurt right · nav: wordmark left, reading options right, an ink rule under · footer: none (an app shell) · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
- * axes: light/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+ * axes: light/grotesk-sans/chromatic-teal · modes: light+dark · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V (one colour), the marked page carries the screen in type and rules instead */
 /* Hallmark · waive 22 · ink and greys at zero chroma · a marked page is printed in plain black */
 /* Hallmark · waive 39b · input.field on /room · the 4-letter room code is set at text-2xl so it reads at a glance; the field grows with it */
 /* Hallmark · waive 79 · / at 1440x900 · the hero is centred in the screen; the space above and below it is equal, by design */
 /* Hallmark · waive 23 · / at 1280x800 · teal is only the Supported tag and the quote rule; the measured share is the ink head and ink button, which are text colour, not accent */
+/* Hallmark · answered 41 · sloplint can't follow --color-fill to its value; measured: paper on fill 13.4:1 dark, 16:1 light */
+/* Hallmark · answered dark weight · Epilogue ships as static 400/600/700 files, so dark body text stays 400 instead of dropping to 350 */
 /* Hallmark · kept: Page the mascot · the product spec names it; redrawn in plain ink with one teal pencil */
 @import "tailwindcss";
 @import "./tokens.css";
@@ -45,8 +47,15 @@
   --color-hc-ink: oklch(10% 0 0);
   --color-hc-teal: oklch(38% 0.09 190);
   /* Handwriting sent to be read is always drawn dark on light, whatever the theme. */
-  --color-print-paper: oklch(100% 0 0);
-  --color-print-ink: oklch(0% 0 0);
+  --color-print-paper: oklch(99.5% 0.003 100);
+  --color-print-ink: oklch(14% 0 0);
+  /* Roles that dark mode re-derives on their own (see [data-mode="dark"]). In light they are plain ink. */
+  --color-rule-ink: var(--color-ink);
+  --color-fill: var(--color-ink);
+  --color-fill-hover: var(--color-ink-2);
+  --color-pressed-bg: var(--color-ink);
+  --color-pressed-ink: var(--color-paper);
+  --color-pressed-edge: var(--color-ink);
   --radius-stock: 10px;
   --radius-input: 10px;
   --ease-snap: var(--ease-out);
@@ -69,12 +78,12 @@ h1, h2, h3 { color: var(--color-ink); }
   font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
-.btn:hover { border-color: var(--color-ink); background: var(--color-paper-3); }
+.btn:hover { border-color: var(--color-rule-ink); background: var(--color-paper-3); }
 .btn:active { background: var(--color-rule); }
 .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
 .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; color: var(--color-muted); background: var(--color-paper); border-color: var(--color-rule); }
-.btn-primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
-.btn-primary:hover { background: var(--color-ink-2); border-color: var(--color-ink-2); }
+.btn-primary { background: var(--color-fill); border-color: var(--color-fill); color: var(--color-paper); }
+.btn-primary:hover { background: var(--color-fill-hover); border-color: var(--color-fill-hover); }
 .btn-primary:active { background: var(--color-muted); }
 .btn-primary:disabled { background: var(--color-paper-2); border-color: var(--color-rule); color: var(--color-muted); }
 .btn-lg { min-height: 52px; padding: 0 var(--space-lg); font-size: var(--text-md); }
@@ -93,7 +102,7 @@ h1, h2, h3 { color: var(--color-ink); }
 .chip:active { background: var(--color-paper-3); }
 .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
 .chip:disabled { cursor: not-allowed; color: var(--color-muted); border-color: var(--color-rule); }
-.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-pressed-bg); color: var(--color-pressed-ink); border-color: var(--color-pressed-edge); }
 .chip[data-tone="tick"][aria-checked="true"] { background: var(--color-accent-soft); color: var(--color-accent-soft-ink); border-color: var(--color-accent); }
 .chip[data-tone="pen"][aria-checked="true"] { background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-ink); text-decoration: line-through; }
 .chip-quiet:not(:has(:checked)) { border-color: transparent; background: transparent; color: var(--color-muted); }
@@ -102,10 +111,10 @@ li:hover > .chip-quiet, li:focus-within > .chip-quiet { border-color: var(--colo
 /* ---------- Surfaces: flat paper ---------- */
 
 /* A section of the page: no box, an ink rule over it. */
-.sheet { border-top: var(--rule-hair) solid var(--color-ink); padding-left: 0 !important; padding-right: 0 !important; }
+.sheet { border-top: var(--rule-hair) solid var(--color-rule-ink); padding-left: 0 !important; padding-right: 0 !important; }
 /* A ruled line: lines of a page, not boxes. The list that holds them opens on an ink rule. */
 .sheet-flat { border-bottom: var(--rule-hair) solid var(--color-rule); padding-left: 0; padding-right: 0; }
-.ruled { border-top: var(--rule-hair) solid var(--color-ink); }
+.ruled { border-top: var(--rule-hair) solid var(--color-rule-ink); }
 .ruled > * { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
 /* Line numbers in the margin, set in the one mono, like a numbered draft. */
@@ -153,31 +162,41 @@ a:hover { text-decoration-color: var(--color-accent); }
 }
 .dyslexic em, .dyslexic i, .dyslexic .italic { font-style: normal; }
 
-/* Dark mode: the same hueless ink and single teal, inverted. Set on <html> by the theme toggle,
-   or by the system setting when the student hasn't chosen. */
-.dark {
+/* Dark mode: parity, not inversion. Same hue on every token (paper and ink 100, teal 188), each
+   re-derived: paper lifts 3% per level of elevation, ink drops off pure white, teal loses chroma so
+   it doesn't glare, shadows are off. Pressed controls and structural rules use their own tokens so a
+   dark screen gets one bright thing (the primary action), not a row of white pills. */
+[data-mode="dark"] {
   color-scheme: dark;
-  --color-paper: oklch(17% 0.004 100);
-  --color-paper-2: oklch(21% 0.004 100);
-  --color-paper-3: oklch(25% 0.005 100);
-  --color-ink: oklch(95% 0.003 100);
-  --color-ink-2: oklch(86% 0.003 100);
-  --color-muted: oklch(72% 0.003 100);
-  --color-rule: oklch(34% 0.004 100);
-  --color-rule-2: oklch(27% 0.004 100);
-  --color-field: oklch(56% 0 0);
-  --color-accent: oklch(74% 0.1 188);
-  --color-accent-ink: oklch(17% 0.004 100);
-  --color-accent-soft: oklch(31% 0.055 190);
-  --color-accent-soft-ink: oklch(89% 0.06 190);
-  --color-focus: oklch(74% 0.1 188);
-  --color-error: oklch(72% 0.16 27);
-  --color-success: oklch(74% 0.12 150);
-  --shadow-card: 0 20px 40px oklch(0% 0 0 / 0.5);
+  --color-paper: oklch(16.5% 0.006 100);
+  --color-paper-2: oklch(19.5% 0.006 100);
+  --color-paper-3: oklch(22.5% 0.007 100);
+  --color-ink: oklch(93% 0.004 100);
+  --color-ink-2: oklch(83% 0.004 100);
+  --color-muted: oklch(68% 0.004 100);
+  --color-rule: oklch(30% 0.006 100);
+  --color-rule-2: oklch(25% 0.006 100);
+  --color-rule-ink: oklch(58% 0.004 100);
+  --color-field: oklch(50% 0.004 100);
+  --color-fill: oklch(88% 0.004 100);
+  --color-fill-hover: oklch(93% 0.004 100);
+  --color-pressed-bg: oklch(33% 0.01 100);
+  --color-pressed-ink: oklch(93% 0.004 100);
+  --color-pressed-edge: oklch(93% 0.004 100);
+  --color-accent: oklch(70% 0.075 188);
+  --color-accent-ink: oklch(16.5% 0.006 100);
+  --color-accent-soft: oklch(30% 0.045 190);
+  --color-accent-soft-ink: oklch(88% 0.05 190);
+  --color-focus: oklch(72% 0.08 188);
+  --color-error: oklch(70% 0.13 27);
+  --color-success: oklch(72% 0.1 150);
+  --shadow-card: none;
   --color-hc-paper: oklch(8% 0 0);
-  --color-hc-ink: oklch(99% 0 0);
-  --color-hc-teal: oklch(82% 0.11 188);
+  --color-hc-ink: oklch(98% 0 0);
+  --color-hc-teal: oklch(82% 0.1 188);
 }
+/* Structural ink rules soften on dark; the Tailwind utility follows the same token. */
+[data-mode="dark"] .border-ink { border-color: var(--color-rule-ink); }
 
 .high-contrast {
   --color-paper: var(--color-hc-paper);
@@ -192,6 +211,12 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-accent: var(--color-hc-teal);
   --color-accent-soft: var(--color-hc-paper);
   --color-accent-soft-ink: var(--color-hc-teal);
+  --color-rule-ink: var(--color-hc-ink);
+  --color-fill: var(--color-hc-ink);
+  --color-fill-hover: var(--color-hc-ink);
+  --color-pressed-bg: var(--color-hc-ink);
+  --color-pressed-ink: var(--color-hc-paper);
+  --color-pressed-edge: var(--color-hc-ink);
 }
 .high-contrast .chip, .high-contrast .btn, .high-contrast .field { border-width: 2px; }
 .high-contrast .sheet-flat, .high-contrast .ruled > * { border-bottom-width: 2px; }

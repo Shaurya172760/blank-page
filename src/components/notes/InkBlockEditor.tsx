@@ -69,7 +69,7 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
   // Redraw in the new colours when dark mode or high contrast is switched.
   useEffect(() => {
     const obs = new MutationObserver(() => redraw());
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mode"] });
     return () => obs.disconnect();
   }, [redraw]);
 
