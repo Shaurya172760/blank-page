@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 // A student disagrees with a mark. Kept (without who sent it) so marking mistakes can be reviewed
 // and counted; it doesn't change the score, so it can't be used to game it.
 const Body = z.object({
-  kind: z.enum(["line", "concept"]),
+  kind: z.enum(["line", "concept", "flag"]),
   topic: z.string().max(120),
   text: z.string().max(600),
   mark: z.string().max(40),

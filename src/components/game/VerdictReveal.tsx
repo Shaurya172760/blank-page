@@ -309,7 +309,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
       <div className="mt-8 flex justify-between">
         <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="btn">Back</button>
         {i < stages.length - 1 && (
-          <button type="button" onClick={() => setI(i + 1)} className="btn btn-primary">Next: {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: "Blind spots", pack: "Study pack" }[stages[i + 1]]}</button>
+          <button type="button" onClick={() => setI(i + 1)} className="btn btn-primary">Next: {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: "What you covered", pack: "Study pack" }[stages[i + 1]]}</button>
         )}
       </div>
       {verdict.droppedQuotes > 0 && (

@@ -45,6 +45,10 @@ export const NoteSaveSchema = z.object({
   dismissed: z.array(z.string().max(20)).max(500).default([]),
   /** Sentence hashes that still contradict a source; left out when the note becomes an answer key. */
   openFlags: z.array(z.string().max(20)).max(500).default([]),
+  /** The one-line reason given for each "I'm sure it's right". */
+  dismissReasons: z.record(z.string().max(20), z.string().max(200)).optional(),
+  /** Sentences the student fixed after a flag, kept as practice: spot what was wrong, then check. */
+  practice: z.array(z.object({ hash: z.string().max(20), wrong: z.string().max(600), correct: z.string().max(600) })).max(60).optional(),
   version: z.number().int().min(0),
 });
 export type NoteSave = z.infer<typeof NoteSaveSchema>;

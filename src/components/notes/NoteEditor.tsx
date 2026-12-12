@@ -1,5 +1,6 @@
 "use client";
 
+import { FixPractice } from "./FixPractice";
 import { BOARDS, type Board } from "@/lib/notes/boards";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -37,6 +38,11 @@ export function NoteEditor({ id }: { id: string }) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [source, setSource] = useState<Note["source"]>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [dismissReasons, setDismissReasons] = useState<Record<string, string>>({});
+  const [practice, setPractice] = useState<{ hash: string; wrong: string; correct: string }[]>([]);
+  // "I'm sure it's right" asks why first; "Show the answer" waits for a fix or a pause.
+  const [asking, setAsking] = useState<Record<string, string>>({});
+  const [unlocked, setUnlocked] = useState<Record<string, boolean>>({});
   const version = useRef(0);
   const [save, setSave] = useState<"saved" | "saving" | "unsaved" | "error">("saved");
   const [saveError, setSaveError] = useState("");
@@ -66,8 +72,9 @@ export function NoteEditor({ id }: { id: string }) {
       if (!r.ok) return setLoadError(d.error ?? "This note couldn't be opened.");
       const n = d.note as Note;
       setNote(n); setMine(d.mine); setTitle(n.title); setBoard(n.board ?? null); setBlocks(n.blocks); setSource(n.source ?? null);
-      setDismissed(n.dismissed ?? []); setUseSource(!!n.source); version.current = n.version;
-      lastSaved.current = JSON.stringify({ title: n.title, board: n.board ?? null, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [] });
+      setDismissed(n.dismissed ?? []); setDismissReasons(n.dismissReasons ?? {}); setPractice(n.practice ?? []);
+      setUseSource(!!n.source); version.current = n.version;
+      lastSaved.current = JSON.stringify({ title: n.title, board: n.board ?? null, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [], dismissReasons: n.dismissReasons ?? {}, practice: n.practice ?? [] });
     }).catch(() => setLoadError("This note couldn't be opened. Check your connection."));
   }, [id]);
 
@@ -94,7 +101,10 @@ export function NoteEditor({ id }: { id: string }) {
   useEffect(() => {
     const now = new Set(allSegs.map((s) => s.hash));
     const gone = lastFlags.current.filter((f) => !now.has(f.hash));
-    if (gone.length) setChanged((c) => [...gone, ...c.filter((x) => !gone.some((g) => g.hash === x.hash))].slice(0, 3));
+    if (gone.length) {
+      setChanged((c) => [...gone, ...c.filter((x) => !gone.some((g) => g.hash === x.hash))].slice(0, 3));
+      for (const g of gone) void keepAsPractice(g.text, g.hash);
+    }
     lastFlags.current = flags.map((f) => ({ hash: f.hash, text: f.text }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocks, checks]);
@@ -152,7 +162,7 @@ export function NoteEditor({ id }: { id: string }) {
   // ---------- saving ----------
   useEffect(() => {
     if (!note || !mine) return;
-    const payload = JSON.stringify({ title, board, blocks, source, dismissed, openFlags });
+    const payload = JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice });
     if (payload === lastSaved.current) return;
     setSave("unsaved");
     const t = setTimeout(async () => {
@@ -160,7 +170,7 @@ export function NoteEditor({ id }: { id: string }) {
       try {
         const r = await fetch(`/api/notes/${note.id}`, {
           method: "PUT", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, version: version.current }),
+          body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice, version: version.current }),
         });
         const d = await r.json();
         if (!r.ok) { setSave("error"); setSaveError(d.error ?? "Not saved."); return; }
@@ -169,7 +179,7 @@ export function NoteEditor({ id }: { id: string }) {
     }, 1200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, board, blocks, source, dismissed, openFlags.join(",")]);
+  }, [title, board, blocks, source, dismissed, openFlags.join(","), dismissReasons, practice]);
 
   // ---------- block editing ----------
   const setBlock = (b: Block) => setBlocks((bs) => bs.map((x) => (x.id === b.id ? b : x)));
@@ -210,6 +220,26 @@ export function NoteEditor({ id }: { id: string }) {
     } catch (err) {
       setUploadError((err as Error).message || "That file couldn't be read.");
     }
+  };
+
+  // A sentence the student fixed becomes a practice question: "what was wrong with this?"
+  const keepAsPractice = async (sentence: string, hash: string) => {
+    if (!note || practice.some((p) => p.hash === hash)) return;
+    try {
+      const r = await fetch("/api/notes/reveal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ noteId: note.id, sentence, useSource: useSource && !!source }) });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.correct) setPractice((p) => [{ hash, wrong: sentence, correct: d.correct }, ...p.filter((x) => x.hash !== hash)].slice(0, 60));
+    } catch {}
+  };
+
+  const keepMine = (f: { hash: string; text: string }) => {
+    const why = (asking[f.hash] ?? "").trim();
+    setDismissReasons((r) => ({ ...r, [f.hash]: why }));
+    setDismissed((d) => [...d, f.hash]);
+    setAsking((a) => { const { [f.hash]: _, ...rest } = a; return rest; });
+    // Counted, without who sent it, so wrong flags can be found.
+    void fetch("/api/dispute", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "flag", topic: title || "Untitled", text: f.text, mark: "flagged", evidence: checks[f.hash]?.source?.quote ?? null, reason: why }) }).catch(() => {});
   };
 
   const reveal = async (sentence: string, hash: string) => {
@@ -380,10 +410,28 @@ export function NoteEditor({ id }: { id: string }) {
                 {ans && <p className="mt-2 border-l-2 border-ink pl-3 text-sm"><span className="font-semibold text-ink">{ans.correct}</span>{ans.why ? ` ${ans.why}` : ""}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {level < 2 && <button type="button" onClick={() => setHintLevel((h) => ({ ...h, [f.hash]: 2 }))} className="btn btn-sm">Another hint</button>}
-                  {level === 2 && <button type="button" onClick={() => setHintLevel((h) => ({ ...h, [f.hash]: 3 }))} className="btn btn-sm">Show the source</button>}
-                  {level >= 3 && !ans && <button type="button" onClick={() => reveal(f.text, f.hash)} className="btn btn-sm">Show the answer</button>}
-                  <button type="button" onClick={() => setDismissed((d) => [...d, f.hash])} className="btn btn-sm">I'm sure it's right</button>
+                  {level === 2 && <button type="button" onClick={() => {
+                    setHintLevel((h) => ({ ...h, [f.hash]: 3 }));
+                    setTimeout(() => setUnlocked((u) => ({ ...u, [f.hash]: true })), 45_000);
+                  }} className="btn btn-sm">Show the source</button>}
+                  {level >= 3 && !ans && unlocked[f.hash] && <button type="button" onClick={() => reveal(f.text, f.hash)} className="btn btn-sm">Show the answer</button>}
+                  {asking[f.hash] === undefined && <button type="button" onClick={() => setAsking((a) => ({ ...a, [f.hash]: "" }))} className="btn btn-sm">I'm sure it's right</button>}
                 </div>
+                {level >= 3 && !ans && !unlocked[f.hash] && (
+                  <p className="mt-2 text-sm text-muted">Try fixing the sentence yourself first. If you're still stuck, the answer unlocks in under a minute.</p>
+                )}
+                {asking[f.hash] !== undefined && (
+                  <div className="mt-3">
+                    <label htmlFor={`why-${f.hash}`} className="text-sm font-semibold text-ink">Why are you sure? One line is enough.</label>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <input id={`why-${f.hash}`} value={asking[f.hash]} maxLength={200} autoFocus
+                        onChange={(e) => setAsking((a) => ({ ...a, [f.hash]: e.target.value }))}
+                        placeholder="For example: my teacher said so in class" className="field min-w-0 flex-1 py-1.5 text-sm" />
+                      <button type="button" disabled={(asking[f.hash] ?? "").trim().length < 5} onClick={() => keepMine(f)} className="btn btn-sm">Keep my sentence</button>
+                      <button type="button" onClick={() => setAsking((a) => { const { [f.hash]: _, ...rest } = a; return rest; })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Cancel</button>
+                    </div>
+                  </div>
+                )}
               </li>
             );
           })}
@@ -406,6 +454,8 @@ export function NoteEditor({ id }: { id: string }) {
             </ul>
           </div>
         )}
+
+        <FixPractice items={practice} />
 
         <p className="mt-6 text-xs text-muted">Checks are made by AI and can be wrong. A sentence is flagged only when a source contradicts it and the quote is confirmed. You decide what to change.</p>
       </aside>
