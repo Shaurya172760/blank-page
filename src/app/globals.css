@@ -107,6 +107,7 @@ h1, h2, h3 { color: var(--color-ink); }
 .chip[data-tone="pen"][aria-checked="true"] { background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-ink); text-decoration: line-through; }
 .chip-quiet:not(:has(:checked)) { border-color: transparent; background: transparent; color: var(--color-muted); }
 li:hover > .chip-quiet, li:focus-within > .chip-quiet { border-color: var(--color-field); color: var(--color-ink); }
+.chip-quiet[aria-pressed="true"] { background: var(--color-pressed-bg); color: var(--color-pressed-ink); border-color: var(--color-pressed-edge); }
 
 /* ---------- Surfaces: flat paper ---------- */
 

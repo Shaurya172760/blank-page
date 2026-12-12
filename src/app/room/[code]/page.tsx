@@ -132,7 +132,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const written = claims.filter((c) => c.text.trim());
   const hasBluff = claims.some((c) => c.key === bluffKey);
   const canLock = written.length >= 3 && (!view.bluffLab || hasBluff);
-  const lockIn = () => act({ action: "submit", claims: written.map((c) => ({ text: c.text, isBluff: c.key === bluffKey, sketch: c.sketch })) });
+  const lockIn = () => act({ action: "submit", claims: written.map((c) => ({ text: c.text, isBluff: c.key === bluffKey, unsure: !!c.unsure, sketch: c.sketch })) });
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/room/${code}` : "";
   const status = (
     <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">

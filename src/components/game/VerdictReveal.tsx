@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import type { ClaimAudit, GroundTruth, Verdict } from "@/lib/game/types";
 import { Mascot, type Mood } from "./Mascot";
 import { StudyPack } from "./StudyPack";
-import { downloadIcs, googleCalendarUrl, saveSession, type SavedSession } from "@/lib/game/reblurt";
+import { downloadIcs, googleCalendarUrl, outcomeFor, saveSession, sessionProgress, timeUntil, type Outcome, type SavedSession } from "@/lib/game/reblurt";
+import { ConceptMap } from "./ConceptMap";
+import { Disagree } from "./Disagree";
 
 const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
   SUPPORTED: { label: "Supported", cls: "bg-accent-soft text-accent-soft-ink" },
@@ -44,10 +46,16 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
 
   const [saved, setSaved] = useState<SavedSession | null>(null);
   useEffect(() => {
+    // Each concept of mine moves box by how it went; the other course's concepts aren't scheduled.
+    const outcomes: Record<string, Outcome> = {};
+    for (const c of verdict.sourceMap.concepts) {
+      if (c.owner !== undefined && c.owner !== me) continue;
+      outcomes[c.id] = outcomeFor(you.conceptStatus?.[c.id] ?? (you.coveredConceptIds.includes(c.id) ? "covered" : "missed"));
+    }
     setSaved(saveSession({
       topic: verdict.sourceMap.topic, notes, sourceMap: verdict.sourceMap,
       coverage: you.coverage, missedConceptIds: you.missedConceptIds, packId,
-    }));
+    }, outcomes));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -74,13 +82,20 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
       ? "Careful: you flagged something that was right. That usually means a mix-up of your own."
       : c.totalRealErrors === 0 ? <>There were no honest mistakes to catch this time.</> : <>You caught {c.realErrorsCaught} of {c.totalRealErrors} real {c.totalRealErrors === 1 ? "mistake" : "mistakes"}.</>;
   } else if (stage === "blind") {
-    mood = verdict.sharedBlindSpotIds.length ? "thinking" : "hyped";
-    line = verdict.sharedBlindSpotIds.length
-      ? two ? "These slipped past both of you." : "These didn’t make it onto your page."
-      : "No blind spots. Impressive.";
+    const gaps = you.missedConceptIds.length + (you.partialConceptIds?.length ?? 0);
+    mood = gaps ? "thinking" : "hyped";
+    line = gaps ? "Here's every idea in your notes. Have another go at the gaps before you look." : "You covered every idea in your notes.";
   }
 
-  const auditRow = (a: ClaimAudit, text: string, isBluff: boolean, sketch?: string, checkerMark?: string) => {
+  // Wrong lines you were sure of come first: confident mistakes are the ones most worth fixing.
+  const rank = (c: { id: string; unsure?: boolean }) => {
+    const t = verdict.audits[c.id]?.groundTruth;
+    if (t === "REAL_ERROR") return c.unsure ? 1 : 0;
+    if (t === "UNVERIFIABLE") return 2;
+    return t === "SUPPORTED" ? 4 : 3;
+  };
+
+  const auditRow = (a: ClaimAudit, text: string, isBluff: boolean, sketch?: string, checkerMark?: string, unsure?: boolean, mine = false) => {
     const b = BADGE[a.groundTruth];
     return (
       <li key={a.claimId} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
@@ -108,6 +123,12 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
           <p className="from-notes mt-3 text-sm">Your notes{a.conceptId ? `, ${a.conceptId}` : ""}: “{a.evidenceQuote}”</p>
         ))}
         {checkerMark && <p className="mt-1 text-xs text-muted">Checker said: {checkerMark}</p>}
+        {/* Only when they used the "Not sure" tag at all: otherwise we can't know they were sure. */}
+        {mine && a.groundTruth === "REAL_ERROR" && unsure === false && <p className="mt-2 text-sm font-semibold text-ink">You were sure of this one, so it's worth extra attention.</p>}
+        {mine && a.groundTruth === "REAL_ERROR" && unsure && <p className="mt-2 text-sm text-muted">You tagged this as a guess.</p>}
+        {mine && (a.groundTruth === "REAL_ERROR" || a.groundTruth === "UNVERIFIABLE") && (
+          <Disagree kind="line" topic={verdict.sourceMap.topic} text={text} mark={b.label} evidence={a.evidenceQuote} />
+        )}
         </div>
       </li>
     );
@@ -143,7 +164,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
             aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">
-            {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: two ? "Shared blind spots" : "Blind spots", pack: "Study pack" }[s]}
+            {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Grading the grader", blind: "What you covered", pack: "Study pack" }[s]}
           </button>
         ))}
       </nav>
@@ -183,7 +204,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
               <div key={idx}>
                 <h2 className="text-xl font-semibold">{idx === me ? "Your claims" : `${s.name}’s claims`}</h2>
                 <ul className="ruled mt-3">
-                  {[...s.claims].sort((x, y) => Number(verdict.audits[x.id]?.groundTruth === "SUPPORTED") - Number(verdict.audits[y.id]?.groundTruth === "SUPPORTED")).map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch))}
+                  {[...s.claims].sort((x, y) => rank(x) - rank(y)).map((c) => auditRow(verdict.audits[c.id], c.text, !!c.isBluff && idx !== me, c.sketch, undefined, idx === me && s.claims.some((k) => k.unsure) ? !!c.unsure : undefined, idx === me))}
                 </ul>
               </div>
             ))}
@@ -228,22 +249,17 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
 
         {stage === "blind" && (
           <div>
+            <ConceptMap concepts={verdict.sourceMap.concepts} result={you} topic={verdict.sourceMap.topic} owners={me} />
+            {!verdict.conceptsChecked && <p className="mt-4 text-sm text-muted">These were marked from your lines alone, without the second check on each idea.</p>}
+            {two && <h2 className="mt-10 text-xl">Between the two of you</h2>}
             {verdict.sourceMap.concepts.some((c) => c.owner !== undefined) && (
               <p className="mb-4 text-sm text-muted">You're on different courses, so an idea that's only in the other person's notes never counts as a miss.</p>
             )}
-            {verdict.sharedBlindSpotIds.length > 0 && (
-              <ul className="ruled">
-                {verdict.sharedBlindSpotIds.map((id) => {
-                  const c = concept(id)!;
-                  return (
-                    <li key={id} className="py-4">
-                      <p className="font-semibold">{c.id}: {c.title}{c.importance === "core" && <span className="ml-2 rounded-pill px-2 py-0.5 text-xs font-semibold ring-1 ring-ink">core idea</span>}</p>
-                      <p className="mt-1">{c.keyFact}</p>
-                      <p className="from-notes mt-2 text-sm">Your notes: “{c.exactQuote}”</p>
-                    </li>
-                  );
-                })}
-              </ul>
+            {two && verdict.sharedBlindSpotIds.length > 0 && (
+              <div className="mt-4">
+                <h3 className="font-semibold">Both of you missed</h3>
+                <ul className="mt-1 list-disc pl-5 text-sm">{verdict.sharedBlindSpotIds.map((id) => <li key={id}>{concept(id)?.title}</li>)}</ul>
+              </div>
             )}
             {two && (
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -272,8 +288,11 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId 
               <div className="mt-2"><StudyPack drills={you.drills} /></div>
             </div>
             <aside className="sheet self-start p-5">
-              <h2 className="text-lg font-semibold">Re-blurt in 48 hours</h2>
-              <p className="mt-1 text-sm">Recalling again after a gap is what makes it stick. Add a reminder:</p>
+              <h2 className="text-lg font-semibold">{saved ? `Re-blurt ${timeUntil(saved.dueAt).toLowerCase()}` : "Re-blurt later"}</h2>
+              <p className="mt-1 text-sm">
+                Each idea gets its own gap: missed ones come back tomorrow, ones you got come back later each time you get them (1, 3, 7, 14 then 30 days).
+                {saved && ` ${sessionProgress(saved, saved.dueAt).due.length} ideas will be due then.`} Add a reminder:
+              </p>
               {saved && (
                 <div className="mt-3 flex flex-col gap-2">
                   <a href={googleCalendarUrl(saved, window.location.origin)} target="_blank" rel="noreferrer" className="btn btn-sm no-underline">Add to Google Calendar</a>

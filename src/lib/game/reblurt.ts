@@ -1,5 +1,16 @@
-// 48-hour re-blurt loop: sessions are saved on this device only (localStorage).
-import type { SourceMap } from "./types";
+// Re-blurt scheduling, per concept, saved on this device (localStorage).
+//
+// Each concept sits in a box (Leitner): recalling it moves it up a box, missing it sends it back
+// to box 1, and each box has a longer gap before it is due again. A topic's re-blurt is due when
+// its earliest concept is. A concept counts as learned (box 4+) only after successes on
+// different days, the "successive relearning" rule: one good session isn't mastery.
+import type { ConceptStatus, SourceMap } from "./types";
+
+/** Days until a concept in box n (1-5) is due again. */
+export const BOX_DAYS = [0, 1, 3, 7, 14, 30];
+export const LEARNED_BOX = 4;
+
+export interface ConceptBox { box: number; dueAt: number; lastSuccessDay?: string }
 
 export interface SavedSession {
   id: string;
@@ -11,10 +22,41 @@ export interface SavedSession {
   playedAt: number;
   dueAt: number;
   packId?: string;
+  /** Per concept id. Missing on sessions saved before per-concept scheduling. */
+  boxes?: Record<string, ConceptBox>;
+  /** Coverage of every game on this topic, oldest first. */
+  history?: { at: number; coverage: number }[];
+}
+
+/** What happened to a concept in one game, as far as scheduling cares. */
+export type Outcome = "recalled" | "partly" | "cued" | "missed" | "skip";
+
+export function outcomeFor(status: ConceptStatus | undefined, retry?: "right" | "partly" | "wrong"): Outcome {
+  if (status === "covered") return "recalled";
+  if (status === "unsure") return "skip";
+  if (retry === "right" || status === "partial") return retry === "right" ? "cued" : "partly";
+  return "missed";
 }
 
 const KEY = "bp-sessions";
-export const REBLURT_HOURS = 48;
+const DAY = 86_400_000;
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** One concept's next box after a game. Pure, so it is unit-tested. */
+export function nextBox(prev: ConceptBox | undefined, outcome: Outcome, now: number): ConceptBox {
+  const box = prev?.box ?? 0;
+  const today = dayOf(now);
+  let next = box;
+  let lastSuccessDay = prev?.lastSuccessDay;
+  if (outcome === "skip") next = Math.max(1, box);
+  else if (outcome === "recalled") {
+    // Only one step up per day: recalling twice in an afternoon isn't spacing.
+    next = lastSuccessDay === today ? Math.max(1, box) : Math.min(5, box + 1);
+    lastSuccessDay = today;
+  } else if (outcome === "partly" || outcome === "cued") next = Math.max(1, Math.min(box, 2)); // hard: short gap again
+  else next = 1;
+  return { box: next, dueAt: now + BOX_DAYS[next] * DAY, lastSuccessDay };
+}
 
 export function loadSessions(): SavedSession[] {
   try {
@@ -24,21 +66,53 @@ export function loadSessions(): SavedSession[] {
   }
 }
 
-export function saveSession(s: Omit<SavedSession, "id" | "playedAt" | "dueAt">): SavedSession {
-  const now = Date.now();
-  const session: SavedSession = { ...s, id: now.toString(36), playedAt: now, dueAt: now + REBLURT_HOURS * 3600_000 };
-  try {
-    // One entry per topic: replaying a topic replaces its reminder.
-    const rest = loadSessions().filter((x) => x.topic !== s.topic).slice(0, 19);
-    localStorage.setItem(KEY, JSON.stringify([session, ...rest]));
-  } catch {}
+function write(list: SavedSession[]) {
+  try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 20))); } catch {}
+}
+
+/**
+ * Saves a finished game, merging with earlier games on the same topic: concept boxes carry over,
+ * coverage is added to the history, and the session is due when its earliest concept is.
+ */
+export function saveSession(
+  s: Omit<SavedSession, "id" | "playedAt" | "dueAt" | "boxes" | "history">,
+  outcomes: Record<string, Outcome> = {},
+  now = Date.now(),
+): SavedSession {
+  const all = loadSessions();
+  const prev = all.find((x) => x.topic === s.topic);
+  const boxes: Record<string, ConceptBox> = { ...(prev?.boxes ?? {}) };
+  for (const [id, o] of Object.entries(outcomes)) boxes[id] = nextBox(boxes[id], o, now);
+  // Keep every concept either game knew about (a "just these" game only marks a few).
+  const known = new Map([...(prev?.sourceMap.concepts ?? []), ...s.sourceMap.concepts].map((c) => [c.id, c]));
+  const sourceMap = { ...s.sourceMap, concepts: [...known.values()] };
+  const dues = Object.values(boxes).map((b) => b.dueAt);
+  const session: SavedSession = {
+    ...s,
+    sourceMap,
+    id: prev?.id ?? now.toString(36),
+    playedAt: now,
+    dueAt: dues.length ? Math.max(now + 3600_000, Math.min(...dues)) : now + 48 * 3600_000,
+    boxes,
+    history: [...(prev?.history ?? []), { at: now, coverage: s.coverage }].slice(-20),
+  };
+  write([session, ...all.filter((x) => x.topic !== s.topic)]);
   return session;
 }
 
 export function removeSession(id: string) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(loadSessions().filter((s) => s.id !== id)));
-  } catch {}
+  write(loadSessions().filter((s) => s.id !== id));
+}
+
+/** Concepts due now, and how many are learned. */
+export function sessionProgress(s: SavedSession, now = Date.now()) {
+  const boxes = s.boxes ?? {};
+  const ids = s.sourceMap.concepts.map((c) => c.id);
+  return {
+    due: ids.filter((id) => !boxes[id] || boxes[id].dueAt <= now),
+    learned: ids.filter((id) => (boxes[id]?.box ?? 0) >= LEARNED_BOX).length,
+    total: ids.length,
+  };
 }
 
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");

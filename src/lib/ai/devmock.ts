@@ -76,6 +76,13 @@ export function devMock(req: JsonRequest<unknown>): unknown {
       })),
     };
   }
+  if (req.task === "retry") {
+    const attempt = between(req.prompt, "<attempt>\n", "\n</attempt>");
+    const fact = (req.prompt.match(/^Key fact: (.+)$/m) ?? [])[1] ?? "";
+    const want = new Set(tokens(fact).filter((w) => w.length > 3));
+    const n = tokens(attempt).filter((w) => want.has(w)).length / Math.max(1, want.size);
+    return { result: n >= 0.4 ? "right" : n >= 0.2 ? "partly" : "wrong", feedback: "Mock feedback." };
+  }
   if (req.task === "verdict") {
     const claimLines = [...req.prompt.matchAll(/^\s+(P\d_S\d+)( \[TAGGED AS BLUFF by its author\])?: (.+)$/gm)];
     const audits = claimLines.map(([, id, bluff, text]) => {

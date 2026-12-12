@@ -6,7 +6,7 @@ import { SourceMapSchema } from "@/lib/game/types";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-const Claim = z.object({ id: z.string().max(20), text: z.string().min(1).max(600), isBluff: z.boolean().optional(), sketch: z.string().max(150_000).regex(/^data:image\/png;base64,/).optional() });
+const Claim = z.object({ id: z.string().max(20), text: z.string().min(1).max(600), isBluff: z.boolean().optional(), unsure: z.boolean().optional(), sketch: z.string().max(150_000).regex(/^data:image\/png;base64,/).optional() });
 const Submission = z.object({ name: z.string().max(40), claims: z.array(Claim).min(1).max(40) });
 const Check = z.object({
   marks: z.record(z.string(), z.enum(["true", "error", "bluff"])),

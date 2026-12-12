@@ -5,7 +5,7 @@ import { splitSentences } from "@/lib/game/split";
 import { SketchPad } from "./SketchPad";
 import { isNoise } from "@/lib/engine/verify";
 
-export interface DraftClaim { key: string; text: string; sketch?: string }
+export interface DraftClaim { key: string; text: string; sketch?: string; /** The writer is guessing. */ unsure?: boolean }
 
 const MAX_SKETCHES = 2;
 
@@ -94,6 +94,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
   useEffect(() => () => recRef.current?.stop(), []);
 
   const edit = (key: string, text: string) => setClaims(claims.map((c) => (c.key === key ? { ...c, text } : c)));
+  const toggleUnsure = (key: string) => setClaims(claims.map((c) => (c.key === key ? { ...c, unsure: !c.unsure } : c)));
   const remove = (key: string) => {
     setClaims(claims.filter((c) => c.key !== key));
     if (bluffKey === key) setBluffKey(null);
@@ -121,6 +122,13 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
               />
               {isNoise(c.text) && <span id={`short-${c.key}`} className="mt-1 shrink-0 text-xs text-muted">too short to check</span>}
+              {!isBluff && (
+                <button type="button" aria-pressed={!!c.unsure} onClick={() => toggleUnsure(c.key)} disabled={disabled}
+                  title="Tag lines you're guessing. Lines you were sure of but got wrong come first in your results."
+                  className="chip chip-quiet shrink-0">
+                  Not sure
+                </button>
+              )}
               {bluffLab && (
                 <label className={`chip chip-quiet shrink-0 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus ${isBluff ? "!border-bluff !bg-bluff !text-white" : ""}`}>
                   <input type="radio" name="bluff" className="sr-only" checked={isBluff} disabled={disabled} onChange={() => setBluffKey(c.key)} />

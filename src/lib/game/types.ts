@@ -28,6 +28,8 @@ export interface Claim {
   id: string; // "P1_S1"
   text: string;
   isBluff?: boolean;
+  /** The writer tagged this line as a guess. */
+  unsure?: boolean;
   /** PNG data URL when the claim is the caption of a sketch. */
   sketch?: string;
 }
