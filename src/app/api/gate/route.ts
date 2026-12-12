@@ -34,6 +34,12 @@ async function run(req: Request) {
       const r = await searchAndJudgeAdaption("Search trusted educational sites for this fact, then say whether it is right in one sentence.", probe);
       return NextResponse.json({ text: r.text, sources: r.sources.map((x) => ({ ...x, text: x.text.slice(0, 600), chars: x.text.length })), raw: JSON.stringify(r.raw).slice(0, 4000) });
     }
+    if (url.searchParams.get("retry") !== null) {
+      const { markRetry } = await import("@/lib/game/retry");
+      const c = { title: "Where glycolysis happens", keyFact: "Glycolysis takes place in the cytoplasm and does not need oxygen.", exactQuote: "Glycolysis takes place in the cytoplasm and does not need oxygen." };
+      const tries = ["It happens in the cytoplasm, without oxygen.", "In the cytoplasm I think", "In the mitochondria.", "no idea"];
+      return NextResponse.json(await Promise.all(tries.map(async (t) => ({ attempt: t, ...(await markRetry(c, t)) }))));
+    }
     if (url.searchParams.get("game") !== null) return NextResponse.json(await gameRun(Number(url.searchParams.get("game") || 0)));
     const notes = url.searchParams.get("notes");
     if (notes !== null) return NextResponse.json(await notesRun(notes));
