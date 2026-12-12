@@ -1,3 +1,4 @@
+import { BOARD_IDS, type Board } from "./boards";
 // Notes: what a student writes in the app. Browser-safe (types and limits only).
 import { z } from "zod";
 
@@ -35,6 +36,8 @@ export type InkBlock = z.infer<typeof InkBlockSchema>;
 
 export const NoteSaveSchema = z.object({
   title: z.string().max(LIMITS.title),
+  /** The course the notes follow (CBSE, IB, ...). Optional; used to play fairly across courses. */
+  board: z.enum(BOARD_IDS).nullable().optional(),
   blocks: z.array(BlockSchema).max(LIMITS.blocks),
   /** Material to check the notes against (an uploaded chapter), instead of trusted websites. */
   source: z.object({ name: z.string().max(200), text: z.string().max(LIMITS.sourceText) }).nullable().optional(),
@@ -57,6 +60,7 @@ export interface Note extends NoteSave {
 export interface NoteSummary {
   id: string;
   title: string;
+  board?: Board | null;
   updatedAt: number;
   words: number;
   ownerName: string;

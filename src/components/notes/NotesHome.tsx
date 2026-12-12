@@ -1,5 +1,6 @@
 "use client";
 
+import { boardLabel } from "@/lib/notes/boards";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ export function NotesHome() {
 
   const create = async (sample = false) => {
     setBusy(true); setError("");
-    const r = await fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sample }) });
+    const r = await fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sample ? { sample } : { board: (() => { try { return localStorage.getItem("bp-board") || null; } catch { return null; } })() }) });
     const d = await r.json();
     setBusy(false);
     if (!r.ok) return setError(d.error ?? "Couldn't create a note.");
@@ -84,7 +85,7 @@ export function NotesHome() {
               <li key={n.id}>
                 <Link href={`/notes/${n.id}`} className="grid gap-1 py-4 no-underline hover:bg-paper-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
                   <span className="text-lg font-semibold text-ink">{n.title}</span>
-                  <span className="text-sm text-muted">{n.words} words, {when(n.updatedAt)}</span>
+                  <span className="text-sm text-muted">{boardLabel(n.board) ? `${boardLabel(n.board)}, ` : ""}{n.words} words, {when(n.updatedAt)}</span>
                 </Link>
               </li>
             ))}
@@ -100,7 +101,7 @@ export function NotesHome() {
               <li key={n.id}>
                 <Link href={`/notes/${n.id}`} className="grid gap-1 py-4 no-underline hover:bg-paper-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
                   <span className="text-lg font-semibold text-ink">{n.title}</span>
-                  <span className="text-sm text-muted">by {n.ownerName}, {when(n.updatedAt)}</span>
+                  <span className="text-sm text-muted">by {n.ownerName}{boardLabel(n.board) ? `, ${boardLabel(n.board)}` : ""}, {when(n.updatedAt)}</span>
                 </Link>
               </li>
             ))}

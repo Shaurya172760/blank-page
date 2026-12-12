@@ -8,6 +8,11 @@ export const ConceptSchema = z.object({
   keyFact: z.string(),
   exactQuote: z.string(),
   importance: z.enum(["core", "detail"]),
+  /**
+   * Set only when two players on different courses merge notes: the player (0 or 1) whose notes
+   * alone contain this concept. The other player isn't marked down for missing it.
+   */
+  owner: z.union([z.literal(0), z.literal(1)]).optional(),
 });
 export type Concept = z.infer<typeof ConceptSchema>;
 
@@ -103,6 +108,8 @@ export interface PlayerResult {
   name: string;
   coveredConceptIds: string[];
   missedConceptIds: string[];
+  /** Concepts from only the other player's course that this player recalled anyway. */
+  bonusConceptIds?: string[];
   coverage: number; // 0-100, weighted core 2 / detail 1
   /** Of the lines the notes could judge (bluff excluded), how many were right. */
   accuracy: { right: number; judged: number };

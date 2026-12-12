@@ -10,9 +10,15 @@ export const metadata: Metadata = {
     "A recall game for students. Hide your notes, write everything you remember, swap with a friend to mark each other (and catch their bluff), then get an AI verdict that quotes your own notes.",
 };
 
+// Applies saved reading options before the first paint, so a dark-mode page never flashes white.
+const PREFS_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("bp-prefs")||"{}"),c=document.documentElement.classList,d=p.theme?p.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)c.add("dark");if(p.highContrast)c.add("high-contrast");if(p.dyslexic)c.add("dyslexic")}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <PrefsProvider>
           <header className="border-b border-ink bg-paper">
@@ -26,7 +32,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </header>
           <main className="mx-auto max-w-6xl px-5 pt-10 pb-16">{children}</main>
           <footer className="mx-auto max-w-6xl border-t border-rule px-5 py-6 text-sm text-muted">
-            Blank Page uses AI to mark and check, and AI can be wrong. <Link href="/privacy" className="underline">Privacy and AI use</Link>
+            Blank Page uses AI to mark and check, and AI can be wrong. <Link href="/privacy" className="underline">Privacy and AI use</Link>{" "}
+            <Link href="/sources" className="ml-3 underline">Sources we check against</Link>
           </footer>
         </PrefsProvider>
       </body>

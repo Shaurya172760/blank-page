@@ -43,7 +43,7 @@ async function write(note: Note) {
 export const words = (text: string) => (text.match(/\S+/g) ?? []).length;
 
 function summary(n: Note, owner: string): NoteSummary {
-  return { id: n.id, title: n.title || "Untitled", updatedAt: n.updatedAt, words: words(blocksText(n.blocks)), ownerName: n.ownerName, mine: n.owner === owner };
+  return { id: n.id, title: n.title || "Untitled", board: n.board ?? null, updatedAt: n.updatedAt, words: words(blocksText(n.blocks)), ownerName: n.ownerName, mine: n.owner === owner };
 }
 
 export async function listNotes(owner: Owner): Promise<{ mine: NoteSummary[]; shared: NoteSummary[] }> {
@@ -60,6 +60,7 @@ export async function createNote(owner: Owner, init: Partial<NoteSave> = {}): Pr
     owner: owner.id,
     ownerName: owner.name,
     title: init.title ?? "",
+    board: init.board ?? null,
     blocks: init.blocks ?? [{ id: "t1", kind: "text", text: "" }],
     source: init.source ?? null,
     dismissed: [],

@@ -44,6 +44,9 @@
   --color-hc-paper: oklch(99.6% 0.002 100);
   --color-hc-ink: oklch(10% 0 0);
   --color-hc-teal: oklch(38% 0.09 190);
+  /* Handwriting sent to be read is always drawn dark on light, whatever the theme. */
+  --color-print-paper: oklch(100% 0 0);
+  --color-print-ink: oklch(0% 0 0);
   --radius-stock: 10px;
   --radius-input: 10px;
   --ease-snap: var(--ease-out);
@@ -149,6 +152,32 @@ a:hover { text-decoration-color: var(--color-accent); }
   line-height: 1.75;
 }
 .dyslexic em, .dyslexic i, .dyslexic .italic { font-style: normal; }
+
+/* Dark mode: the same hueless ink and single teal, inverted. Set on <html> by the theme toggle,
+   or by the system setting when the student hasn't chosen. */
+.dark {
+  color-scheme: dark;
+  --color-paper: oklch(17% 0.004 100);
+  --color-paper-2: oklch(21% 0.004 100);
+  --color-paper-3: oklch(25% 0.005 100);
+  --color-ink: oklch(95% 0.003 100);
+  --color-ink-2: oklch(86% 0.003 100);
+  --color-muted: oklch(72% 0.003 100);
+  --color-rule: oklch(34% 0.004 100);
+  --color-rule-2: oklch(27% 0.004 100);
+  --color-field: oklch(56% 0 0);
+  --color-accent: oklch(74% 0.1 188);
+  --color-accent-ink: oklch(17% 0.004 100);
+  --color-accent-soft: oklch(31% 0.055 190);
+  --color-accent-soft-ink: oklch(89% 0.06 190);
+  --color-focus: oklch(74% 0.1 188);
+  --color-error: oklch(72% 0.16 27);
+  --color-success: oklch(74% 0.12 150);
+  --shadow-card: 0 20px 40px oklch(0% 0 0 / 0.5);
+  --color-hc-paper: oklch(8% 0 0);
+  --color-hc-ink: oklch(99% 0 0);
+  --color-hc-teal: oklch(82% 0.11 188);
+}
 
 .high-contrast {
   --color-paper: var(--color-hc-paper);

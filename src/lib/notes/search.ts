@@ -3,19 +3,27 @@
 import { generateText } from "ai";
 import { gateway } from "@ai-sdk/gateway";
 
-export const TRUSTED_DOMAINS = [
-  "wikipedia.org",
-  "britannica.com",
-  "openstax.org",
-  "khanacademy.org",
-  "bbc.co.uk/bitesize",
-  "libretexts.org",
-  "ncert.nic.in",
-  "nasa.gov",
-];
+import { TRUSTED_DOMAINS } from "./sources";
+export { TRUSTED_DOMAINS };
 
 // Adaption's web search takes bare domains only (no paths), so BBC Bitesize is searched as bbc.co.uk.
 const ADAPTION_DOMAINS = [...new Set(TRUSTED_DOMAINS.map((d) => d.split("/")[0]))];
+
+/**
+ * True when a URL is on one of the trusted sites, path included: a search filtered to bbc.co.uk
+ * also returns BBC News, but only BBC Bitesize pages count.
+ */
+export function isTrusted(url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  return TRUSTED_DOMAINS.some((d) => {
+    const [host, ...rest] = d.split("/");
+    const path = rest.length ? "/" + rest.join("/") : "";
+    const hostOk = u.hostname === host || u.hostname.endsWith("." + host);
+    return hostOk && (!path || u.pathname === path || u.pathname.startsWith(path + "/"));
+  });
+}
 
 export interface WebSource { url: string; title: string | null; text: string }
 
@@ -52,7 +60,7 @@ export async function searchAndJudge(system: string, prompt: string, model = pro
   const sources: WebSource[] = [];
   collectResults(result.steps.map((s) => s.content), sources);
   const seen = new Set<string>();
-  const unique = sources.filter((s) => !seen.has(s.url) && seen.add(s.url));
+  const unique = sources.filter((s) => isTrusted(s.url) && !seen.has(s.url) && seen.add(s.url));
   console.log(`[check] search+judge ${model} in ${Date.now() - started}ms, ${unique.length} sources`);
   return { text: result.text, sources: unique };
 }
@@ -96,7 +104,7 @@ export async function searchAndJudgeAdaption(system: string, prompt: string, mod
     : ((data?.output ?? []) as { type?: string; content?: { text?: string }[] }[])
         .filter((o) => o.type === "message").flatMap((o) => o.content ?? []).map((c) => c.text ?? "").join("");
   const seen = new Set<string>();
-  const unique = sources.filter((s) => !seen.has(s.url) && seen.add(s.url));
+  const unique = sources.filter((s) => isTrusted(s.url) && !seen.has(s.url) && seen.add(s.url));
   console.log(`[check] adaption search+judge ${model} in ${Date.now() - started}ms, ${unique.length} sources`);
   return { text, sources: unique, raw: data };
 }

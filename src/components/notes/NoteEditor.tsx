@@ -1,5 +1,6 @@
 "use client";
 
+import { BOARDS, type Board } from "@/lib/notes/boards";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Block, InkBlock, Note, TextBlock } from "@/lib/notes/model";
@@ -32,6 +33,7 @@ export function NoteEditor({ id }: { id: string }) {
   const [mine, setMine] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [title, setTitle] = useState("");
+  const [board, setBoard] = useState<Board | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [source, setSource] = useState<Note["source"]>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -63,9 +65,9 @@ export function NoteEditor({ id }: { id: string }) {
       const d = await r.json();
       if (!r.ok) return setLoadError(d.error ?? "This note couldn't be opened.");
       const n = d.note as Note;
-      setNote(n); setMine(d.mine); setTitle(n.title); setBlocks(n.blocks); setSource(n.source ?? null);
+      setNote(n); setMine(d.mine); setTitle(n.title); setBoard(n.board ?? null); setBlocks(n.blocks); setSource(n.source ?? null);
       setDismissed(n.dismissed ?? []); setUseSource(!!n.source); version.current = n.version;
-      lastSaved.current = JSON.stringify({ title: n.title, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [] });
+      lastSaved.current = JSON.stringify({ title: n.title, board: n.board ?? null, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [] });
     }).catch(() => setLoadError("This note couldn't be opened. Check your connection."));
   }, [id]);
 
@@ -150,7 +152,7 @@ export function NoteEditor({ id }: { id: string }) {
   // ---------- saving ----------
   useEffect(() => {
     if (!note || !mine) return;
-    const payload = JSON.stringify({ title, blocks, source, dismissed, openFlags });
+    const payload = JSON.stringify({ title, board, blocks, source, dismissed, openFlags });
     if (payload === lastSaved.current) return;
     setSave("unsaved");
     const t = setTimeout(async () => {
@@ -158,7 +160,7 @@ export function NoteEditor({ id }: { id: string }) {
       try {
         const r = await fetch(`/api/notes/${note.id}`, {
           method: "PUT", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title, blocks, source, dismissed, openFlags, version: version.current }),
+          body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, version: version.current }),
         });
         const d = await r.json();
         if (!r.ok) { setSave("error"); setSaveError(d.error ?? "Not saved."); return; }
@@ -167,7 +169,7 @@ export function NoteEditor({ id }: { id: string }) {
     }, 1200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, blocks, source, dismissed, openFlags.join(",")]);
+  }, [title, board, blocks, source, dismissed, openFlags.join(",")]);
 
   // ---------- block editing ----------
   const setBlock = (b: Block) => setBlocks((bs) => bs.map((x) => (x.id === b.id ? b : x)));
@@ -249,6 +251,17 @@ export function NoteEditor({ id }: { id: string }) {
         <input id="note-title" value={title} readOnly={!mine} maxLength={120} onChange={(e) => setTitle(e.target.value)}
           placeholder="Title, like Photosynthesis or The causes of WW1"
           className="mt-4 w-full border-b border-ink bg-transparent pb-2 font-display text-[length:var(--text-2xl)] font-bold tracking-[-0.03em] text-ink outline-none placeholder:text-muted focus-visible:border-focus" />
+
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <label htmlFor="note-board" className="text-muted">Course</label>
+          <select id="note-board" value={board ?? ""} disabled={!mine}
+            onChange={(e) => { const v = (e.target.value || null) as Board | null; setBoard(v); try { if (v) localStorage.setItem("bp-board", v); } catch {} }}
+            className="field w-auto! py-1 text-sm">
+            <option value="">Not set</option>
+            {BOARDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+          <span className="text-muted">With a friend on another course, neither of you is marked down for what only the other's course covers.</span>
+        </div>
 
         <div className="mt-6 space-y-6">
           {blocks.map((b) => b.kind === "text" ? (
@@ -333,7 +346,7 @@ export function NoteEditor({ id }: { id: string }) {
             </label>
           )}
           {uploadError && <p role="alert" className="mt-1">{uploadError}</p>}
-          <p className="mt-2 text-muted">{useSource && source ? "Your notes are checked against the file you uploaded." : "Your notes are checked against Wikipedia, Britannica, OpenStax, Khan Academy, BBC Bitesize and similar sites."}</p>
+          <p className="mt-2 text-muted">{useSource && source ? "Your notes are checked against the file you uploaded." : <>Your notes are checked against NCERT, OpenStax, Khan Academy, BBC Bitesize, Britannica and a few more. <Link href="/sources" className="underline">See the full list and why</Link>.</>}</p>
         </div>
 
         {needAge && <div className="mt-4"><AgeGate onDone={() => { setNeedAge(false); runCheck(true); }} /></div>}

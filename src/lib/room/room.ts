@@ -5,6 +5,8 @@ import { cachedSourceMap } from "@/lib/game/sourcemap-cache";
 import { judge } from "@/lib/game/verdict";
 import type { Claim, PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/lib/game/types";
 import { mergeNotes, type MergeResult } from "@/lib/notes/merge";
+import { differentCourses } from "@/lib/notes/boards";
+import { findQuote } from "@/lib/engine/verify";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O
 
@@ -14,7 +16,11 @@ export class RoomError extends Error {
 
 /** Whose notes are the answer key: the host's, the guest's, or both merged. */
 export type Whose = "host" | "guest" | "both";
-interface Meta { topic: string; notes: string; bluffLab: boolean; timer: number; createdAt: number; whose?: Whose }
+interface Meta {
+  topic: string; notes: string; bluffLab: boolean; timer: number; createdAt: number; whose?: Whose;
+  /** The course each player's notes follow, when they came from a saved note. */
+  boards?: [string | null, string | null];
+}
 interface Seat { name: string; token: string }
 
 export type Phase = "waiting" | "writing" | "checking" | "waiting-check" | "judging" | "verdict" | "error";
@@ -36,6 +42,7 @@ export interface RoomView {
   notes: string | null;
   error: string | null;
   whose: Whose;
+  boards: [string | null, string | null];
   /** Only with both players' notes, after the verdict: both sets of notes and how they were merged. */
   compare: { names: [string, string]; notesA: string; notesB: string; merge: MergeResult } | null;
 }
@@ -52,7 +59,7 @@ async function newCode(): Promise<string> {
   throw new RoomError("Couldn't create a room. Try again.", 500);
 }
 
-export async function createRoom(input: { topic: string; notes: string; bluffLab: boolean; timer: number; name: string; whose?: Whose }) {
+export async function createRoom(input: { topic: string; notes: string; bluffLab: boolean; timer: number; name: string; whose?: Whose; board?: string | null }) {
   const whose: Whose = input.whose ?? "host";
   if (whose !== "guest" && input.notes.trim().length < 80) throw new RoomError("Add at least a paragraph of notes.");
   // With the guest's notes in the key, the key is built when they join.
@@ -63,6 +70,7 @@ export async function createRoom(input: { topic: string; notes: string; bluffLab
   const meta: Meta = {
     topic: clean(input.topic || sourceMap?.topic || "", 80), notes: whose === "host" ? input.notes : "", bluffLab: input.bluffLab,
     timer: Math.min(Math.max(input.timer, 0), 1800), createdAt: Date.now(), whose,
+    boards: [whose === "guest" ? null : input.board ?? null, null],
   };
   await store.set(code, "meta", JSON.stringify(meta));
   if (sourceMap) await store.set(code, "map", JSON.stringify(sourceMap));
@@ -76,10 +84,10 @@ export async function peekRoom(code: string) {
   const all = await roomStore().getAll(code);
   if (!all?.meta) throw new RoomError("No room with that code. Check the letters and try again.", 404);
   const meta = parse<Meta>(all.meta)!;
-  return { topic: meta.topic, whose: meta.whose ?? "host", host: parse<Seat>(all.p1)?.name ?? "Your friend", full: !!all.p2 };
+  return { topic: meta.topic, whose: meta.whose ?? "host", host: parse<Seat>(all.p1)?.name ?? "Your friend", hostBoard: meta.boards?.[0] ?? null, full: !!all.p2 };
 }
 
-export async function joinRoom(code: string, name: string, guestNotes = "") {
+export async function joinRoom(code: string, name: string, guestNotes = "", guestBoard: string | null = null) {
   const store = roomStore();
   const all = await store.getAll(code);
   if (!all?.meta) throw new RoomError("No room with that code. Check the letters and try again.", 404);
@@ -94,7 +102,10 @@ export async function joinRoom(code: string, name: string, guestNotes = "") {
     } else {
       const merge = await mergeNotes(all.notesA ?? "", guestNotes, meta.topic);
       if (merge.key.trim().length < 80) throw new RoomError("Your two sets of notes disagree too much to make a key. Fix the flagged sentences and try again.");
-      key = { notes: merge.key, map: await cachedSourceMap(merge.key), merge };
+      let map = await cachedSourceMap(merge.key);
+      // Different courses: each player is marked only on their own course's ideas.
+      if (differentCourses(meta.boards?.[0], guestBoard)) map = tagOwners(map, merge);
+      key = { notes: merge.key, map, merge };
     }
   }
   const token = randomBytes(12).toString("hex");
@@ -102,7 +113,10 @@ export async function joinRoom(code: string, name: string, guestNotes = "") {
   if (!ok) throw new RoomError("That room already has two players.", 409);
   if (key) {
     await store.set(code, "map", JSON.stringify(key.map));
-    await store.set(code, "meta", JSON.stringify({ ...meta, notes: key.notes, topic: meta.topic || clean(key.map.topic, 80) }));
+    await store.set(code, "meta", JSON.stringify({
+      ...meta, notes: key.notes, topic: meta.topic || clean(key.map.topic, 80),
+      boards: [meta.boards?.[0] ?? null, whose === "host" ? null : guestBoard],
+    } satisfies Meta));
     if (whose === "both") {
       await store.set(code, "notesB", guestNotes);
       await store.set(code, "merge", JSON.stringify(key.merge));
@@ -110,6 +124,18 @@ export async function joinRoom(code: string, name: string, guestNotes = "") {
   }
   await store.set(code, "startedAt", String(Date.now()));
   return { code, token, player: 2 as const };
+}
+
+/** Marks each concept that comes only from one player's notes with that player's index. */
+export function tagOwners(map: SourceMap, merge: MergeResult): SourceMap {
+  const inAny = (quote: string, lines: string[]) => lines.some((l) => findQuote(quote, l).found);
+  return {
+    ...map,
+    concepts: map.concepts.map((c) => {
+      const owner = inAny(c.exactQuote, merge.onlyA) ? 0 : inAny(c.exactQuote, merge.onlyB) ? 1 : undefined;
+      return owner === undefined ? c : { ...c, owner };
+    }),
+  };
 }
 
 async function load(code: string, player: number, token: string) {
@@ -153,6 +179,7 @@ export async function viewRoom(code: string, player: 1 | 2, token: string): Prom
     notes: verdict ? meta.notes : null,
     error: phase === "error" ? all.verdictError : null,
     whose: meta.whose ?? "host",
+    boards: meta.boards ?? [null, null],
     compare: verdict && all.merge && all.notesA && all.notesB
       ? { names: [seats[0]?.name ?? "Player 1", seats[1]?.name ?? "Player 2"], notesA: all.notesA, notesB: all.notesB, merge: parse<MergeResult>(all.merge)! }
       : null,

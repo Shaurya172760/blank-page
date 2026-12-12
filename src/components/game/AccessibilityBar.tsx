@@ -8,9 +8,12 @@ const OPTIONS = [
 ] as const;
 
 export function AccessibilityBar() {
-  const { prefs, set } = usePrefs();
+  const { prefs, set, dark } = usePrefs();
   return (
     <div role="group" aria-label="Reading options" className="flex flex-wrap items-center gap-2">
+      <button type="button" aria-pressed={dark} title="Light text on a dark page" onClick={() => set({ theme: dark ? "light" : "dark" })} className="chip">
+        Dark mode{dark ? <span className="sr-only"> (on)</span> : null}
+      </button>
       {OPTIONS.map((o) => (
         <button
           key={o.key}

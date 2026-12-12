@@ -12,6 +12,7 @@ import { ClaimEditor, type DraftClaim } from "@/components/game/ClaimEditor";
 import { PeerCheckPanel } from "@/components/game/PeerCheckPanel";
 import { VerdictReveal } from "@/components/game/VerdictReveal";
 import { NotePicker } from "@/components/notes/NotePicker";
+import { CourseHint } from "@/components/notes/CourseHint";
 import { NotesCompare } from "@/components/notes/NotesCompare";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
@@ -24,8 +25,9 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
-  const [peek, setPeek] = useState<{ whose: "host" | "guest" | "both"; host: string } | null>(null);
+  const [peek, setPeek] = useState<{ whose: "host" | "guest" | "both"; host: string; hostBoard?: string | null } | null>(null);
   const [joinNoteId, setJoinNoteId] = useState("");
+  const [joinBoard, setJoinBoard] = useState<string | null>(null);
   useEffect(() => {
     fetch(`/api/room/${code}?peek=1`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
   }, [code]);
@@ -97,9 +99,11 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
         {peek && peek.whose !== "host" && (
           <div className="mt-5">
             <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
-            <NotePicker label="Pick your notes" value={joinNoteId} onChange={setJoinNoteId} />
+            <NotePicker label="Pick your notes" value={joinNoteId} onChange={(id, b) => { setJoinNoteId(id); setJoinBoard(b); }} />
+              <CourseHint whose={peek.whose} host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={joinBoard} />
           </div>
         )}
+        {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
         {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
         <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? (peek?.whose === "both" ? "Merging your notes…" : "Joining…") : "Join the game"}</button>
       </section>

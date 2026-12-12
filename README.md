@@ -43,6 +43,7 @@ Students can write their own notes in the app, typed or handwritten, then blurt 
 - **Checked as you write, with hints, not answers.** Each finished sentence gets a quick screen. Only suspect sentences are checked against your uploaded chapter or a web search limited to trusted sites (Wikipedia, Britannica, OpenStax, Khan Academy, BBC Bitesize and similar). A sentence is flagged only when the source **contradicts** it and code finds the quoted line in what the source actually returned. The flag offers a hint, then a question, then the source, and only then the answer. You can always say "I'm sure it's right".
 - **Notes as an answer key.** Sentences still flagged are left out when your notes are used for marking, so nobody is marked against a mistake.
 - **With a friend: whose notes?** Share a note with a 6-character code. In a room, mark both of you against *my notes*, *my friend's notes* or *both, merged*. Merging groups the two sets of notes idea by idea, and code compares the numbers in matching sentences. Where the notes disagree, both sides are checked against sources and the contradicted one is dropped; anything still unsettled is shown as disputed and isn't marked.
+- **Different courses (CBSE, IB, ...).** Each note records its course. When two friends on different courses play with both sets of notes, each is marked only on the ideas in their own notes; an idea only in the other's notes counts as a bonus if recalled, never as a miss. A friend joining a room is told how the two courses affect marking.
 - **Comparison.** After a both-notes game, a table shows every idea against who wrote it down and who recalled it ("You both wrote it down, but neither of you recalled it").
 - **Safeguards.** A one-time age group question before any AI feature (under 13s are turned away from notes), AI disclosure on every screen, a privacy page listing every processor, rate limits on all AI routes, and download or delete-everything buttons.
 
@@ -76,6 +77,7 @@ There is a reading options bar on every screen:
 
 - **Dyslexia font** switches to OpenDyslexic with wider spacing.
 - **High contrast** switches to near-black on near-white with heavier lines.
+- **Dark mode** follows the device setting until you choose, and is applied before the first paint so the page never flashes white. Handwriting sent to be read is always drawn dark on light.
 
 You can also say your claims with your voice (Web Speech API) or draw them. Every colour state also has a word, so nothing is shown by colour alone. The type is Epilogue, set large with generous line spacing. Every control works by keyboard with a visible focus ring, and the app respects reduced motion. The sketch pad needs a pointer, but the claim it captions can always be typed instead.
 

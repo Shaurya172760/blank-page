@@ -7,6 +7,7 @@ import { Mascot } from "@/components/game/Mascot";
 import { DEMO_PACKS } from "@/lib/game/demo-packs";
 import { saveSeat } from "@/lib/room/seat";
 import { NotePicker } from "@/components/notes/NotePicker";
+import { CourseHint } from "@/components/notes/CourseHint";
 
 type Whose = "host" | "guest" | "both";
 
@@ -25,8 +26,9 @@ export default function RoomLobby() {
   const [whose, setWhose] = useState<Whose>("host");
   const [fromNote, setFromNote] = useState(false);
   const [noteId, setNoteId] = useState("");
-  const [peek, setPeek] = useState<{ whose: Whose; host: string; topic: string } | null>(null);
+  const [peek, setPeek] = useState<{ whose: Whose; host: string; topic: string; hostBoard?: string | null } | null>(null);
   const [joinNoteId, setJoinNoteId] = useState("");
+  const [joinBoard, setJoinBoard] = useState<string | null>(null);
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("note");
@@ -83,7 +85,7 @@ export default function RoomLobby() {
                 <button key={w} type="button" aria-pressed={whose === w} onClick={() => { setWhose(w); if (w === "both") setFromNote(true); }} className="chip">{label}</button>
               ))}
             </div>
-            {whose === "both" && <p className="mt-2 text-sm text-muted">Your friend picks one of their notes when they join. Where your notes disagree, the trusted sources decide; anything still unsettled isn't marked.</p>}
+            {whose === "both" && <p className="mt-2 text-sm text-muted">Your friend picks one of their notes when they join. Where your notes disagree, the trusted sources decide; anything still unsettled isn't marked. If you're on different courses (say CBSE and IB), each of you is marked only on your own notes.</p>}
           </div>
           {whose === "guest" ? (
             <p className="mt-4">Your friend picks one of their notes when they join. Both of you write from memory, then you're both marked against their notes.</p>
@@ -123,9 +125,11 @@ export default function RoomLobby() {
           {peek && peek.whose !== "host" && (
             <div className="mt-4">
               <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
-              <NotePicker label="Pick your notes" value={joinNoteId} onChange={setJoinNoteId} />
+              <NotePicker label="Pick your notes" value={joinNoteId} onChange={(id, b) => { setJoinNoteId(id); setJoinBoard(b); }} />
+              <CourseHint whose={peek.whose} host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={joinBoard} />
             </div>
           )}
+          {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
           <button type="button" onClick={join} disabled={!!busy || code.length !== 4 || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
             {busy === "join" ? (peek && peek.whose === "both" ? "Merging your notes…" : "Joining…") : "Join"}
           </button>

@@ -221,6 +221,9 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
 
         {stage === "blind" && (
           <div>
+            {verdict.sourceMap.concepts.some((c) => c.owner !== undefined) && (
+              <p className="mb-4 text-sm text-muted">You're on different courses, so an idea that's only in the other person's notes never counts as a miss.</p>
+            )}
             {verdict.sharedBlindSpotIds.length > 0 && (
               <ul className="ruled">
                 {verdict.sharedBlindSpotIds.map((id) => {
@@ -243,6 +246,11 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
                     <ul className="mt-1 list-disc pl-5 text-sm">
                       {p.missedConceptIds.filter((id) => !verdict.sharedBlindSpotIds.includes(id)).map((id) => <li key={id}>{concept(id)?.title}</li>)}
                     </ul>
+                    {(p.bonusConceptIds?.length ?? 0) > 0 && (
+                      <p className="mt-2 text-sm text-muted">
+                        Bonus from {verdict.players[1 - idx]?.name}'s course: {p.bonusConceptIds!.map((id) => concept(id)?.title).filter(Boolean).join(", ")}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

@@ -73,7 +73,9 @@ export function scorePlayers(
   const covered = submissions.map(
     (s) => new Set(s.claims.filter((c) => audits[c.id]?.groundTruth === "SUPPORTED").map((c) => audits[c.id].conceptId!).filter(Boolean)),
   );
-  const missed = covered.map((cov) => new Set(sourceMap.concepts.filter((c) => !cov.has(c.id)).map((c) => c.id)));
+  // A concept only in the other player's course notes isn't one you can miss.
+  const mine = (c: Concept, i: number) => c.owner === undefined || c.owner === i;
+  const missed = covered.map((cov, i) => new Set(sourceMap.concepts.filter((c) => mine(c, i) && !cov.has(c.id)).map((c) => c.id)));
 
   const players: PlayerResult[] = submissions.map((s, i) => {
     const partner = submissions.length === 2 ? 1 - i : null;
@@ -108,7 +110,8 @@ export function scorePlayers(
       name: s.name,
       coveredConceptIds: [...covered[i]],
       missedConceptIds: [...missed[i]],
-      coverage: coverage(sourceMap.concepts, covered[i]),
+      bonusConceptIds: sourceMap.concepts.filter((c) => !mine(c, i) && covered[i].has(c.id)).map((c) => c.id),
+      coverage: coverage(sourceMap.concepts.filter((c) => mine(c, i)), covered[i]),
       accuracy: {
         right: s.claims.filter((c) => !c.isBluff && audits[c.id]?.groundTruth === "SUPPORTED").length,
         judged: s.claims.filter((c) => !c.isBluff && ["SUPPORTED", "REAL_ERROR"].includes(audits[c.id]?.groundTruth ?? "")).length,
@@ -125,7 +128,7 @@ export function scorePlayers(
   // Shared blind spots: concepts nobody recalled and nobody flagged as missing.
   const flaggedAll = new Set(Object.values(missingFlags).flat());
   const sharedBlindSpotIds = sourceMap.concepts
-    .filter((c) => missed.every((m) => m.has(c.id)) && (submissions.length === 1 || !flaggedAll.has(c.id)))
+    .filter((c) => c.owner === undefined && missed.every((m) => m.has(c.id)) && (submissions.length === 1 || !flaggedAll.has(c.id)))
     .map((c) => c.id);
 
   return { players, sharedBlindSpotIds };

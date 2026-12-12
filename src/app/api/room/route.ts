@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     const fromNote = b.noteId ? await notesForRoom(String(b.noteId)) : null;
     const r = await createRoom({
       topic: String(fromNote?.title || b.topic || ""), notes: fromNote?.text ?? String(b.notes ?? ""), name: String(b.name ?? ""),
-      bluffLab: b.bluffLab !== false, timer: Number(b.timer ?? 180), whose,
+      bluffLab: b.bluffLab !== false, timer: Number(b.timer ?? 180), whose, board: fromNote?.board ?? null,
     });
     return NextResponse.json(r);
   } catch (err) {

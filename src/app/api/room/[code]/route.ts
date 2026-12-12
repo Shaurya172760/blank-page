@@ -34,7 +34,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     const b = await req.json();
     if (b.action === "join") {
       const fromNote = b.noteId ? await notesForRoom(String(b.noteId)) : null;
-      return NextResponse.json(await joinRoom(code, String(b.name ?? ""), fromNote?.text ?? ""));
+      return NextResponse.json(await joinRoom(code, String(b.name ?? ""), fromNote?.text ?? "", fromNote?.board ?? null));
     }
     const { player, token } = who(req, b);
     if (b.action === "submit") await submitWriteup(code, player, token, Array.isArray(b.claims) ? b.claims : []);

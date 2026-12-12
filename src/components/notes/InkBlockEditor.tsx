@@ -27,13 +27,15 @@ const toTriples = (flat: number[]) => {
   return out;
 };
 
-export function drawInk(ctx: CanvasRenderingContext2D, block: Pick<InkBlock, "strokes" | "width" | "height">, live?: number[][]) {
-  ctx.fillStyle = token("--color-paper", "Canvas");
+export function drawInk(ctx: CanvasRenderingContext2D, block: Pick<InkBlock, "strokes" | "width" | "height">, live?: number[][], print = false) {
+  ctx.fillStyle = print ? token("--color-print-paper", "white") : token("--color-paper", "Canvas");
   ctx.fillRect(0, 0, block.width, block.height);
-  // Faint ruled lines, like paper.
-  ctx.fillStyle = token("--color-rule", "GrayText");
-  for (let y = 48; y < block.height; y += 48) ctx.fillRect(0, y, block.width, 1);
-  ctx.fillStyle = token("--color-ink", "CanvasText");
+  // Faint ruled lines, like paper. Left out of the picture sent to be read.
+  if (!print) {
+    ctx.fillStyle = token("--color-rule", "GrayText");
+    for (let y = 48; y < block.height; y += 48) ctx.fillRect(0, y, block.width, 1);
+  }
+  ctx.fillStyle = print ? token("--color-print-ink", "black") : token("--color-ink", "CanvasText");
   const all = [...block.strokes.map(toTriples), ...(live ? [live] : [])];
   for (const pts of all) {
     if (!pts.length) continue;
@@ -64,6 +66,12 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
   }, [block]);
 
   useEffect(() => { redraw(); }, [redraw]);
+  // Redraw in the new colours when dark mode or high contrast is switched.
+  useEffect(() => {
+    const obs = new MutationObserver(() => redraw());
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, [redraw]);
 
   const point = (e: PointerEvent | React.PointerEvent, el: HTMLCanvasElement) => {
     const r = el.getBoundingClientRect();
@@ -108,7 +116,7 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
     const ctx = off.getContext("2d");
     if (!ctx) return;
     ctx.scale(scale, scale);
-    drawInk(ctx, block);
+    drawInk(ctx, block, undefined, true);
     onConvert(off.toDataURL("image/png"));
   };
 
