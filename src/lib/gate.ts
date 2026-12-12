@@ -14,6 +14,8 @@ export interface WriteupScore {
   falseAlarms: string[];
   omitted: number;
   omittedFlagged: number;
+  /** Left-out ideas the two checks disagreed on: not shown to the student as missed. */
+  omittedUnsure: number;
   notExtracted: number;
   included: number;
   includedOk: number;
@@ -66,7 +68,7 @@ export async function runTopic(index: number, delayMs = 0, only?: number, legacy
 
     const s: WriteupScore = {
       id: w.id, planted: w.plantedErrors.length, caught: 0, falseAlarms: [],
-      omitted: 0, omittedFlagged: 0, notExtracted: 0, included: 0, includedOk: 0, dropped: v.droppedQuotes,
+      omitted: 0, omittedFlagged: 0, omittedUnsure: 0, notExtracted: 0, included: 0, includedOk: 0, dropped: v.droppedQuotes,
     };
     s.caught = w.plantedErrors.filter((p) => wrong.some((c) => overlaps(c.text, p))).length;
     s.falseAlarms = wrong.filter((c) => !w.plantedErrors.some((p) => overlaps(c.text, p))).map((c) => c.text);
@@ -74,7 +76,10 @@ export async function runTopic(index: number, delayMs = 0, only?: number, legacy
       const ks = matching(map.concepts, kw);
       if (ks.length === 0) { s.notExtracted++; continue; }
       s.omitted++;
-      if (ks.every((k) => !covered.has(k.id))) s.omittedFlagged++;
+      // Strict: flagged only if the student is told about the gap (missed, wrong or partly stated).
+      const told = (id: string) => p0.conceptStatus ? ["missed", "wrong", "partial"].includes(p0.conceptStatus[id]) : !covered.has(id);
+      if (ks.every((k) => told(k.id))) s.omittedFlagged++;
+      else if (ks.some((k) => p0.conceptStatus?.[k.id] === "unsure")) s.omittedUnsure++;
     }
     for (const kw of w.included) {
       const ks = matching(map.concepts, kw);
@@ -101,6 +106,7 @@ export function summarise(all: WriteupScore[]) {
     plantedErrorsCaught: `${caught}/${planted}`,
     falseWrongFlags: falseAlarms,
     omissionsFlagged: `${omittedFlagged}/${omitted}`,
+    omissionsUnsure: sum((s) => s.omittedUnsure),
     correctPointsKept: `${includedOk}/${included}`,
     notExtracted: sum((s) => s.notExtracted),
     droppedByQuoteCheck: sum((s) => s.dropped),
