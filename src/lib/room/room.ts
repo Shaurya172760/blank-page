@@ -23,7 +23,7 @@ interface Meta {
 }
 interface Seat { name: string; token: string }
 
-export type Phase = "waiting" | "writing" | "checking" | "waiting-check" | "judging" | "verdict" | "error";
+export type Phase = "waiting" | "writing" | "checking" | "waiting-check" | "judging" | "verdict" | "error" | "left";
 
 export interface RoomView {
   code: string;
@@ -35,7 +35,7 @@ export interface RoomView {
   /** Server clock when this view was made, so every player counts down from the same moment. */
   serverNow: number;
   conceptCount: number;
-  players: { name: string; joined: boolean; submitted: boolean; checked: boolean }[];
+  players: { name: string; joined: boolean; submitted: boolean; checked: boolean; left: boolean }[];
   phase: Phase;
   partnerClaims: Claim[] | null;
   verdict: Verdict | null;
@@ -157,8 +157,10 @@ export async function viewRoom(code: string, player: 1 | 2, token: string): Prom
   const me = player - 1;
   const partner = 1 - me;
 
+  const left = [!!all.left1, !!all.left2];
   let phase: Phase;
   if (verdict) phase = "verdict";
+  else if (left[partner] || left[me]) phase = "left";
   else if (all.verdictError && Date.now() - Number(all.verdictLock ?? 0) > 150_000) phase = "error";
   else if (!seats[1]) phase = "waiting";
   else if (!subs[me] || !subs[partner]) phase = "writing";
@@ -171,7 +173,7 @@ export async function viewRoom(code: string, player: 1 | 2, token: string): Prom
     startedAt: all.startedAt ? Number(all.startedAt) : null,
     serverNow: Date.now(),
     conceptCount: map?.concepts.length ?? 0,
-    players: seats.map((s, i) => ({ name: s?.name ?? "Waiting…", joined: !!s, submitted: !!subs[i], checked: !!chks[i] })),
+    players: seats.map((s, i) => ({ name: s?.name ?? "Waiting…", joined: !!s, submitted: !!subs[i], checked: !!chks[i], left: left[i] })),
     phase,
     // The partner's bluff tag stays secret until the verdict.
     partnerClaims: subs[me] && subs[partner] ? subs[partner]!.claims.map(({ id, text, sketch }) => ({ id, text, ...(sketch ? { sketch } : {}) })) : null,
@@ -186,10 +188,18 @@ export async function viewRoom(code: string, player: 1 | 2, token: string): Prom
   };
 }
 
+/** A player leaves before the results. The other player is told, and the game stops there. */
+export async function leaveRoom(code: string, player: 1 | 2, token: string) {
+  const all = await load(code, player, token);
+  if (all.verdict) return; // the game is over; nothing to leave
+  await roomStore().set(code, `left${player}`, "1");
+}
+
 const sketchOk = (s: unknown): s is string => typeof s === "string" && s.startsWith("data:image/png;base64,") && s.length <= 150_000;
 
 export async function submitWriteup(code: string, player: 1 | 2, token: string, claims: { text: string; isBluff?: boolean; sketch?: string }[]) {
   const all = await load(code, player, token);
+  if (all.left1 || all.left2) throw new RoomError("This game has ended because a player left.", 409);
   const meta = parse<Meta>(all.meta)!;
   const seat = parse<Seat>(all[`p${player}`])!;
   const list = claims.map((c) => ({ text: clean(c.text, 600), isBluff: !!c.isBluff, sketch: sketchOk(c.sketch) ? c.sketch : undefined })).filter((c) => c.text.length > 1).slice(0, 40);
@@ -206,6 +216,7 @@ export async function submitWriteup(code: string, player: 1 | 2, token: string, 
 
 export async function submitCheck(code: string, player: 1 | 2, token: string, check: PeerCheck) {
   const all = await load(code, player, token);
+  if (all.left1 || all.left2) throw new RoomError("This game has ended because a player left.", 409);
   const partnerSub = parse<PlayerSubmission>(all[`sub${3 - player}`]);
   if (!partnerSub || !all[`sub${player}`]) throw new RoomError("Both players need to lock in first.");
   const ids = new Set(partnerSub.claims.map((c) => c.id));

@@ -1,5 +1,6 @@
 "use client";
 
+import { QuitButton } from "./QuitButton";
 import { useEffect, useRef, useState } from "react";
 import type { PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/lib/game/types";
 import { DEMO_PACKS, friendSubmission, type DemoPack } from "@/lib/game/demo-packs";
@@ -185,6 +186,9 @@ export function GameFlow({ mode, initial, onExit }: {
     const conceptCount = sourceMap?.concepts.length;
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="write-h">
+        <div className="mb-4 flex justify-end">
+          <QuitButton label="Quit this blurt" dirty={claims.length > 0} onQuit={onExit} confirm="Quit? What you've written so far won't be saved." />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-pill px-3 py-1 text-sm font-semibold ${sourceMap ? "bg-tick-wash text-tick" : mapError ? "bg-pen-wash text-pen" : "bg-paper-2 text-ink-soft"}`} role="status">
             {sourceMap ? `Notes locked and indexed (${conceptCount} concepts hidden)` : mapError ? `Couldn’t index notes: ${mapError}` : "Notes locked. Indexing…"}
@@ -247,6 +251,9 @@ export function GameFlow({ mode, initial, onExit }: {
   if (step === "check" && friend) {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="check-h">
+        <div className="mb-4 flex justify-end">
+          <QuitButton label="Quit this game" dirty onQuit={onExit} confirm="Quit? Your blurt and your marking won't be saved." />
+        </div>
         <Mascot mood="thinking" say={<>Your turn to mark {friend.name}. One of these is a deliberate bluff. Can you find it, and any honest mistakes?</>} />
         <h1 id="check-h" className="mt-8 text-[length:var(--text-3xl)]">Swap and check</h1>
         <p className="text-ink-soft">{friend.name} wrote these from memory. Your notes are still hidden.</p>
@@ -266,12 +273,13 @@ export function GameFlow({ mode, initial, onExit }: {
       <section className="mx-auto flex max-w-xl flex-col items-center py-16" aria-live="polite">
         <Mascot mood="thinking" size={120} say="Checking every claim against your notes…" />
         <p className="mt-6 text-sm text-ink-soft">Every verdict has to quote your notes, so this takes a few seconds.</p>
+        <div className="mt-6"><QuitButton label="Stop and go home" dirty={false} onQuit={onExit} confirm="" /></div>
       </section>
     );
   }
 
   if (step === "verdict" && verdict) {
-    return <VerdictReveal verdict={verdict} me={0} notes={notes} onPlayAgain={restart} packId={pack?.id} />;
+    return <VerdictReveal verdict={verdict} me={0} notes={notes} onPlayAgain={restart} onExit={onExit} packId={pack?.id} />;
   }
   return null;
 }

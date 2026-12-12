@@ -13,3 +13,7 @@ export function loadSeat(code: string): Seat | null {
     return null;
   }
 }
+
+export function clearSeat(code: string) {
+  try { localStorage.removeItem(`bp-room-${code}`); } catch {}
+}

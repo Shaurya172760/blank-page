@@ -4,7 +4,8 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PeerCheck } from "@/lib/game/types";
 import type { RoomView } from "@/lib/room/room";
-import { loadSeat, saveSeat, type Seat } from "@/lib/room/seat";
+import { clearSeat, loadSeat, saveSeat, type Seat } from "@/lib/room/seat";
+import { QuitButton } from "@/components/game/QuitButton";
 import { usePrefs } from "@/lib/game/prefs";
 import { Mascot } from "@/components/game/Mascot";
 import { Timer } from "@/components/game/Timer";
@@ -57,7 +58,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
 
   // Poll every 2 seconds until the verdict is in.
   useEffect(() => {
-    if (!seat || view?.phase === "verdict") return;
+    if (!seat || view?.phase === "verdict" || view?.phase === "left") return;
     refresh();
     const t = setInterval(refresh, 2000);
     return () => clearInterval(t);
@@ -75,6 +76,12 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
       if (!r.ok) throw new Error(d.error);
       setView(d);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const leave = async () => {
+    await act({ action: "leave" });
+    clearSeat(code);
+    window.location.href = "/room";
   };
 
   const join = async () => {
@@ -148,8 +155,25 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
     );
   }
 
+  if (view.phase === "left") {
+    const gone = view.players.find((p, i) => p.left && i !== me) ?? view.players.find((p) => p.left);
+    return (
+      <section className="mx-auto max-w-xl">
+        <Mascot mood="idle" say={<>{gone?.name ?? "Your friend"} left the room, so this game has ended. Nothing was marked.</>} />
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/room" onClick={() => clearSeat(code)} className="btn btn-primary no-underline">Start a new room</Link>
+          <Link href="/" onClick={() => clearSeat(code)} className="btn no-underline">Back to home</Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-3xl">
+      <div className="mb-4 flex justify-end">
+        <QuitButton label="Leave room" dirty onQuit={leave}
+          confirm={view.phase === "waiting" ? "Leave? The room closes, so your friend won't be able to join." : `Leave? ${partner.name} will be told the game has ended, and nothing is marked.`} />
+      </div>
       {status}
       {error && <p role="alert" className="mb-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
 

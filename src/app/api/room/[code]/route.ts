@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureVerdict, joinRoom, peekRoom, RoomError, submitCheck, submitWriteup, viewRoom } from "@/lib/room/room";
+import { ensureVerdict, joinRoom, leaveRoom, peekRoom, RoomError, submitCheck, submitWriteup, viewRoom } from "@/lib/room/room";
 import { notesForRoom } from "@/lib/notes/room-notes";
 
 export const runtime = "nodejs";
@@ -39,6 +39,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     const { player, token } = who(req, b);
     if (b.action === "submit") await submitWriteup(code, player, token, Array.isArray(b.claims) ? b.claims : []);
     else if (b.action === "check") await submitCheck(code, player, token, b.check ?? {});
+    else if (b.action === "leave") await leaveRoom(code, player, token);
     else if (b.action === "retry") { await viewRoom(code, player, token); await ensureVerdict(code); }
     else throw new RoomError("Unknown action.");
     return NextResponse.json(await viewRoom(code, player, token));

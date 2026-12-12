@@ -16,11 +16,13 @@ const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
 
 type Stage = "bluff" | "facts" | "grader" | "blind" | "pack";
 
-export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
+export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId }: {
   verdict: Verdict;
   me: number; // index of the viewing player
   notes: string;
   onPlayAgain: () => void;
+  /** Leaves the results; shown on every stage, not just the last. */
+  onExit?: () => void;
   packId?: string;
 }) {
   const two = verdict.submissions.length === 2;
@@ -116,6 +118,11 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, packId }: {
   return (
     <section aria-labelledby="verdict-h" className="mx-auto max-w-4xl">
       <h1 id="verdict-h" className="sr-only">Results</h1>
+      {onExit && (
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={onExit} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">Back to home</button>
+        </div>
+      )}
 
       {/* scoreboard */}
       <div className={`grid gap-x-10 gap-y-4 border-y border-ink py-4 ${two ? "sm:grid-cols-2" : ""}`}>
