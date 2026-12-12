@@ -109,7 +109,7 @@ export default function RoomLobby() {
                 className="chip">{t.label}</button>
             ))}
             <label className="ml-auto flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={bluffLab} onChange={(e) => setBluffLab(e.target.checked)} className="size-4 accent-bluff" /> Bluff Lab
+              <input type="checkbox" checked={bluffLab} onChange={(e) => setBluffLab(e.target.checked)} className="size-4 accent-bluff" /> Bluffing
             </label>
           </div>
           <button type="button" onClick={create} disabled={!!busy || (whose !== "guest" && fromNote && !noteId)} className="btn btn-primary btn-lg mt-5">

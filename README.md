@@ -22,7 +22,7 @@ Most students revise by rereading, which feels productive but teaches little. Wr
 | Mode | What happens |
 | --- | --- |
 | **Play vs. a classmate** | No sign-up and no notes needed. Pick one of three study sheets (OS virtual memory, cellular respiration, limits and continuity). A prepared classmate has written 6 claims: 4 true, 1 honest mistake and 1 bluff. You write, then mark theirs, then see the verdict. |
-| **Solo blurt** | Paste notes or upload a PDF, Word or text file (up to 10 MB, about 25 pages; files are read in your browser and never uploaded). Write from memory, optionally with Bluff Lab, and get marked. |
+| **Solo blurt** | Paste notes or upload a PDF, Word or text file (up to 10 MB, about 25 pages; files are read in your browser and never uploaded). Write from memory, optionally with bluffing on, and get marked. |
 | **2-player room** | Create a room, share the 4-letter code or link, and both write at the same time against one shared timer. Then you swap, mark each other and get one joint verdict. |
 
 Scores, all computed in code:

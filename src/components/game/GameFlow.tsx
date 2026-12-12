@@ -202,7 +202,7 @@ export function GameFlow({ mode, initial, onExit }: {
           {mode === "solo" && (
             <label className="ml-auto flex items-center gap-2 text-sm">
               <input type="checkbox" checked={bluffLab} onChange={(e) => { setBluffLab(e.target.checked); setBluffKey(null); }} className="size-5 accent-bluff" />
-              Bluff Lab
+              Bluffing
             </label>
           )}
         </div>
@@ -211,7 +211,7 @@ export function GameFlow({ mode, initial, onExit }: {
 
         {bluffLab && (
           <div className="mt-5 border-l-2 border-ink pl-4">
-            <p className="font-semibold text-ink">Bluff Lab is on</p>
+            <p className="font-semibold text-ink">Bluffing is on</p>
             <p className="text-sm">Include one plausible lie that sounds completely real, then tag it as your bluff. {mode === "demo" ? `${friend?.name} will try to spot it.` : "I’ll check whether it really is false."}</p>
           </div>
         )}

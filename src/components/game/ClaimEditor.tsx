@@ -24,7 +24,7 @@ function getRecognition(): SpeechRec | null {
 
 /**
  * Claim-stream editor: whatever you type is split into numbered claim cards as soon as a
- * sentence ends (". " or Enter). Cards can be edited, removed and, in Bluff Lab, one is
+ * sentence ends (". " or Enter). Cards can be edited, removed and, with bluffing on, one is
  * secretly tagged as your bluff.
  */
 export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab, disabled }: {
