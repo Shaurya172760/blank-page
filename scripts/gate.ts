@@ -14,7 +14,7 @@ async function main() {
   const delay = Number(process.env.GATE_DELAY_MS ?? 7000);
   const all: WriteupScore[] = [];
   for (let i = 0; i < topicCount; i++) {
-    const r = await runTopic(i, delay);
+    const r = await runTopic(i, delay, undefined, process.env.GATE_LEGACY === "1");
     console.log(`== ${r.topic}: ${r.concepts} concepts`);
     for (const s of r.scores) {
       console.log(`  ${s.id}: errors caught ${s.caught}/${s.planted}, false alarms ${s.falseAlarms.length}` +

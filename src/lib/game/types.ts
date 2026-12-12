@@ -104,10 +104,20 @@ export interface CheckerStats {
   auditScore: number | null;
 }
 
+/** How one concept from the notes came out in one player's write-up. */
+export type ConceptStatus = "covered" | "partial" | "wrong" | "missed" | "unsure";
+
 export interface PlayerResult {
   name: string;
   coveredConceptIds: string[];
+  /** Not got right: left out, or stated wrongly. Excludes partial and unsure concepts. */
   missedConceptIds: string[];
+  partialConceptIds?: string[];
+  /** The two checks disagreed; neither credited nor counted as missed. */
+  unsureConceptIds?: string[];
+  conceptStatus?: Record<string, ConceptStatus>;
+  /** For partly stated concepts: what was left out. */
+  partialMissing?: Record<string, string>;
   /** Concepts from only the other player's course that this player recalled anyway. */
   bonusConceptIds?: string[];
   coverage: number; // 0-100, weighted core 2 / detail 1
@@ -129,4 +139,6 @@ export interface Verdict {
   players: PlayerResult[];
   sharedBlindSpotIds: string[];
   droppedQuotes: number;
+  /** Each concept was checked on its own (two passes); false for pre-baked or fallback marking. */
+  conceptsChecked?: boolean;
 }

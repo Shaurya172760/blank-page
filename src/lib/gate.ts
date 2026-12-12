@@ -1,7 +1,7 @@
 // Accuracy test for the game engine, used by `npm run gate` and by /api/gate on the deployed site.
 import { topics } from "../../fixtures/gate-fixtures";
 import { buildSourceMap } from "./game/sourcemap";
-import { assemble, judgeRaw } from "./game/verdict";
+import { assemble, judgeParts, judgeRaw } from "./game/verdict";
 import { toClaims } from "./game/split";
 import { DEMO_PACKS, friendSubmission, sampleSubmission } from "./game/demo-packs";
 import { normalize, tokens } from "./engine/verify";
@@ -38,7 +38,8 @@ function matching(concepts: Concept[], keywords: string[]): Concept[] {
 
 export const topicCount = topics.length;
 
-export async function runTopic(index: number, delayMs = 0, only?: number) {
+export async function runTopic(index: number, delayMs = 0, only?: number, legacy = false) {
+  const statuses: { id: string; status: Record<string, string> }[] = [];
   const topic = topics[index];
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const timings: Record<string, number> = {};
@@ -52,11 +53,16 @@ export async function runTopic(index: number, delayMs = 0, only?: number) {
     if (delayMs) await sleep(delayMs);
     const sub = { name: "Student", claims: toClaims(w.text, 1) };
     t = Date.now();
-    const raw = await judgeRaw(topic.notes, map, [sub], [null]);
+    // GATE_LEGACY=1 (or &legacy=1) scores with the line audits alone, as before the per-concept check.
+    const { raw, evidence } = legacy ? { raw: await judgeRaw(topic.notes, map, [sub], [null]), evidence: null } : await judgeParts(topic.notes, map, [sub], [null]);
     timings[`${w.id}Ms`] = Date.now() - t;
-    const v = assemble(topic.notes, map, [sub], [null], raw);
+    const v = assemble(topic.notes, map, [sub], [null], raw, {}, evidence);
     const wrong = sub.claims.filter((c) => v.audits[c.id]?.groundTruth === "REAL_ERROR");
-    const covered = new Set(v.players[0].coveredConceptIds);
+    const p0 = v.players[0];
+    const covered = new Set(p0.coveredConceptIds);
+    // Partly stated still counts as "not marked missed" for a correct point.
+    const notMissed = new Set([...p0.coveredConceptIds, ...(p0.partialConceptIds ?? []), ...(p0.unsureConceptIds ?? [])]);
+    statuses.push({ id: w.id, status: Object.fromEntries(map.concepts.map((c) => [`${c.id} ${c.title}`, p0.conceptStatus?.[c.id] ?? "?"])) });
 
     const s: WriteupScore = {
       id: w.id, planted: w.plantedErrors.length, caught: 0, falseAlarms: [],
@@ -74,11 +80,11 @@ export async function runTopic(index: number, delayMs = 0, only?: number) {
       const ks = matching(map.concepts, kw);
       if (ks.length === 0) continue;
       s.included++;
-      if (ks.some((k) => covered.has(k.id))) s.includedOk++;
+      if (ks.some((k) => notMissed.has(k.id))) s.includedOk++;
     }
     scores.push(s);
   }
-  return { topic: topic.name, concepts: map.concepts.length, scores, timings };
+  return { topic: topic.name, concepts: map.concepts.length, scores, timings, statuses };
 }
 
 export function summarise(all: WriteupScore[]) {

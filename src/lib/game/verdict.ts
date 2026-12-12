@@ -2,6 +2,7 @@ import { generateJSON } from "@/lib/ai/provider";
 import { MAX_NOTES_CHARS } from "@/lib/limits";
 import { SYSTEM } from "./sourcemap";
 import { assemble } from "./assemble";
+import { checkCoverage, type Coverage } from "./coverage";
 import type { PeerCheck, PlayerSubmission, SourceMap, Verdict, VerdictResponse } from "./types";
 import { VerdictResponseSchema } from "./types";
 
@@ -85,6 +86,14 @@ export async function judgeRaw(
   });
 }
 
+/** The line audits and the per-concept check, run side by side. */
+export async function judgeParts(
+  notes: string, map: SourceMap, subs: PlayerSubmission[], checks: (PeerCheck | null)[],
+): Promise<{ raw: VerdictResponse; evidence: Coverage | null }> {
+  const [raw, evidence] = await Promise.all([judgeRaw(notes, map, subs, checks), checkCoverage(map, subs)]);
+  return { raw, evidence };
+}
+
 export async function judge(
   notes: string,
   map: SourceMap,
@@ -92,7 +101,7 @@ export async function judge(
   checks: (PeerCheck | null)[],
   opts: { simulateFriend?: boolean } = {},
 ): Promise<Verdict> {
-  const raw = await judgeRaw(notes, map, subs, opts.simulateFriend ? [checks[0], null] : checks);
-  return assemble(notes, map, subs, checks, raw, opts);
+  const { raw, evidence } = await judgeParts(notes, map, subs, opts.simulateFriend ? [checks[0], null] : checks);
+  return assemble(notes, map, subs, checks, raw, opts, evidence);
 }
 

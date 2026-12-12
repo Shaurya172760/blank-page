@@ -57,6 +57,25 @@ export function devMock(req: JsonRequest<unknown>): unknown {
       })),
     };
   }
+  if (req.task === "coverage" || req.task === "coverage-recheck") {
+    // Crude: a concept counts as present when one line shares half its key-fact words.
+    const concepts = [...req.prompt.matchAll(/^(C\d+): (.+)$/gm)].map(([, id, text]) => ({ id, text }));
+    const lines = [...req.prompt.matchAll(/^\s+(P(\d)_S\d+): (.+)$/gm)].map(([, id, p, text]) => ({ id, p: Number(p), text }));
+    const players = [...new Set(lines.map((l) => l.p))];
+    return {
+      players: players.map((p) => ({
+        player: p,
+        concepts: concepts.map((c) => {
+          const want = new Set(tokens(c.text).filter((w) => w.length > 3));
+          const hit = lines.filter((l) => l.p === p).map((l) => ({ l, n: tokens(l.text).filter((w) => want.has(w)).length / Math.max(1, want.size) })).sort((a, b) => b.n - a.n)[0];
+          const status = !hit || hit.n < 0.2 ? "absent" : hit.n < 0.4 ? "partial" : "present";
+          return req.task === "coverage"
+            ? { conceptId: c.id, status, claimIds: hit && status !== "absent" ? [hit.l.id] : [], quote: hit && status !== "absent" ? hit.l.text : null, missing: status === "partial" ? "some detail" : null }
+            : { conceptId: c.id, found: false, claimIds: [], quote: null };
+        }),
+      })),
+    };
+  }
   if (req.task === "verdict") {
     const claimLines = [...req.prompt.matchAll(/^\s+(P\d_S\d+)( \[TAGGED AS BLUFF by its author\])?: (.+)$/gm)];
     const audits = claimLines.map(([, id, bluff, text]) => {

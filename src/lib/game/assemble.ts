@@ -4,6 +4,7 @@ import { findQuote, isNoise, sharesContent } from "@/lib/engine/verify";
 import { MAX_NOTES_CHARS } from "@/lib/limits";
 import { scorePlayers } from "./score";
 import { matchMissingLocally, simulateFriendCheck } from "./friend";
+import type { Coverage } from "./coverage";
 import type { ClaimAudit, Drill, GroundTruth, PeerCheck, PlayerSubmission, SourceMap, Verdict, VerdictResponse } from "./types";
 
 /** Applies the rules the AI must follow; anything it can't back with a real quote is downgraded. */
@@ -86,6 +87,7 @@ export function verifyVerdict(
 export function assemble(
   notes: string, map: SourceMap, subs: PlayerSubmission[], checks: (PeerCheck | null)[], raw: VerdictResponse,
   opts: { simulateFriend?: boolean; localMissing?: boolean } = {},
+  evidence: Coverage | null = null,
 ): Verdict {
   const v = verifyVerdict(notes, map, subs, raw);
   const finalChecks = [...checks];
@@ -101,6 +103,6 @@ export function assemble(
     missingFlags[2] = sim.flaggedConceptIds;
   }
 
-  const { players, sharedBlindSpotIds } = scorePlayers(map, subs, finalChecks, v.audits, missingFlags, v.coach);
-  return { sourceMap: map, submissions: subs, checks: finalChecks, audits: v.audits, players, sharedBlindSpotIds, droppedQuotes: v.dropped };
+  const { players, sharedBlindSpotIds } = scorePlayers(map, subs, finalChecks, v.audits, missingFlags, v.coach, evidence);
+  return { sourceMap: map, submissions: subs, checks: finalChecks, audits: v.audits, players, sharedBlindSpotIds, droppedQuotes: v.dropped, conceptsChecked: !!evidence };
 }
