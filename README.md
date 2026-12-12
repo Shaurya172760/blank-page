@@ -60,6 +60,7 @@ The AI reads and explains. Code does the checking.
 5. **Drills must be backed by the notes too.** A drill without a real quote is dropped.
 6. **Junk never reaches a verdict.** Lines with fewer than three real words, or keyboard mash, are marked "too short to check" by code, and the editor flags them as you type. A verdict whose quote shares no content words with the line is also discarded.
 7. **Student text can't give orders.** Notes, claims and peer checks are sent inside tags. The marker is told to treat anything inside them as material to mark, never as an instruction.
+8. **Every concept is checked on its own, twice.** Besides judging each line, a second call goes through the concept list and says, for each idea, whether the student wrote it, partly wrote it or left it out, copying the line that shows it. Code checks that line really is in what the student wrote, and a line can't earn credit if it's their bluff or the audit found it wrong. Every idea marked "left out" then gets a second, differently worded look. If the two checks disagree, the idea is shown as "not sure": it isn't credited and isn't counted as missed, and the student is still asked to have another go at it (`src/lib/game/coverage.ts`).
 8. **The same notes always get the same concept list.** Concept lists are cached for 30 days by a hash of the notes, so a re-blurt two days later is scored against the same C1 to Cn, and indexing again costs nothing.
 
 Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applies these rules lives in `src/lib/game/assemble.ts`. Both are unit-tested.
@@ -68,8 +69,29 @@ Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applie
 
 - On all three demo topics, the AI's verdict got every planted claim right: 12 true claims marked supported, 3 honest mistakes marked as errors and all 6 bluffs identified. The saved verdicts are checked by `tests/baked.test.ts`.
 - An adversarial test (`/api/gate?fuzz=1`) feeds the live checker keyboard mash, "idk", a prompt injection, a true fact that isn't in the notes, the same fact written three ways, a vague topic-only line, two real errors and a bluff that is accidentally true. All 12 lines came back as expected. The repeated fact counted once toward coverage, and the vague line earned no credit.
-- An earlier accuracy test across 9 write-ups in biology, history and economics found 9 of 9 planted errors and 18 of 18 omissions, with 0 correct statements wrongly flagged. Run it with `npm run gate`.
+- An accuracy test across 9 write-ups in biology, history and economics has known planted errors, ideas left out on purpose and ideas stated correctly. Run on the live AI (Gemma 4 31B) on 12 December 2026:
+
+  | | Before the per-concept check | After |
+  |---|---|---|
+  | Planted errors caught | 9 of 9 | 9 of 9 |
+  | Correct lines wrongly flagged | 0 | 0 |
+  | Left-out ideas the student is told about | 15 of 18 | 16 of 18 |
+  | Left-out ideas wrongly credited as covered | 3 | 0 |
+  | Left-out ideas shown as "not sure" (with a prompt) | none | 2 |
+  | Correct ideas kept, not marked missed | 20 of 20 | 20 of 20 |
+
+  An idea counts as "told" only if it is shown as missed, wrong or partly there. The labels in this test were written with the test data, not checked by a second person yet. Run it with `npm run gate`, or `GATE_LEGACY=1 npm run gate` for the old marking.
 - A typical round costs about 1 to 1.5 US cents in AI usage. The demo topics cost nothing, because their verdicts are saved in the app.
+
+## After the marking
+
+- **Wrong lines you were sure of come first.** While writing, a student can tag any line "Not sure". Confidently wrong lines are shown first, because they are the most worth fixing.
+- **A map of every idea**: got it, partly, got wrong, missed or not sure, with core ideas drawn larger.
+- **Have another go before you look.** For each gap the student sees only a cue and writes one line. It is marked right, partly, wrong or blank, then the line from the notes is shown.
+- **Disagree.** Any mark can be disputed. The report is kept without the student's name so marking mistakes can be counted; it doesn't change the score.
+- **Each idea has its own re-blurt date.** Ideas move through boxes with gaps of 1, 3, 7, 14 and 30 days. Missing one sends it back to tomorrow, and it counts as learned only after recalls on different days. "Your topics" on the home page shows ideas learned, ideas due and recall over time, with "Just the N due".
+- **In rooms,** naming the bluff means writing what's actually true, and correct corrections earn points. Marking a partner is framed as feedback, not grading. "New to you" lists what your partner remembered and you didn't, with their line, and "Add to my notes" puts those ideas into your note.
+- **In the notes editor,** "Show the answer" unlocks only after the student edits the sentence or waits a little. "I'm sure it's right" needs a one-line reason. Every sentence fixed after a flag becomes a practice question.
 
 ## Accessibility
 
