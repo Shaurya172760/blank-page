@@ -53,7 +53,7 @@ Blank Page is for secondary and early university students (13 and over) revising
 
 ```mermaid
 flowchart LR
-    A["1. Write notes<br/>(typed or by hand)"] --> B["Each sentence checked<br/>against a source,<br/>with hints not answers"]
+    A["1. Write notes<br/>(typed or handwritten)"] --> B["Each sentence checked<br/>against a source,<br/>with hints not answers"]
     B --> C["2. Hide the notes<br/>and blurt"]
     C --> D["3. Give feedback on a<br/>classmate or friend,<br/>and hunt their bluff"]
     D --> E["4. AI marks every line<br/>against your notes,<br/>with a quote as proof"]
@@ -66,7 +66,7 @@ flowchart LR
 
 ### 1. Notes that are checked as you write
 
-- **Typed or written by hand.** Notes can be written on a writing pad with a pen or finger (pressure-sensitive, with palm rejection), then turned into text. The writing is read with no context, so the reader can't quietly fix the student's mistakes, and the student confirms the text before it is checked.
+- **Typed or handwritten.** Notes can be written on a writing pad with a pen or finger (pressure-sensitive, with palm rejection), then turned into text. The writing is read with no context, so the reader can't quietly fix the student's mistakes, and the student confirms the text before it is checked.
 - **Checked against a real source.** Each finished sentence is screened, and suspect ones are checked against either a chapter the student uploads or a web search limited to trusted educational sites (NCERT, OpenStax, Khan Academy, BBC Bitesize, Britannica, LibreTexts, NASA, Wikipedia). The [/sources](https://blank-page-ruby.vercel.app/sources) page lists every site, who runs it and why it is trusted.
 - **Hints, not answers.** A flag first says where to look, then asks a question, then shows the source, and only then the answer. "Show the answer" unlocks only after the student edits the sentence or waits a little. "I'm sure it's right" needs a one-line reason. Every sentence fixed after a flag becomes a practice question.
 - **Maths is displayed properly.** Maths written as `$...$` or `$$...$$` is rendered with KaTeX in notes, blurts and results.
