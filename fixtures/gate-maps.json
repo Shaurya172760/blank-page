@@ -1,0 +1,45 @@
+{
+  "_about": "Concept lists for the accuracy test, built once by the live AI (Gemma 4 31B on Adaption) on 14 Dec 2026 and frozen, so hand labels stay tied to the same ideas. Index matches fixtures/gate-fixtures.ts topics.",
+  "maps": [
+    {
+      "topic": "Photosynthesis",
+      "concepts": [
+        { "id": "C1", "title": "Definition and Equation", "keyFact": "Plants, algae and some bacteria use light energy to make glucose from carbon dioxide and water.", "exactQuote": "Photosynthesis is the process plants, algae and some bacteria use to make glucose from carbon dioxide and water using light energy.", "importance": "core" },
+        { "id": "C2", "title": "Chloroplasts and Chlorophyll", "keyFact": "Chloroplasts contain chlorophyll, which absorbs red and blue light and reflects green light.", "exactQuote": "Chloroplasts contain the green pigment chlorophyll, which absorbs mainly red and blue light and reflects green light", "importance": "core" },
+        { "id": "C3", "title": "Light-dependent Reactions", "keyFact": "Occurring on thylakoid membranes, light energy splits water via photolysis to produce oxygen, ATP and NADPH.", "exactQuote": "The light-dependent reactions happen on the thylakoid membranes. Light energy is used to split water molecules, a process called photolysis.", "importance": "core" },
+        { "id": "C4", "title": "Light-independent Reactions", "keyFact": "Also known as the Calvin cycle, RuBisCO fixes carbon dioxide using ATP and NADPH to make glucose in the stroma.", "exactQuote": "The light-independent reactions, also called the Calvin cycle, happen in the stroma. The enzyme RuBisCO fixes carbon dioxide", "importance": "core" },
+        { "id": "C5", "title": "Limiting Factors", "keyFact": "The rate of photosynthesis is influenced by light intensity, carbon dioxide concentration and temperature.", "exactQuote": "The rate of photosynthesis is affected by limiting factors: light intensity, carbon dioxide concentration and temperature.", "importance": "detail" },
+        { "id": "C6", "title": "Temperature and Enzymes", "keyFact": "Enzymes work slowly at low temperatures and denature at very high temperatures, reducing the rate.", "exactQuote": "At low temperatures enzymes work slowly; at very high temperatures enzymes such as RuBisCO denature and the rate falls.", "importance": "detail" },
+        { "id": "C7", "title": "Uses of Glucose", "keyFact": "Glucose is used for respiration, starch storage, cell wall cellulose, and protein synthesis with nitrates.", "exactQuote": "Plants use the glucose for respiration, to make starch for storage, to make cellulose for cell walls, and to make proteins", "importance": "detail" }
+      ]
+    },
+    {
+      "topic": "Causes of the First World War",
+      "concepts": [
+        { "id": "C1", "title": "The MAIN Acronym", "keyFact": "Historians use the acronym MAIN to group the long-term causes of WWI: militarism, alliances, imperialism and nationalism.", "exactQuote": "Historians often group the long-term causes of the First World War using the acronym MAIN: militarism, alliances, imperialism and nationalism.", "importance": "core" },
+        { "id": "C2", "title": "Militarism and Arms Races", "keyFact": "Great powers expanded armies and navies, including a naval race between Britain and Germany over the Dreadnought battleship.", "exactQuote": "Britain and Germany were in a naval arms race, especially over the Dreadnought battleship launched by Britain in 1906.", "importance": "core" },
+        { "id": "C3", "title": "The Schlieffen Plan", "keyFact": "Germany planned to defeat France quickly by invading through Belgium before fighting Russia.", "exactQuote": "Germany's Schlieffen Plan planned to defeat France quickly by going through Belgium before turning to fight Russia.", "importance": "detail" },
+        { "id": "C4", "title": "The Alliance Systems", "keyFact": "Europe was divided into the Triple Alliance (Germany, Austria-Hungary, Italy) and the Triple Entente (Britain, France, Russia).", "exactQuote": "The Triple Alliance of 1882 linked Germany, Austria-Hungary and Italy. The Triple Entente, completed in 1907, linked Britain, France and Russia.", "importance": "core" },
+        { "id": "C5", "title": "Imperialism and Moroccan Crises", "keyFact": "Colonial competition and the Moroccan Crises of 1905 and 1911 increased tensions between Germany and France.", "exactQuote": "The Moroccan Crises of 1905 and 1911 increased tension between Germany and France and pushed Britain closer to France.", "importance": "detail" },
+        { "id": "C6", "title": "Balkan Nationalism", "keyFact": "Slav nationalism and Serbia's desire to unite South Slavs threatened Austria-Hungary.", "exactQuote": "Slav nationalism in the Balkans threatened Austria-Hungary, which had annexed Bosnia in 1908. Serbia wanted to unite South Slav peoples.", "importance": "core" },
+        { "id": "C7", "title": "Assassination of Franz Ferdinand", "keyFact": "The short-term trigger for war was the assassination of Archduke Franz Ferdinand in Sarajevo on 28 June 1914.", "exactQuote": "The short-term trigger was the assassination of Archduke Franz Ferdinand, heir to the Austro-Hungarian throne, in Sarajevo on 28 June 1914", "importance": "core" },
+        { "id": "C8", "title": "Outbreak of General War", "keyFact": "Following the assassination, a chain of mobilisations and declarations of war led Britain to enter the war on 4 August 1914.", "exactQuote": "Russia mobilised to support Serbia, Germany declared war on Russia and France, and Britain entered the war on 4 August 1914", "importance": "core" }
+      ]
+    },
+    {
+      "topic": "Market Demand and Supply",
+      "concepts": [
+        { "id": "C1", "title": "Demand", "keyFact": "Demand is the amount of a good consumers are willing and able to buy at various prices.", "exactQuote": "demand is the quantity of a good that consumers are willing and able to buy at each price", "importance": "core" },
+        { "id": "C2", "title": "Law of Demand", "keyFact": "As price increases, the quantity demanded decreases, resulting in a downward sloping curve.", "exactQuote": "the law of demand states that as price rises, quantity demanded falls, so the demand curve slopes downwards from left to right", "importance": "core" },
+        { "id": "C3", "title": "Supply", "keyFact": "Supply is the amount producers are willing and able to sell at various prices.", "exactQuote": "Supply is the quantity producers are willing and able to sell at each price", "importance": "core" },
+        { "id": "C4", "title": "Law of Supply", "keyFact": "As price increases, the quantity supplied increases, resulting in an upward sloping curve.", "exactQuote": "the law of supply states that as price rises, quantity supplied rises, so the supply curve slopes upwards", "importance": "core" },
+        { "id": "C5", "title": "Curve Movements vs Shifts", "keyFact": "Price changes cause movements along the curve, while other factors shift the entire curve.", "exactQuote": "A change in the good's own price causes a movement along the curve. A change in any other factor shifts the whole curve", "importance": "detail" },
+        { "id": "C6", "title": "Demand Shift Factors", "keyFact": "Demand shifts based on income, tastes, advertising, and prices of substitutes and complements.", "exactQuote": "Demand shifts with income, the prices of substitutes and complements, tastes and advertising", "importance": "detail" },
+        { "id": "C7", "title": "Supply Shift Factors", "keyFact": "Supply shifts due to technology, taxes, subsidies, number of firms, and production costs.", "exactQuote": "Supply shifts with costs of production, technology, taxes and subsidies, and the number of firms", "importance": "detail" },
+        { "id": "C8", "title": "Market Equilibrium", "keyFact": "Equilibrium occurs when quantity demanded equals quantity supplied, clearing the market.", "exactQuote": "Equilibrium is the price where quantity demanded equals quantity supplied, so the market clears", "importance": "core" },
+        { "id": "C9", "title": "Surplus and Shortage", "keyFact": "Prices above equilibrium create excess supply, while prices below create excess demand.", "exactQuote": "If the price is above equilibrium there is excess supply (a surplus), which pushes the price down", "importance": "detail" },
+        { "id": "C10", "title": "Price Elasticity of Demand", "keyFact": "This measures the responsiveness of quantity demanded to price changes.", "exactQuote": "Price elasticity of demand measures how responsive quantity demanded is to a change in price", "importance": "core" }
+      ]
+    }
+  ]
+}

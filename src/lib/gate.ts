@@ -6,6 +6,10 @@ import { toClaims } from "./game/split";
 import { DEMO_PACKS, friendSubmission, sampleSubmission } from "./game/demo-packs";
 import { normalize, tokens } from "./engine/verify";
 import type { Concept } from "./game/types";
+// Frozen concept lists and per-idea hand labels (see fixtures/gate-labels.json for the rules).
+import frozenMaps from "../../fixtures/gate-maps.json";
+import handLabels from "../../fixtures/gate-labels.json";
+import type { ConceptStatus, SourceMap } from "./game/types";
 
 export interface WriteupScore {
   id: string;
@@ -40,20 +44,48 @@ function matching(concepts: Concept[], keywords: string[]): Concept[] {
 
 export const topicCount = topics.length;
 
+
+type Label = "covered" | "partial" | "wrong" | "missed";
+const LABELS = handLabels.labels as Record<string, Record<string, Label>>;
+
+/** One idea in one write-up: the hand label and what the marking said. */
+export interface LabelRow { writeup: string; concept: string; title: string; label: Label; status: ConceptStatus | "?" }
+
+/** How the marking compares with the hand labels, idea by idea. */
+export function labelStats(rows: LabelRow[]) {
+  const gap = (x: string) => x === "missed" || x === "partial" || x === "wrong";
+  const n = (f: (r: LabelRow) => boolean) => rows.filter(f).length;
+  const gaps = n((r) => gap(r.label));
+  const covered = n((r) => r.label === "covered");
+  return {
+    ideasCompared: rows.length,
+    exactMatch: `${n((r) => r.status === r.label)}/${rows.length}`,
+    // The two mistakes that matter: credit for an idea the student didn't write, and a correct idea marked missing.
+    gapsCreditedAsCovered: `${n((r) => gap(r.label) && r.status === "covered")}/${gaps}`,
+    coveredMarkedMissingOrWrong: `${n((r) => r.label === "covered" && (r.status === "missed" || r.status === "wrong"))}/${covered}`,
+    gapsTheStudentIsToldAbout: `${n((r) => gap(r.label) && gap(r.status))}/${gaps}`,
+    gapsShownNotSure: n((r) => gap(r.label) && r.status === "unsure"),
+    coveredShownNotSure: n((r) => r.label === "covered" && r.status === "unsure"),
+    disagreements: rows.filter((r) => r.status !== r.label).map((r) => `${r.writeup} ${r.concept} ${r.title}: label ${r.label}, marked ${r.status}`),
+  };
+}
+
 /** Builds a concept list for each accuracy-test topic (to freeze, so labels stay tied to it). */
 export async function gateMaps() {
   return Promise.all(topics.map(async (t) => ({ topic: t.name, map: await buildSourceMap(t.notes) })));
 }
 
-export async function runTopic(index: number, delayMs = 0, only?: number, legacy = false) {
+export async function runTopic(index: number, delayMs = 0, only?: number, legacy = false, fresh = false) {
   const statuses: { id: string; status: Record<string, string> }[] = [];
   const topic = topics[index];
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const timings: Record<string, number> = {};
   let t = Date.now();
-  const map = await buildSourceMap(topic.notes);
+  // The frozen concept list keeps runs comparable and the hand labels valid; &fresh=1 builds a new one.
+  const map: SourceMap = fresh ? await buildSourceMap(topic.notes) : (frozenMaps.maps[index] as SourceMap);
   timings.sourceMapMs = Date.now() - t;
   const scores: WriteupScore[] = [];
+  const labelRows: LabelRow[] = [];
 
   const list = only === undefined ? topic.writeups : [topic.writeups[only]];
   for (const w of list) {
@@ -70,6 +102,10 @@ export async function runTopic(index: number, delayMs = 0, only?: number, legacy
     // Partly stated still counts as "not marked missed" for a correct point.
     const notMissed = new Set([...p0.coveredConceptIds, ...(p0.partialConceptIds ?? []), ...(p0.unsureConceptIds ?? [])]);
     statuses.push({ id: w.id, status: Object.fromEntries(map.concepts.map((c) => [`${c.id} ${c.title}`, p0.conceptStatus?.[c.id] ?? "?"])) });
+    if (!fresh) for (const c of map.concepts) {
+      const label = LABELS[w.id]?.[c.id];
+      if (label) labelRows.push({ writeup: w.id, concept: c.id, title: c.title, label, status: p0.conceptStatus?.[c.id] ?? "?" });
+    }
 
     const s: WriteupScore = {
       id: w.id, planted: w.plantedErrors.length, caught: 0, falseAlarms: [],
@@ -94,7 +130,7 @@ export async function runTopic(index: number, delayMs = 0, only?: number, legacy
     }
     scores.push(s);
   }
-  return { topic: topic.name, concepts: map.concepts.length, scores, timings, statuses };
+  return { topic: topic.name, concepts: map.concepts.length, scores, timings, statuses, labelRows, labels: labelRows.length ? labelStats(labelRows) : null };
 }
 
 export function summarise(all: WriteupScore[]) {

@@ -2,7 +2,7 @@
 // inventing problems? Run with:  npm run gate   (needs GEMINI_API_KEY in .env.local)
 import fs from "node:fs";
 import { activeProvider } from "../src/lib/ai/provider";
-import { runTopic, summarise, topicCount, type WriteupScore } from "../src/lib/gate";
+import { labelStats, runTopic, summarise, topicCount, type LabelRow, type WriteupScore } from "../src/lib/gate";
 
 if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -13,6 +13,7 @@ async function main() {
   }
   const delay = Number(process.env.GATE_DELAY_MS ?? 7000);
   const all: WriteupScore[] = [];
+  const rows: LabelRow[] = [];
   for (let i = 0; i < topicCount; i++) {
     const r = await runTopic(i, delay, undefined, process.env.GATE_LEGACY === "1");
     console.log(`== ${r.topic}: ${r.concepts} concepts`);
@@ -21,8 +22,10 @@ async function main() {
         (s.falseAlarms.length ? ` -> ${s.falseAlarms.map((a) => `"${a}"`).join("; ")}` : ""));
     }
     all.push(...r.scores);
+    rows.push(...r.labelRows);
   }
   console.log("\n", summarise(all));
+  if (rows.length) console.log("\nAgainst the hand labels:", labelStats(rows));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
