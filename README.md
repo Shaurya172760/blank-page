@@ -276,7 +276,7 @@ tests/                     unit tests
 - A small pilot with real students, comparing what they recall on a first blurt with a re-blurt two days later.
 - Read-aloud feedback, and a full WCAG 2.2 accessibility pass.
 - Rooms for 3 to 4 players, and "beat my blurt" challenge links.
-- A teacher view, built only with verifiable guardian consent, as India's DPDP Act requires for under-18s.
+- A teacher view.
 
 ## The research behind it
 
