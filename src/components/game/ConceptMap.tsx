@@ -17,7 +17,7 @@ const LABEL: Record<ConceptStatus, string> = {
 const CELL: Record<ConceptStatus, string> = {
   covered: "bg-accent border-accent",
   partial: "border-accent bg-[linear-gradient(90deg,var(--color-accent)_50%,transparent_50%)]",
-  wrong: "bg-ink border-ink",
+  wrong: "cell-wrong border-ink",
   missed: "border-ink",
   unsure: "border-dashed border-ink",
 };
