@@ -91,7 +91,7 @@ Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applie
   | Covered ideas marked missed or wrong | 1 of 29 | 0 of 29 |
   | Gaps the student is told about | 36 of 46 | 44 of 46 (the other 2 shown as "not sure") |
 
-  The new marker never gives credit it shouldn't. Where it still disagrees with the labels, it is mostly stricter: 9 of its 14 disagreements are ideas the labels call covered that it marks as partly there. That costs the student some points but never hides a gap. Results vary a little between runs of the live AI.
+  The new marker never gives credit it shouldn't. Where it still disagrees with the labels, it is mostly stricter: 10 of its 14 disagreements are ideas the labels call covered that it marks as partly there. That costs the student some points but never hides a gap. Results vary a little between runs of the live AI.
 - A typical round costs about 1 to 1.5 US cents in AI usage. The demo topics cost nothing, because their verdicts are saved in the app.
 
 ## After the marking
