@@ -39,6 +39,27 @@ async function run(req: Request) {
       const { gateMaps } = await import("@/lib/gate");
       return NextResponse.json(await gateMaps());
     }
+    // Writes a simulated classmate for each accuracy-test topic, then marks its lines, to check that
+    // the four right lines come out supported and the mistake and the bluff come out wrong.
+    if (url.searchParams.get("classmate") !== null) {
+      const { writeClassmate } = await import("@/lib/game/classmate");
+      const { judge } = await import("@/lib/game/verdict");
+      const { topics } = await import("../../../../fixtures/gate-fixtures");
+      const frozen = (await import("../../../../fixtures/gate-maps.json")).default as { maps: unknown[] };
+      const only = url.searchParams.get("classmate");
+      const which = only ? [Number(only)] : [0, 1, 2];
+      return NextResponse.json(await Promise.all(which.map(async (i) => {
+        const t0 = Date.now();
+        const c = await writeClassmate(topics[i].name, topics[i].notes);
+        if (!c) return { topic: topics[i].name, classmate: null };
+        const ms = Date.now() - t0;
+        const sub = { name: c.name, claims: c.claims.map((text, k) => ({ id: `P1_S${k + 1}`, text, isBluff: k === c.bluffIndex })) };
+        const v = await judge(topics[i].notes, frozen.maps[i] as never, [sub], [null]);
+        const lines = c.claims.map((text, k) => ({ text, planted: k === c.bluffIndex ? "bluff" : k === c.misconceptionIndex ? "mistake" : "right", marked: v.audits[`P1_S${k + 1}`]?.groundTruth }));
+        const ok = lines.every((l) => (l.planted === "right" ? l.marked === "SUPPORTED" : l.marked === "REAL_ERROR" || l.marked === "VALID_BLUFF"));
+        return { topic: topics[i].name, name: c.name, ms, ok, lines };
+      })));
+    }
     if (url.searchParams.get("retry") !== null) {
       const { markRetry } = await import("@/lib/game/retry");
       const c = { title: "Where glycolysis happens", keyFact: "Glycolysis takes place in the cytoplasm and does not need oxygen.", exactQuote: "Glycolysis takes place in the cytoplasm and does not need oxygen." };
