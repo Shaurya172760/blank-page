@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { ensureVerdict, joinRoom, leaveRoom, peekRoom, RoomError, submitCheck, submitWriteup, viewRoom } from "@/lib/room/room";
 import { notesForRoom } from "@/lib/notes/room-notes";
+import { clientKey, spend } from "@/lib/notes/limit";
+
+// Looking up or joining by code is limited per address, so codes can't be found by guessing.
+const lookup = async (req: Request) => {
+  if (!(await spend("roomLookup", clientKey(req)))) throw new RoomError("Too many room codes tried. Wait a while and try again.", 429);
+};
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -19,7 +25,7 @@ const who = (req: Request, b?: { player?: number; token?: string }) => {
 export async function GET(req: Request, ctx: { params: Promise<{ code: string }> }) {
   try {
     const { code } = await ctx.params;
-    if (new URL(req.url).searchParams.get("peek") !== null) return NextResponse.json(await peekRoom(code.toUpperCase()));
+    if (new URL(req.url).searchParams.get("peek") !== null) { await lookup(req); return NextResponse.json(await peekRoom(code.toUpperCase())); }
     const { player, token } = who(req);
     return NextResponse.json(await viewRoom(code.toUpperCase(), player, token), { headers: { "cache-control": "no-store" } });
   } catch (err) {
@@ -33,6 +39,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     const code = raw.toUpperCase();
     const b = await req.json();
     if (b.action === "join") {
+      await lookup(req);
       const fromNote = b.noteId ? await notesForRoom(String(b.noteId)) : null;
       return NextResponse.json(await joinRoom(code, String(b.name ?? ""), fromNote?.text ?? "", fromNote?.board ?? null));
     }

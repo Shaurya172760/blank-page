@@ -1,6 +1,7 @@
 "use client";
 
 import type { Claim, Mark, PeerCheck } from "@/lib/game/types";
+import { MathText } from "@/components/MathText";
 
 const OPTIONS: { mark: Mark; label: string; cls: string }[] = [
   { mark: "true", label: "True", cls: "tick" },
@@ -40,7 +41,7 @@ export function PeerCheckPanel({ partnerName, claims, check, setCheck, bluffLab,
             <li key={c.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-4">
               <span className="line-no pt-1">{String(i + 1).padStart(2, "0")}</span>
               <div className="min-w-0">
-              <p className={`text-lg text-ink ${mark === "error" ? "line-through decoration-2" : ""}`}>{c.text}</p>
+              <p className={`text-lg text-ink ${mark === "error" ? "line-through decoration-2" : ""}`}><MathText text={c.text} /></p>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.sketch} alt={`Sketch by ${partnerName}: ${c.text}`} className="mt-2 w-full max-w-md rounded-input border border-rule bg-white" />

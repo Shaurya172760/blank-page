@@ -76,6 +76,14 @@ export function devMock(req: JsonRequest<unknown>): unknown {
       })),
     };
   }
+  if (req.task === "classmate") {
+    const line = (q: string) => ({ text: q.split(" ").slice(0, 9).join(" ") + " and so on.", quote: q });
+    return {
+      right: sents.slice(0, 4).map(line),
+      mistake: { text: "This mock classmate line is a mistake.", quote: sents[4] ?? sents[0] },
+      bluff: { text: "This mock classmate line is the bluff.", quote: sents[5] ?? sents[1] ?? sents[0] },
+    };
+  }
   if (req.task === "retry") {
     const attempt = between(req.prompt, "<attempt>\n", "\n</attempt>");
     const fact = (req.prompt.match(/^Key fact: (.+)$/m) ?? [])[1] ?? "";

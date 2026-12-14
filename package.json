@@ -19,6 +19,7 @@
     "@upstash/redis": "^1.41.1",
     "@vercel/oidc": "^5.1.0",
     "ai": "^7.1.4",
+    "katex": "^0.16.47",
     "mammoth": "^1.13.1",
     "next": "15.5.29",
     "perfect-freehand": "^1.2.3",
@@ -30,6 +31,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

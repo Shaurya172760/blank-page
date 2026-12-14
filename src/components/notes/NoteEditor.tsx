@@ -10,6 +10,8 @@ import { extractNotes } from "@/lib/extract";
 import { TextBlockEditor, type Mark } from "./TextBlockEditor";
 import { InkBlockEditor } from "./InkBlockEditor";
 import { AgeGate } from "./AgeGate";
+import { MathText } from "@/components/MathText";
+import { hasMath } from "@/lib/text/math";
 
 type Status = "ok" | "flag" | "not_checkable" | "unconfirmed" | "noise";
 interface Check {
@@ -295,8 +297,8 @@ export function NoteEditor({ id }: { id: string }) {
 
         <div className="mt-6 space-y-6">
           {blocks.map((b) => b.kind === "text" ? (
+            <div key={b.id}>
             <TextBlockEditor
-              key={b.id}
               ref={(el) => { textRefs.current[b.id] = el; }}
               value={b.text}
               marks={marksFor(b)}
@@ -307,6 +309,13 @@ export function NoteEditor({ id }: { id: string }) {
               onChange={(text) => setBlock({ ...b, text })}
               onBlur={() => { if (mode === "live") runCheck(true); }}
             />
+            {hasMath(b.text) && (
+              <div className="mt-2 border-l-2 border-rule pl-3 text-sm" aria-label="How your maths looks">
+                <p className="text-xs text-muted">Maths preview</p>
+                <p className="mt-1 whitespace-pre-wrap"><MathText text={b.text} /></p>
+              </div>
+            )}
+            </div>
           ) : (
             <div key={b.id}>
               <InkBlockEditor block={b as InkBlock} disabled={!mine} onChange={setBlock} onRemove={() => removeBlock(b.id)} onConvert={(png) => doConvert(b.id, png)} />

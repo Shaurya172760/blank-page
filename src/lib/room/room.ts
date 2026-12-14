@@ -7,6 +7,7 @@ import type { Claim, PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/l
 import { mergeNotes, type MergeResult } from "@/lib/notes/merge";
 import { differentCourses } from "@/lib/notes/boards";
 import { findQuote } from "@/lib/engine/verify";
+import { CODE_LENGTH } from "./code";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O
 
@@ -50,10 +51,26 @@ export interface RoomView {
 const parse = <T,>(s: string | undefined): T | null => (s ? (JSON.parse(s) as T) : null);
 const clean = (s: string, max: number) => s.replace(/\s+/g, " ").trim().slice(0, max);
 
+
+/**
+ * A display name only: anything that looks like contact details (an email address, a link,
+ * a handle or a phone number) is taken out, so players can't share them through the room.
+ */
+export function safeName(raw: string, fallback: string): string {
+  const s = clean(raw, 60)
+    .replace(/\S+@\S+/g, "")
+    .replace(/(https?:\/\/|www\.)\S*/gi, "")
+    .replace(/\b\S+\.(com|net|org|in|io|me|co|gg|app)\b\S*/gi, "")
+    .replace(/@[\w.]+/g, "")
+    .replace(/\+?\d[\d\s-]{5,}\d/g, "")
+    .replace(/\s+/g, " ").trim().slice(0, 30);
+  return s || fallback;
+}
+
 async function newCode(): Promise<string> {
   const store = roomStore();
   for (let i = 0; i < 20; i++) {
-    const code = Array.from(randomBytes(4)).map((b) => LETTERS[b % LETTERS.length]).join("");
+    const code = Array.from(randomBytes(CODE_LENGTH)).map((b) => LETTERS[b % LETTERS.length]).join("");
     if (!(await store.exists(code))) return code;
   }
   throw new RoomError("Couldn't create a room. Try again.", 500);
@@ -75,7 +92,7 @@ export async function createRoom(input: { topic: string; notes: string; bluffLab
   await store.set(code, "meta", JSON.stringify(meta));
   if (sourceMap) await store.set(code, "map", JSON.stringify(sourceMap));
   if (whose === "both") await store.set(code, "notesA", input.notes);
-  await store.set(code, "p1", JSON.stringify({ name: clean(input.name || "Player 1", 30), token } satisfies Seat));
+  await store.set(code, "p1", JSON.stringify({ name: safeName(input.name, "Player 1"), token } satisfies Seat));
   return { code, token, player: 1 as const };
 }
 
@@ -109,7 +126,7 @@ export async function joinRoom(code: string, name: string, guestNotes = "", gues
     }
   }
   const token = randomBytes(12).toString("hex");
-  const ok = await store.setIfAbsent(code, "p2", JSON.stringify({ name: clean(name || "Player 2", 30), token } satisfies Seat));
+  const ok = await store.setIfAbsent(code, "p2", JSON.stringify({ name: safeName(name, "Player 2"), token } satisfies Seat));
   if (!ok) throw new RoomError("That room already has two players.", 409);
   if (key) {
     await store.set(code, "map", JSON.stringify(key.map));

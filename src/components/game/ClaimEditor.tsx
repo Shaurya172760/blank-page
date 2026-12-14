@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { splitSentences } from "@/lib/game/split";
 import { SketchPad } from "./SketchPad";
 import { isNoise } from "@/lib/engine/verify";
+import { MathText } from "@/components/MathText";
+import { hasMath } from "@/lib/text/math";
 
 export interface DraftClaim { key: string; text: string; sketch?: string; /** The writer is guessing. */ unsure?: boolean }
 
@@ -112,6 +114,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.sketch} alt={`Your sketch: ${c.text}`} className="h-16 w-28 shrink-0 rounded border border-rule object-contain bg-white" />
               )}
+              <div className="min-w-0 flex-1">
               <textarea
                 aria-label={`Claim ${i + 1}`}
                 value={c.text}
@@ -119,8 +122,10 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
                 onChange={(e) => edit(c.key, e.target.value.replace(/\n/g, " "))}
                 rows={Math.max(1, Math.ceil(c.text.length / 55))}
                 aria-describedby={isNoise(c.text) ? `short-${c.key}` : undefined}
-                className="min-w-0 flex-1 resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
+                className="w-full resize-none bg-transparent leading-relaxed outline-none [field-sizing:content] focus-visible:outline-2 focus-visible:outline-focus"
               />
+              {hasMath(c.text) && <p className="mt-1 border-l-2 border-rule pl-3 text-ink-soft" aria-label="How your maths looks"><MathText text={c.text} /></p>}
+              </div>
               {isNoise(c.text) && <span id={`short-${c.key}`} className="mt-1 shrink-0 text-xs text-muted">too short to check</span>}
               {!isBluff && (
                 <button type="button" aria-pressed={!!c.unsure} onClick={() => toggleUnsure(c.key)} disabled={disabled}

@@ -13,6 +13,7 @@ import { ClaimEditor, type DraftClaim } from "./ClaimEditor";
 import { checkProblem, PeerCheckPanel } from "./PeerCheckPanel";
 import { VerdictReveal } from "./VerdictReveal";
 import { NotesLoader } from "./NotesLoader";
+import type { Classmate } from "@/lib/game/classmate";
 
 export type FlowMode = "solo" | "demo";
 type Step = "setup" | "write" | "check" | "judging" | "verdict";
@@ -56,7 +57,29 @@ export function GameFlow({ mode, initial, onExit }: {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const friend = pack && mode === "demo" ? friendSubmission(pack) : null;
+  // A simulated classmate written from the student's own notes (solo mode, opt-in).
+  const [withClassmate, setWithClassmate] = useState(false);
+  const [classmate, setClassmate] = useState<Classmate | null>(null);
+  const [classmateNote, setClassmateNote] = useState<string | null>(null);
+  const classmatePromise = useRef<Promise<Classmate | null> | null>(null);
+
+  const friend: PlayerSubmission | null = pack && mode === "demo"
+    ? friendSubmission(pack)
+    : classmate
+      ? { name: classmate.name, claims: classmate.claims.map((text, i) => ({ id: `P2_S${i + 1}`, text, isBluff: i === classmate.bluffIndex })) }
+      : null;
+
+  const startClassmate = (t: string, n: string) => {
+    setClassmate(null); setClassmateNote(null);
+    classmatePromise.current = fetch("/api/classmate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: t, notes: n }) })
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "The classmate couldn't be written.");
+        setClassmate(d as Classmate);
+        return d as Classmate;
+      })
+      .catch((e) => { setClassmateNote(`${(e as Error).message} This round is solo.`); return null; });
+  };
 
   // Index the notes in the background as soon as they are locked.
   const startIndexing = (n: string, p: DemoPack | null) => {
@@ -85,6 +108,7 @@ export function GameFlow({ mode, initial, onExit }: {
     if (notes.trim().length < 80) { setError("Add at least a paragraph of notes so there is something to check against."); return; }
     if (pack && notes !== pack.notes) setPack(null);
     startIndexing(notes, pack && notes === pack.notes ? pack : null);
+    if (mode === "solo" && withClassmate) startClassmate(topic, notes);
     setStep("write");
   };
 
@@ -108,6 +132,11 @@ export function GameFlow({ mode, initial, onExit }: {
   const lockIn = async () => {
     if (!canLock) return;
     if (mode === "demo" && friend) { setStep("check"); return; }
+    if (mode === "solo" && classmatePromise.current) {
+      setStep("judging");
+      const c = await classmatePromise.current;
+      if (c) { setStep("check"); return; }
+    }
     await runVerdict(null);
   };
 
@@ -155,7 +184,7 @@ export function GameFlow({ mode, initial, onExit }: {
   if (step === "setup") {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="setup-h">
-        <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a classmate I’ve prepared." : "Add your notes. I’ll hide them while you write."} />
+        <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a simulated classmate." : "Add your notes. They’re hidden while you write."} />
         <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
         {mode === "demo" ? (
           <ul className="ruled mt-6">
@@ -165,7 +194,7 @@ export function GameFlow({ mode, initial, onExit }: {
                   className="group grid w-full items-baseline gap-1 py-5 text-left hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-focus sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-2">
                   <span className="text-sm text-muted">{p.subject}</span>
                   <span className="text-lg font-semibold text-ink group-hover:underline">{p.title}</span>
-                  <span className="text-sm">with {p.friend.name}</span>
+                  <span className="text-sm">with {p.friend.name}, a simulated classmate</span>
                 </button>
               </li>
             ))}
@@ -173,6 +202,13 @@ export function GameFlow({ mode, initial, onExit }: {
         ) : (
           <div className="mt-4">
             <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={(n) => { setNotes(n); }} onPack={choosePack} />
+            <label className="mt-5 flex items-start gap-3">
+              <input type="checkbox" checked={withClassmate} onChange={(e) => setWithClassmate(e.target.checked)} className="mt-1 size-5 accent-bluff" />
+              <span>
+                <span className="font-semibold text-ink">Add a simulated classmate</span>
+                <span className="block text-sm text-ink-soft">A computer-written classmate blurts the same notes, with one honest mistake and one bluff built on mistakes students often make. You give them feedback after you write.</span>
+              </span>
+            </label>
             {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
             <button type="button" onClick={lockNotes} className="btn btn-primary btn-lg mt-5">Lock my notes and start</button>
           </div>
@@ -195,6 +231,11 @@ export function GameFlow({ mode, initial, onExit }: {
           </span>
           {mapError && <button type="button" onClick={() => startIndexing(notes, pack)} className="btn btn-sm">Try again</button>}
         </div>
+        {mode === "solo" && withClassmate && (
+          <p className="mt-3 text-sm text-ink-soft" role="status">
+            {classmateNote ?? (classmate ? `${classmate.name}, a simulated classmate, is writing too.` : "Writing your simulated classmate…")}
+          </p>
+        )}
         <h1 id="write-h" className="mt-5 text-[length:var(--text-3xl)]">{topic || "Your topic"}</h1>
         <p className="mt-2 text-ink-soft">Write everything you remember. Facts, steps, causes, examples. No peeking.</p>
 
@@ -216,7 +257,7 @@ export function GameFlow({ mode, initial, onExit }: {
         {bluffLab && (
           <div className="mt-5 border-l-2 border-ink pl-4">
             <p className="font-semibold text-ink">Bluffing is on</p>
-            <p className="text-sm">Include one plausible lie that sounds completely real, then tag it as your bluff. {mode === "demo" ? `${friend?.name} will try to spot it.` : "I’ll check whether it really is false."}</p>
+            <p className="text-sm">Include one plausible lie that sounds completely real, then tag it as your bluff. {friend ? `${friend.name} will try to spot it.` : "The marking checks whether it really is false."}</p>
           </div>
         )}
 
@@ -256,9 +297,9 @@ export function GameFlow({ mode, initial, onExit }: {
         </div>
         <Mascot mood="thinking" say={<>Your turn to give {friend.name} feedback. One line is a deliberate bluff. Can you find it, and any honest mistakes?</>} />
         <h1 id="check-h" className="mt-8 text-[length:var(--text-3xl)]">Swap and give feedback</h1>
-        <p className="text-ink-soft">{friend.name} wrote these from memory. Your notes are still hidden.</p>
+        <p className="text-ink-soft">{friend.name}, a simulated classmate, wrote these from memory. Your notes are still hidden.</p>
         <div className="mt-4">
-          <PeerCheckPanel partnerName={friend.name} claims={friend.claims} check={check} setCheck={setCheck} bluffLab={bluffLab} />
+          <PeerCheckPanel partnerName={friend.name} claims={friend.claims} check={check} setCheck={setCheck} bluffLab />
         </div>
         {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
         {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
@@ -272,7 +313,7 @@ export function GameFlow({ mode, initial, onExit }: {
   if (step === "judging") {
     return (
       <section className="mx-auto flex max-w-xl flex-col items-center py-16" aria-live="polite">
-        <Mascot mood="thinking" size={120} say="Checking every claim against your notes…" />
+        <Mascot mood="thinking" size={120} say={mode === "solo" && withClassmate && !classmate && !classmateNote ? "Waiting for your simulated classmate to finish writing…" : "Checking every claim against your notes…"} />
         <p className="mt-6 text-sm text-ink-soft">Every verdict has to quote your notes, so this takes a few seconds.</p>
         <div className="mt-6"><QuitButton label="Stop and go home" dirty={false} onQuit={onExit} confirm="" /></div>
       </section>

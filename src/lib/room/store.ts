@@ -3,7 +3,7 @@
 // (connected through Vercel) in production and an in-memory map locally.
 import { Redis } from "@upstash/redis";
 
-const TTL_SECONDS = 60 * 60 * 24; // rooms expire after a day
+const TTL_SECONDS = 60 * 60 * 12; // rooms and everything in them are deleted 12 hours after the last move
 
 export interface RoomStore {
   getAll(code: string): Promise<Record<string, string> | null>;

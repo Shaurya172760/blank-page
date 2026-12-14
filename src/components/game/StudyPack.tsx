@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Drill } from "@/lib/game/types";
 import { normalize } from "@/lib/engine/verify";
+import { MathText } from "@/components/MathText";
 
 const KIND: Record<Drill["type"], string> = {
   fix: "Fix the flaw",
@@ -20,7 +21,7 @@ function DrillCard({ d, n }: { d: Drill; n: number }) {
     <li className="py-5">
       <p className="text-sm font-semibold text-ink-soft">{n}. {KIND[d.type]}</p>
       {d.type === "fix" && <p className="mt-1">Rewrite your sentence so it matches your notes:</p>}
-      <p className={`mt-1 text-lg ${d.type === "fix" ? "line-through decoration-pen" : ""}`}>{d.question}</p>
+      <p className={`mt-1 text-lg ${d.type === "fix" ? "line-through decoration-pen" : ""}`}><MathText text={d.question} /></p>
       <label className="sr-only" htmlFor={`drill-${n}`}>Your answer</label>
       {d.type === "cloze" ? (
         <input id={`drill-${n}`} value={answer} onChange={(e) => setAnswer(e.target.value)}
@@ -38,8 +39,8 @@ function DrillCard({ d, n }: { d: Drill; n: number }) {
         <button type="button" onClick={() => setShown(true)} className="btn btn-sm mt-3">Show the answer</button>
       ) : (
         <div className="mt-2 rounded-input bg-tick-wash p-3 text-sm">
-          <p className="font-semibold">{d.answer}</p>
-          <p className="mt-1 italic text-ink-soft">Your notes: “{d.sourceQuote}”</p>
+          <p className="font-semibold"><MathText text={d.answer} /></p>
+          <p className="mt-1 italic text-ink-soft">Your notes: “<MathText text={d.sourceQuote} />”</p>
           {d.type !== "cloze" && (
             <div className="mt-2 flex gap-2">
               {(["got", "notyet"] as const).map((r) => (

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Concept, ConceptStatus, PlayerResult } from "@/lib/game/types";
 import { Disagree } from "./Disagree";
+import { MathText } from "@/components/MathText";
 
 const LABEL: Record<ConceptStatus, string> = {
   covered: "Got it",
@@ -116,7 +117,7 @@ export function ConceptMap({ concepts, result, topic, owners }: {
                       {r.state === "done" && r.result && <p className="font-semibold" role="status">{RESULT_TEXT[r.result]} {r.feedback}</p>}
                       {r.state === "error" && <p className="text-sm text-muted">Couldn't check that answer just now. Compare it with your notes yourself:</p>}
                       {r.attempt && <p className="mt-1 text-sm">You wrote: “{r.attempt}”</p>}
-                      <p className="from-notes mt-2 text-sm">Your notes: “{c.exactQuote}”</p>
+                      <p className="from-notes mt-2 text-sm">Your notes: “<MathText text={c.exactQuote} />”</p>
                     </div>
                   )}
                   {(st === "missed" || st === "partial") && <Disagree kind="concept" topic={topic} text={c.title} mark={LABEL[st]} evidence={c.keyFact} />}

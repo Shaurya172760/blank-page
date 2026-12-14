@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { createRoom, type Whose } from "@/lib/room/room";
 import { notesForRoom } from "@/lib/notes/room-notes";
+import { clientKey, spend } from "@/lib/notes/limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
   try {
+    if (!(await spend("roomCreate", clientKey(req)))) return NextResponse.json({ error: "That's a lot of rooms for one hour. Try again a bit later." }, { status: 429 });
     const b = await req.json();
     const whose: Whose = ["host", "guest", "both"].includes(b.whose) ? b.whose : "host";
     // A saved note is turned into its answer-key text on the server; flagged sentences are left out.

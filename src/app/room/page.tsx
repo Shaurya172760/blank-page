@@ -8,6 +8,7 @@ import { DEMO_PACKS } from "@/lib/game/demo-packs";
 import { saveSeat } from "@/lib/room/seat";
 import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
+import { CODE_LENGTH } from "@/lib/room/code";
 
 type Whose = "host" | "guest" | "both";
 
@@ -38,7 +39,7 @@ export default function RoomLobby() {
   // Before joining, find out whether this room needs the joiner's notes.
   useEffect(() => {
     setPeek(null);
-    if (code.length !== 4) return;
+    if (code.length !== CODE_LENGTH) return;
     fetch(`/api/room/${code}?peek=1`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setPeek(d)).catch(() => {});
   }, [code]);
 
@@ -70,8 +71,9 @@ export default function RoomLobby() {
       <Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." />
       <div className="mt-6 max-w-sm">
         <label htmlFor="name" className="block font-semibold">Your name</label>
-        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="So your friend knows who you are"
-          className="field mt-1" />
+        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname"
+          aria-describedby="name-hint" className="field mt-1" />
+        <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out, and rooms are deleted after 12 hours.</p>
       </div>
       {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
 
@@ -120,8 +122,8 @@ export default function RoomLobby() {
         <section aria-labelledby="join-h" className="sheet h-fit p-6">
           <h2 id="join-h" className="text-2xl font-semibold">Join a room</h2>
           <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
-          <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
-            placeholder="ABCD" autoComplete="off" className="field mt-1 w-full max-w-[12ch] text-2xl font-semibold tracking-[0.12em]" />
+          <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH))}
+            placeholder="ABCDEF" autoComplete="off" className="field mt-1 w-full max-w-[14ch] text-2xl font-semibold tracking-[0.12em]" />
           {peek && peek.whose !== "host" && (
             <div className="mt-4">
               <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
@@ -130,7 +132,7 @@ export default function RoomLobby() {
             </div>
           )}
           {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
-          <button type="button" onClick={join} disabled={!!busy || code.length !== 4 || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
+          <button type="button" onClick={join} disabled={!!busy || code.length !== CODE_LENGTH || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
             {busy === "join" ? (peek && peek.whose === "both" ? "Merging your notes…" : "Joining…") : "Join"}
           </button>
         </section>

@@ -4,6 +4,7 @@ import { GapActions } from "@/components/game/GapActions";
 import { findQuote } from "@/lib/engine/verify";
 import type { Verdict } from "@/lib/game/types";
 import type { MergeResult } from "@/lib/notes/merge";
+import { MathText } from "@/components/MathText";
 
 /**
  * Both sets of notes against both blurts, idea by idea. Framed as gaps to fill, never as a ranking.
@@ -90,7 +91,7 @@ export function NotesCompare({ verdict, compare, me, notes, myNoteId }: {
             <ul className="ruled mt-3">
               {merge.dropped.map((d, i) => (
                 <li key={i} className="py-3">
-                  <span className="line-through decoration-2">{d.text}</span>
+                  <span className="line-through decoration-2"><MathText text={d.text} /></span>
                   <p className="mt-1 text-sm text-muted">From {d.who === "a" ? nameA : nameB}'s notes. Left out of marking{d.source ? `: ${d.source} says otherwise` : ""}.</p>
                 </li>
               ))}

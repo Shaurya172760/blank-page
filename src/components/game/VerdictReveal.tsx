@@ -8,6 +8,7 @@ import { downloadIcs, googleCalendarUrl, outcomeFor, saveSession, sessionProgres
 import { ConceptMap } from "./ConceptMap";
 import { Disagree } from "./Disagree";
 import { GapActions } from "./GapActions";
+import { MathText } from "@/components/MathText";
 
 const BADGE: Record<GroundTruth, { label: string; cls: string }> = {
   SUPPORTED: { label: "Supported", cls: "bg-accent-soft text-accent-soft-ink" },
@@ -106,7 +107,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
         <div className="min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="text-ink">
-            <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-2" : ""}>{text}</span>
+            <span className={a.groundTruth === "REAL_ERROR" || a.groundTruth === "VALID_BLUFF" ? "line-through decoration-2" : ""}><MathText text={text} /></span>
             {isBluff && <span className="ml-1 text-sm text-bluff">(their bluff)</span>}
             {sketch && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -115,15 +116,15 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
           </p>
           <span className={`shrink-0 rounded-pill px-3 py-0.5 text-xs font-semibold ${b.cls}`}>{b.label}</span>
         </div>
-        {a.correction && <p className="mt-2 font-semibold text-ink">{a.correction}</p>}
+        {a.correction && <p className="mt-2 font-semibold text-ink"><MathText text={a.correction} /></p>}
         {a.groundTruth !== "SUPPORTED" && <p className="mt-1 text-sm text-muted">{a.explanation}</p>}
         {a.evidenceQuote && (a.groundTruth === "SUPPORTED" ? (
           <details className="mt-1 text-sm">
             <summary className="cursor-pointer text-sm text-muted hover:text-ink">Show the line from your notes{a.conceptId ? ` (${a.conceptId}: ${concept(a.conceptId)?.title})` : ""}</summary>
-            <p className="from-notes mt-2">“{a.evidenceQuote}”</p>
+            <p className="from-notes mt-2">“<MathText text={a.evidenceQuote} />”</p>
           </details>
         ) : (
-          <p className="from-notes mt-3 text-sm">Your notes{a.conceptId ? `, ${a.conceptId}` : ""}: “{a.evidenceQuote}”</p>
+          <p className="from-notes mt-3 text-sm">Your notes{a.conceptId ? `, ${a.conceptId}` : ""}: “<MathText text={a.evidenceQuote} />”</p>
         ))}
         {checkerMark && <p className="mt-1 text-xs text-muted">Checker said: {checkerMark}</p>}
         {/* Only when they used the "Not sure" tag at all: otherwise we can't know they were sure. */}
@@ -186,7 +187,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
               return (
                 <div key={idx} className="border-t border-ink pt-4">
                   <span className="inline-block rounded-pill bg-ink px-3 py-0.5 text-xs font-semibold text-paper">{idx === me ? "Your" : `${p.name}’s`} bluff</span>
-                  <p className={`mt-2 text-lg text-ink ${p.bluff.outcome === "VALID_BLUFF" ? "line-through decoration-2" : ""}`}>{c.text}</p>
+                  <p className={`mt-2 text-lg text-ink ${p.bluff.outcome === "VALID_BLUFF" ? "line-through decoration-2" : ""}`}><MathText text={c.text} /></p>
                   {p.bluff.outcome === "VALID_BLUFF" && two && (
                     <p className="mt-2 font-semibold">{mark === "bluff" ? `Spotted by ${verdict.players[1 - idx].name}.` : mark === "error" ? `${verdict.players[1 - idx].name} knew it was wrong but didn’t call it the bluff.` : `${verdict.players[1 - idx].name} fell for it.`}</p>
                   )}
@@ -194,7 +195,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
                     <p className="mt-2 font-semibold text-half">This one is actually true according to the notes.</p>
                   )}
                   {p.bluff.outcome === "UNVERIFIABLE" && <p className="mt-2 text-ink-soft">The notes don’t cover this, so it can’t be judged.</p>}
-                  {a?.evidenceQuote && <p className="from-notes mt-3 text-sm">Your notes: “{a.evidenceQuote}”</p>}
+                  {a?.evidenceQuote && <p className="from-notes mt-3 text-sm">Your notes: “<MathText text={a.evidenceQuote} />”</p>}
                 </div>
               );
             })}
@@ -245,6 +246,32 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
                   {c.missedErrors.map((id) => (
                     <p key={id} className="mt-3 border-l-2 border-ink pl-3 text-sm">Missed: “{claim(id)?.text}” contradicts the notes.</p>
                   ))}
+                  {idx !== me && (() => {
+                    // The partner's read of my lines: every line they flagged, their reason, what the
+                    // marking found, and a way to disagree with a reason.
+                    const chk = verdict.checks[idx];
+                    const flagged = verdict.submissions[me].claims.filter((k) => chk && (chk.marks[k.id] === "error" || chk.marks[k.id] === "bluff"));
+                    if (!chk || flagged.length === 0) return null;
+                    const isWrong = (g?: GroundTruth) => g === "REAL_ERROR" || g === "VALID_BLUFF";
+                    return (
+                      <div className="mt-6">
+                        <h3 className="font-semibold">{p.name}’s read of your lines</h3>
+                        <ul className="ruled mt-2">
+                          {flagged.map((k) => {
+                            const g = verdict.audits[k.id]?.groundTruth;
+                            return (
+                              <li key={k.id} className="py-3 text-sm">
+                                <p className="text-ink">“<MathText text={k.text} />”</p>
+                                <p className="mt-1">{p.name} marked it {MARK_TEXT[chk.marks[k.id]].toLowerCase()}{chk.reasons?.[k.id] ? `: “${chk.reasons[k.id]}”` : "."}</p>
+                                <p className="mt-1 text-ink-soft">{isWrong(g) ? "The marking agrees: your notes say otherwise." : "The marking found your notes support this line."}</p>
+                                <Disagree kind="peer" label={`Disagree with ${p.name}`} topic={verdict.sourceMap.topic} text={k.text} mark={`${MARK_TEXT[chk.marks[k.id]]}${chk.reasons?.[k.id] ? ` (${chk.reasons[k.id]})` : ""}`} evidence={verdict.audits[k.id]?.evidenceQuote ?? null} />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

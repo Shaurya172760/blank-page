@@ -4,6 +4,7 @@ import { z } from "zod";
 import { generateJSON } from "@/lib/ai/provider";
 import { SYSTEM } from "./sourcemap";
 import type { Concept } from "./types";
+import { FEEDBACK_VOICE } from "@/lib/ai/voice";
 
 export const RetrySchema = z.object({
   result: z.preprocess((v) => (typeof v === "string" ? v.toLowerCase().trim() : v), z.enum(["right", "partly", "wrong", "blank"])).catch("wrong"),
@@ -27,6 +28,7 @@ Mark their line against the key fact.
 - "wrong": it contradicts the key fact.
 - "blank": it doesn't attempt the fact (e.g. "I don't know").
 "feedback": one short sentence to the student. Don't repeat the whole answer; it is shown to them next anyway.
+${FEEDBACK_VOICE}
 
 Return JSON: {"result":"right","feedback":"..."}
 

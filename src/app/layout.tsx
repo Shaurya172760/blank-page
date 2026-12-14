@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import "katex/dist/katex.min.css";
 import { PrefsProvider } from "@/lib/game/prefs";
 import { AccessibilityBar } from "@/components/game/AccessibilityBar";
 

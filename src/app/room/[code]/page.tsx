@@ -103,7 +103,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
       <section className="mx-auto max-w-md">
         <Mascot mood="idle" say={<>You’ve been invited to room <b>{code}</b>.</>} />
         <label htmlFor="name" className="mt-6 block font-semibold">Your name</label>
-        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className="field mt-1" />
+        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname" aria-describedby="name-hint" className="field mt-1" />
+        <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out.</p>
         {peek && peek.whose !== "host" && (
           <div className="mt-5">
             <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>

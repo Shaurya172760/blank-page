@@ -5,6 +5,7 @@ import { assemble } from "./assemble";
 import { checkCoverage, type Coverage } from "./coverage";
 import type { PeerCheck, PlayerSubmission, SourceMap, Verdict, VerdictResponse } from "./types";
 import { VerdictResponseSchema } from "./types";
+import { FEEDBACK_VOICE } from "@/lib/ai/voice";
 
 export { assemble, verifyVerdict } from "./assemble";
 
@@ -45,11 +46,13 @@ export function buildVerdictPrompt(notes: string, map: SourceMap, subs: PlayerSu
    Spelling mistakes and informal wording are fine.
 2b) "fixes": for every line a checker marked ERROR or THE BLUFF and gave a reason, is their reason a correct statement of what the notes say? {"checker":1,"claimId":"P2_S3","right":true}. Empty array if there are none.
 2) "missingFlags": for each player who checked a partner, map what they said their partner "missed" to concept ids (empty array if nothing matches).
-3) "players": for each player, "coachLine" (one friendly sentence from a mascot about their biggest win or gap) and up to 3 "drills" aimed ONLY at their gaps:
+3) "players": for each player, "coachLine" (one short, encouraging sentence about their biggest win or gap) and up to 3 "drills" aimed ONLY at their gaps:
    - type "fix": rewrite one of their own wrong sentences. "question" = their sentence, "answer" = the corrected sentence. reason OWN_ERROR.
    - type "cloze": fill in the blank for a concept they missed (prefer shared blind spots). "sourceQuote" = verbatim notes span, "clozeAnswer" = one key word or short phrase that appears exactly inside sourceQuote; "question" = sourceQuote with that phrase replaced by "_____". reason MISSED_CONCEPT or SHARED_BLIND_SPOT.
    - type "bluff_why": why their partner's bluff (or their own accidental truth / a false alarm they made) is wrong or right. reason BLUFF or CHECKER_FALSE_ALARM.
    Every drill needs "advice" (one practical sentence), "targetConceptId", and "sourceQuote" (verbatim from the notes). clozeAnswer is null unless type is cloze.
+
+${FEEDBACK_VOICE}
 
 Return JSON in exactly this shape (these key names):
 {"audits":[{"claimId":"P1_S1","groundTruth":"SUPPORTED","conceptId":"C1","evidenceQuote":"...","explanation":"...","correction":null}],
