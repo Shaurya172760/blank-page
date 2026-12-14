@@ -56,7 +56,7 @@ export async function writeClassmate(topic: string, notes: string): Promise<Clas
     fast: true,
     schema: ClassmateSchema,
     prompt: `Play a typical student revising this topic who writes down, from memory, what they remember from the notes below.
-Write short lines in a student's own words. Never copy a sentence of the notes word for word.
+Write short lines in a student's own words, but keep the notes' key terms (say "price" if the notes say price, not "cost"), so each line can be matched to its sentence. Never copy a sentence of the notes word for word.
 - "right": 4 lines, each a different idea that the notes state, and each correct according to the notes.
 - "mistake": 1 honest mistake that many students really make about this topic (a common misconception), which the notes contradict.
 - "bluff": 1 deliberately false line that sounds completely believable. Base it on another well-known misconception, or on a small, plausible swap of a term, number or step. The notes must clearly contradict it.
