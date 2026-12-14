@@ -40,6 +40,11 @@ function matching(concepts: Concept[], keywords: string[]): Concept[] {
 
 export const topicCount = topics.length;
 
+/** Builds a concept list for each accuracy-test topic (to freeze, so labels stay tied to it). */
+export async function gateMaps() {
+  return Promise.all(topics.map(async (t) => ({ topic: t.name, map: await buildSourceMap(t.notes) })));
+}
+
 export async function runTopic(index: number, delayMs = 0, only?: number, legacy = false) {
   const statuses: { id: string; status: Record<string, string> }[] = [];
   const topic = topics[index];

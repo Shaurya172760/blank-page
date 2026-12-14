@@ -34,6 +34,11 @@ async function run(req: Request) {
       const r = await searchAndJudgeAdaption("Search trusted educational sites for this fact, then say whether it is right in one sentence.", probe);
       return NextResponse.json({ text: r.text, sources: r.sources.map((x) => ({ ...x, text: x.text.slice(0, 600), chars: x.text.length })), raw: JSON.stringify(r.raw).slice(0, 4000) });
     }
+    // One fresh concept list per accuracy-test topic, to freeze into fixtures/gate-maps.json.
+    if (url.searchParams.get("maps") !== null) {
+      const { gateMaps } = await import("@/lib/gate");
+      return NextResponse.json(await gateMaps());
+    }
     if (url.searchParams.get("retry") !== null) {
       const { markRetry } = await import("@/lib/game/retry");
       const c = { title: "Where glycolysis happens", keyFact: "Glycolysis takes place in the cytoplasm and does not need oxygen.", exactQuote: "Glycolysis takes place in the cytoplasm and does not need oxygen." };
