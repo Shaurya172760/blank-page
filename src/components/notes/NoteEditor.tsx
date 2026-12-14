@@ -3,6 +3,7 @@
 import { FixPractice } from "./FixPractice";
 import { BOARDS, type Board } from "@/lib/notes/boards";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Block, InkBlock, Note, TextBlock } from "@/lib/notes/model";
 import { segments, sentenceHash } from "@/lib/notes/text";
@@ -32,6 +33,7 @@ let blockSeq = 0;
 const newId = (p: string) => `${p}${Date.now().toString(36)}${(blockSeq++).toString(36)}`;
 
 export function NoteEditor({ id }: { id: string }) {
+  const router = useRouter();
   const [note, setNote] = useState<Note | null>(null);
   const [mine, setMine] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -162,26 +164,45 @@ export function NoteEditor({ id }: { id: string }) {
   }, [useSource, source?.text]);
 
   // ---------- saving ----------
+  const payloadNow = () => JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice });
+  const saveNow = async (): Promise<boolean> => {
+    if (!note || !mine) return true;
+    const payload = payloadNow();
+    if (payload === lastSaved.current) return true;
+    setSave("saving");
+    try {
+      const r = await fetch(`/api/notes/${note.id}`, {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice, version: version.current }),
+      });
+      const d = await r.json();
+      if (!r.ok) { setSave("error"); setSaveError(d.error ?? "Not saved."); return false; }
+      version.current = d.version; lastSaved.current = payload; setSave("saved"); setSaveError("");
+      return true;
+    } catch { setSave("error"); setSaveError("Not saved: no connection. Keep this tab open."); return false; }
+  };
   useEffect(() => {
     if (!note || !mine) return;
-    const payload = JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice });
-    if (payload === lastSaved.current) return;
+    if (payloadNow() === lastSaved.current) return;
     setSave("unsaved");
-    const t = setTimeout(async () => {
-      setSave("saving");
-      try {
-        const r = await fetch(`/api/notes/${note.id}`, {
-          method: "PUT", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice, version: version.current }),
-        });
-        const d = await r.json();
-        if (!r.ok) { setSave("error"); setSaveError(d.error ?? "Not saved."); return; }
-        version.current = d.version; lastSaved.current = payload; setSave("saved"); setSaveError("");
-      } catch { setSave("error"); setSaveError("Not saved: no connection. Keep this tab open."); }
-    }, 1200);
+    const t = setTimeout(() => { void saveNow(); }, 1200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, board, blocks, source, dismissed, openFlags.join(","), dismissReasons, practice]);
+
+  // Leaving: the back button saves first; closing the tab with unsaved changes asks first.
+  const [leaving, setLeaving] = useState(false);
+  const goBack = async () => {
+    setLeaving(true);
+    const ok = await saveNow();
+    setLeaving(false);
+    if (ok) router.push("/notes");
+  };
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (mine && note && payloadNow() !== lastSaved.current) e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  });
 
   // ---------- block editing ----------
   const setBlock = (b: Block) => setBlocks((bs) => bs.map((x) => (x.id === b.id ? b : x)));
@@ -273,7 +294,7 @@ export function NoteEditor({ id }: { id: string }) {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/notes" className="text-sm font-semibold text-muted underline hover:text-ink">My notes</Link>
+          <button type="button" onClick={goBack} disabled={leaving} className="btn btn-sm">{leaving ? "Saving…" : "Back to my notes"}</button>
           <p className="text-sm text-muted" role="status">
             {!mine ? `Shared by ${note.ownerName}. You can read and blurt from it.` : save === "saved" ? "Saved" : save === "saving" ? "Saving…" : save === "unsaved" ? "Unsaved changes" : saveError}
           </p>
