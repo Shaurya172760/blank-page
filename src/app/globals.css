@@ -33,7 +33,7 @@
   --color-bluff-wash: var(--color-paper-2);
   --color-ink-soft: var(--color-muted);
   --color-ghost: var(--color-muted);
-  --color-margin: oklch(62% 0.16 25); /* the red margin line of exercise-book paper, drawn only on the mascot */
+  --color-margin: oklch(70% 0.11 22); /* the red margin line of exercise-book paper, drawn only on the mascot */
   --color-field: oklch(62% 0 0);
   --color-card: var(--color-paper);
   --color-edge: var(--color-rule);
@@ -211,7 +211,7 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-accent-soft-ink: oklch(88.9% 0.033 269);
   --color-focus: oklch(88.9% 0.033 269);
   --color-error: oklch(72% 0.12 27);
-  --color-margin: oklch(66% 0.13 25);
+  --color-margin: oklch(60% 0.09 22);
   --color-success: oklch(74% 0.09 150);
   --shadow-card: none;
   --color-hc-paper: oklch(8% 0 0);
