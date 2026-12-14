@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { NoteSummary } from "@/lib/notes/model";
 import { AgeGate } from "./AgeGate";
 
-interface Me { kind: "user" | "guest" | "none"; name: string | null; ageBand: "13-17" | "18+" | null }
+import type { Me } from "@/lib/site/me";
 
 const when = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
@@ -19,10 +19,6 @@ export function NotesHome() {
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
-  const [auth, setAuth] = useState<"login" | "register" | null>(null);
-  const [form, setForm] = useState({ name: "", password: "", ageBand: "" as "" | "13-17" | "18+" });
-  const [authError, setAuthError] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const load = async () => {
     const [m, n] = await Promise.all([fetch("/api/me").then((r) => r.json()), fetch("/api/notes").then((r) => r.json())]);
@@ -46,18 +42,6 @@ export function NotesHome() {
     if (!r.ok) return setCodeError(d.error ?? "That code didn't work.");
     setCode(""); load();
   };
-
-  const submitAuth = async (e: React.FormEvent) => {
-    e.preventDefault(); setAuthError("");
-    if (auth === "register" && !form.ageBand) return setAuthError("Pick your age group.");
-    const r = await fetch("/api/me", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: auth, ...form, ageBand: form.ageBand || undefined }) });
-    const d = await r.json();
-    if (!r.ok) return setAuthError(d.error ?? "That didn't work.");
-    setAuth(null); setForm({ name: "", password: "", ageBand: "" }); load();
-  };
-
-  const logout = async () => { await fetch("/api/me", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); load(); };
-  const deleteEverything = async () => { await fetch("/api/me", { method: "DELETE" }); setConfirmDelete(false); load(); };
 
   if (!me || !notes) return <p className="text-muted">{error || "Loading your notes…"}</p>;
   const needsAge = me.ageBand === null;
@@ -120,56 +104,17 @@ export function NotesHome() {
       <section aria-labelledby="acct-h" className="mt-12 border-t border-ink pt-6">
         <h2 id="acct-h" className="text-xl">Account</h2>
         {me.kind === "user" ? (
-          <p className="mt-2">Signed in as <span className="font-semibold text-ink">{me.name}</span>. <button type="button" onClick={logout} className="font-semibold underline">Sign out</button></p>
+          <p className="mt-2">Signed in as <span className="font-semibold text-ink">{me.name}</span>. <Link href="/account" className="font-semibold underline">Account and your data</Link></p>
         ) : (
-          <p className="mt-2 max-w-[60ch]">You're using Blank Page as a guest. Notes stay on this device for 30 days. Make an account to keep them and open them anywhere. It needs only a username and password, no email.</p>
-        )}
-        {me.kind !== "user" && !auth && (
-          <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" onClick={() => setAuth("register")} className="btn">Make an account</button>
-            <button type="button" onClick={() => setAuth("login")} className="btn">Sign in</button>
-          </div>
-        )}
-        {auth && (
-          <form onSubmit={submitAuth} className="mt-4 grid max-w-sm gap-3">
-            <div>
-              <label htmlFor="u-name" className="block text-sm font-semibold text-ink">Username</label>
-              <input id="u-name" autoComplete="username" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="field mt-1" />
-              {auth === "register" && <p className="mt-1 text-xs text-muted">3 to 20 letters, numbers or underscores. Don't use your real name.</p>}
+          <>
+            <p className="mt-2 max-w-[60ch]">You&apos;re using Blank Page as a guest. Notes stay on this device for 30 days. Make an account to keep them and open them anywhere. It needs only a username and password, no email.</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link href="/account?make=1&next=/notes" className="btn no-underline">Make an account</Link>
+              <Link href="/account?next=/notes" className="btn no-underline">Sign in</Link>
+              <Link href="/account" className="self-center text-sm font-semibold underline">Download or delete your data</Link>
             </div>
-            <div>
-              <label htmlFor="u-pass" className="block text-sm font-semibold text-ink">Password</label>
-              <input id="u-pass" type="password" autoComplete={auth === "register" ? "new-password" : "current-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="field mt-1" />
-            </div>
-            {auth === "register" && (
-              <fieldset>
-                <legend className="text-sm font-semibold text-ink">Age group</legend>
-                <div className="mt-1 flex gap-2">
-                  {(["13-17", "18+"] as const).map((b) => (
-                    <button key={b} type="button" aria-pressed={form.ageBand === b} onClick={() => setForm({ ...form, ageBand: b })} className="chip">{b === "13-17" ? "13 to 17" : "18 or over"}</button>
-                  ))}
-                </div>
-                <p className="mt-1 text-xs text-muted">Under 13? Notes aren't available yet. If you're under 18, check with a parent or guardian first.</p>
-              </fieldset>
-            )}
-            {authError && <p role="alert" className="text-sm">{authError}</p>}
-            <div className="flex gap-3">
-              <button type="submit" className="btn btn-primary">{auth === "register" ? "Make account" : "Sign in"}</button>
-              <button type="button" onClick={() => setAuth(null)} className="btn">Cancel</button>
-            </div>
-            {me.kind === "guest" && <p className="text-xs text-muted">Notes you wrote as a guest on this device move into the account.</p>}
-          </form>
+          </>
         )}
-
-        <div className="mt-6 flex flex-wrap gap-3 text-sm">
-          <a href="/api/me/export" className="btn btn-sm">Download my notes</a>
-          {!confirmDelete
-            ? <button type="button" onClick={() => setConfirmDelete(true)} className="btn btn-sm">Delete all my data</button>
-            : <span className="flex flex-wrap items-center gap-2" role="alert">This deletes every note{me.kind === "user" ? " and your account" : ""}. It can't be undone.
-                <button type="button" onClick={deleteEverything} className="btn btn-primary btn-sm">Delete everything</button>
-                <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-sm">Keep my data</button></span>}
-          <Link href="/privacy" className="self-center font-semibold underline">Privacy</Link>
-        </div>
       </section>
     </div>
   );

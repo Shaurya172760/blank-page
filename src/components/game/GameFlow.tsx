@@ -14,6 +14,7 @@ import { checkProblem, PeerCheckPanel } from "./PeerCheckPanel";
 import { VerdictReveal } from "./VerdictReveal";
 import { NotesLoader } from "./NotesLoader";
 import type { Classmate } from "@/lib/game/classmate";
+import { gameGuard } from "@/lib/game/guard";
 
 export type FlowMode = "solo" | "demo";
 type Step = "setup" | "write" | "check" | "judging" | "verdict";
@@ -181,9 +182,15 @@ export function GameFlow({ mode, initial, onExit }: {
   };
 
   // ---------------------------------------------------------------- screens
+  useEffect(() => {
+    gameGuard.dirty = (step === "write" && claims.some((c) => c.text.trim())) || step === "check" || step === "judging";
+    return () => { gameGuard.dirty = false; };
+  }, [step, claims]);
+
   if (step === "setup") {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="setup-h">
+        <button type="button" onClick={onExit} className="btn btn-sm mb-6">Back</button>
         <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a simulated classmate." : "Add your notes. They’re hidden while you write."} />
         <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
         {mode === "demo" ? (
@@ -213,7 +220,6 @@ export function GameFlow({ mode, initial, onExit }: {
             <button type="button" onClick={lockNotes} className="btn btn-primary btn-lg mt-5">Lock my notes and start</button>
           </div>
         )}
-        <button type="button" onClick={onExit} className="btn btn-sm mt-8">Back to home</button>
       </section>
     );
   }

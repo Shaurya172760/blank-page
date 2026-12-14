@@ -198,6 +198,27 @@ export function NoteEditor({ id }: { id: string }) {
     setLeaving(false);
     if (ok) router.push("/notes");
   };
+  const [confirmDel, setConfirmDel] = useState(false);
+  const deleteNote = async () => {
+    if (!note) return;
+    const r = await fetch(`/api/notes/${note.id}`, { method: "DELETE" });
+    if (r.ok) { lastSaved.current = payloadNow(); unsavedOut.current = null; router.push("/notes"); }
+    else { setConfirmDel(false); setSave("error"); setSaveError("The note couldn't be deleted. Try again."); }
+  };
+  // The tab title follows the note's title, so open tabs and history are easy to tell apart.
+  useEffect(() => { if (note) document.title = `${title.trim() || "Untitled note"} | Blank Page`; }, [title, note]);
+  // Leaving by a link (the header, say) doesn't fire beforeunload, so unsaved changes are sent on the way out.
+  const unsavedOut = useRef<{ url: string; body: string } | null>(null);
+  useEffect(() => {
+    unsavedOut.current = note && mine && payloadNow() !== lastSaved.current
+      ? { url: `/api/notes/${note.id}`, body: JSON.stringify({ title, board, blocks, source, dismissed, openFlags, dismissReasons, practice, version: version.current }) }
+      : null;
+  });
+  useEffect(() => () => {
+    // A link inside the app keeps the page alive, so an ordinary request finishes after this unmounts.
+    const p = unsavedOut.current;
+    if (p) fetch(p.url, { method: "PUT", headers: { "content-type": "application/json" }, body: p.body }).catch(() => {});
+  }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (mine && note && payloadNow() !== lastSaved.current) e.preventDefault(); };
     window.addEventListener("beforeunload", warn);
@@ -206,7 +227,13 @@ export function NoteEditor({ id }: { id: string }) {
 
   // ---------- block editing ----------
   const setBlock = (b: Block) => setBlocks((bs) => bs.map((x) => (x.id === b.id ? b : x)));
-  const addInk = () => setBlocks((bs) => [...bs, { id: newId("i"), kind: "ink", width: 1000, height: 600, strokes: [] }]);
+  // A pad is "open" until its writing has been converted to text.
+  const openPad = blocks.some((b) => b.kind === "ink" && !blocks.some((t) => t.kind === "text" && t.fromInk === b.id));
+  const addInk = () => {
+    const id = newId("i");
+    setBlocks((bs) => [...bs, { id, kind: "ink", width: 1000, height: 600, strokes: [] }]);
+    requestAnimationFrame(() => document.getElementById(`pad-${id}`)?.scrollIntoView({ block: "center" }));
+  };
   const removeBlock = (bid: string) => setBlocks((bs) => bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)));
 
   const doConvert = async (blockId: string, png: string) => {
@@ -338,7 +365,7 @@ export function NoteEditor({ id }: { id: string }) {
             )}
             </div>
           ) : (
-            <div key={b.id}>
+            <div key={b.id} id={`pad-${b.id}`}>
               <InkBlockEditor block={b as InkBlock} disabled={!mine} onChange={setBlock} onRemove={() => removeBlock(b.id)} onConvert={(png) => doConvert(b.id, png)} />
               {convert?.blockId === b.id && (
                 <div className="sheet mt-3 p-4" aria-live="polite">
@@ -363,7 +390,8 @@ export function NoteEditor({ id }: { id: string }) {
 
         {mine && (
           <div className="mt-6 flex flex-wrap gap-2">
-            <button type="button" onClick={addInk} className="btn">Add a writing pad</button>
+            {/* One open pad at a time: the button comes back once the pad is converted to text or removed. */}
+            {!openPad && <button type="button" onClick={addInk} className="btn">Add a writing pad</button>}
             <button type="button" onClick={() => setBlocks((bs) => [...bs, { id: newId("t"), kind: "text", text: "" }])} className="btn">Add a text section</button>
           </div>
         )}
@@ -382,6 +410,17 @@ export function NoteEditor({ id }: { id: string }) {
             </p>
           )}
         </section>
+
+        {mine && (
+          <section aria-labelledby="del-h" className="mt-12 border-t border-rule pt-6">
+            <h2 id="del-h" className="sr-only">Delete this note</h2>
+            {!confirmDel
+              ? <button type="button" onClick={() => setConfirmDel(true)} className="btn btn-sm">Delete this note</button>
+              : <p role="alert" className="flex flex-wrap items-center gap-2">Delete “{title || "Untitled"}”? It can&apos;t be undone, and friends you shared it with lose it too.
+                  <button type="button" onClick={deleteNote} className="btn btn-primary btn-sm">Delete note</button>
+                  <button type="button" onClick={() => setConfirmDel(false)} className="btn btn-sm">Keep it</button></p>}
+          </section>
+        )}
       </div>
 
       <aside aria-labelledby="check-h" className="lg:sticky lg:top-6 lg:self-start">

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BackLink } from "@/components/site/BackLink";
 
 export const metadata: Metadata = { title: "Privacy | Blank Page" };
 
 export default function Privacy() {
   return (
     <article className="mx-auto max-w-[68ch]">
-      <h1 className="text-[length:var(--text-3xl)]">Privacy and AI use</h1>
+      <BackLink />
+      <h1 className="mt-6 text-[length:var(--text-3xl)]">Privacy and AI use</h1>
       <p className="mt-4">Blank Page is a student project built for Ryze Hacks 2026. It keeps as little about you as it can.</p>
 
       <h2 className="mt-10 text-xl">What is stored</h2>

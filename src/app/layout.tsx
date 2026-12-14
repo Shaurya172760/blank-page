@@ -4,6 +4,7 @@ import "./globals.css";
 import "katex/dist/katex.min.css";
 import { PrefsProvider } from "@/lib/game/prefs";
 import { AccessibilityBar } from "@/components/game/AccessibilityBar";
+import { AccountLink, HeaderNav } from "@/components/site/HeaderNav";
 
 export const metadata: Metadata = {
   title: "Blank Page: write your notes, then prove you know them",
@@ -22,16 +23,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="antialiased">
         <PrefsProvider>
+          <a href="#main" className="skip-link">Skip to main content</a>
           <header className="border-b border-ink bg-paper">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <nav aria-label="Main" className="flex items-baseline gap-6">
-                <Link href="/" className="font-display text-2xl font-bold tracking-[-0.04em] text-ink no-underline">Blank Page</Link>
-                <Link href="/notes" className="font-semibold text-ink-2 underline-offset-4 hover:underline">My notes</Link>
-              </nav>
-              <AccessibilityBar />
+              <HeaderNav />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <AccessibilityBar />
+                <span className="border-l border-rule pl-4"><AccountLink /></span>
+              </div>
             </div>
           </header>
-          <main className="mx-auto max-w-6xl px-5 pt-10 pb-16">{children}</main>
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-5 pt-10 pb-16 outline-none">{children}</main>
           <footer className="mx-auto max-w-6xl border-t border-rule px-5 py-6 text-sm text-muted">
             Blank Page uses AI to mark and check, and AI can be wrong. <Link href="/privacy" className="underline">Privacy and AI use</Link>{" "}
             <Link href="/sources" className="ml-3 underline">Sources we check against</Link>

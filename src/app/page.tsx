@@ -1,7 +1,8 @@
 "use client";
 
 import { startFocus, takeFocus } from "@/lib/game/focus";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { gameGuard } from "@/lib/game/guard";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GameFlow, type FlowMode } from "@/components/game/GameFlow";
@@ -54,14 +55,55 @@ function Home() {
     router.push("/notes");
   };
 
+  // The browser's Back button leaves a game the same way "Back" and "Quit" do (asking first if
+  // anything would be lost), instead of leaving the site.
+  const leaveGame = () => { setMode(null); setInitial(undefined); setSessions(loadSessions()); };
+  const inGame = useRef(false);
+  const [askLeave, setAskLeave] = useState(false);
+  const stayRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mode) { inGame.current = false; return; }
+    if (!inGame.current) { window.history.pushState({ ...window.history.state, bpGame: true }, ""); inGame.current = true; }
+    const onPop = () => {
+      if (gameGuard.dirty) {
+        // Stay on the game page and ask in the page itself (browsers may block pop-up dialogs here).
+        window.history.pushState({ ...window.history.state, bpGame: true }, "");
+        setAskLeave(true);
+        return;
+      }
+      inGame.current = false;
+      leaveGame();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [mode]);
+  useEffect(() => { if (askLeave) stayRef.current?.focus(); }, [askLeave]);
+  const exitGame = () => {
+    setAskLeave(false);
+    // Take back the history entry the game added, so Back later goes where the visitor expects.
+    if (inGame.current && window.history.state?.bpGame) { inGame.current = false; gameGuard.dirty = false; window.history.back(); }
+    leaveGame();
+  };
+
   if (mode) {
     return (
+      <>
+      {askLeave && (
+        <div role="alertdialog" aria-labelledby="leave-h" className="sheet mx-auto mb-6 max-w-3xl p-4">
+          <p id="leave-h" className="font-semibold text-ink">Leave this blurt? What you&apos;ve written won&apos;t be saved.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" ref={stayRef} onClick={() => setAskLeave(false)} className="btn btn-primary btn-sm">Keep writing</button>
+            <button type="button" onClick={exitGame} className="btn btn-sm">Leave</button>
+          </div>
+        </div>
+      )}
       <GameFlow
         key={`${mode}-${initial?.topic ?? ""}`}
         mode={mode}
         initial={initial}
-        onExit={() => { setMode(null); setInitial(undefined); setSessions(loadSessions()); }}
+        onExit={exitGame}
       />
+      </>
     );
   }
 

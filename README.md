@@ -194,7 +194,8 @@ Results vary a little between runs because the AI isn't fully deterministic.
 - A reading options bar on every screen: **dyslexia font** (OpenDyslexic with wider spacing), **high contrast** and **dark mode** (follows the device until changed, with no white flash on load).
 - Claims can be typed, spoken (Web Speech API) or drawn.
 - Every colour state also has a word, so nothing relies on colour alone.
-- Every control works by keyboard with a visible focus ring, and reduced-motion settings are respected.
+- Every control works by keyboard with a visible focus ring, a "Skip to main content" link comes first, and reduced-motion settings are respected.
+- Every page has a Back control and the current section is marked in the header; the browser's Back button leaves a game the same way, asking first if anything would be lost.
 
 ## Built with
 

@@ -9,6 +9,7 @@ import { saveSeat } from "@/lib/room/seat";
 import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
 import { CODE_LENGTH } from "@/lib/room/code";
+import { BackLink } from "@/components/site/BackLink";
 
 type Whose = "host" | "guest" | "both";
 
@@ -68,6 +69,7 @@ export default function RoomLobby() {
 
   return (
     <div className="mx-auto max-w-5xl">
+      <BackLink className="mb-6" />
       <Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." />
       <div className="mt-6 max-w-sm">
         <label htmlFor="name" className="block font-semibold">Your name</label>

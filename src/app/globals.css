@@ -199,6 +199,9 @@ a:hover { text-decoration-color: var(--color-accent); }
 }
 /* Structural ink rules soften on dark; the Tailwind utility follows the same token. */
 [data-mode="dark"] .border-ink { border-color: var(--color-rule-ink); }
+/* Skip link: off screen until a keyboard user tabs to it. */
+.skip-link { position: absolute; left: 0.75rem; top: -4rem; z-index: 50; padding: 0.5rem 0.875rem; background: var(--color-fill); color: var(--color-paper); font-weight: 600; border-radius: var(--radius-card); }
+.skip-link:focus-visible { top: 0.75rem; }
 /* The writing pad and its buttons never select, and nothing on the page selects mid-stroke. */
 .no-select { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .inking, .inking * { user-select: none !important; -webkit-user-select: none !important; }
