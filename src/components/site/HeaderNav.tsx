@@ -41,7 +41,7 @@ export function AccountLink() {
     return () => window.removeEventListener(ME_EVENT, load);
   }, []);
   const here = path.startsWith("/account");
-  const next = here ? "" : `?next=${encodeURIComponent(path)}`;
+  const next = here || path.startsWith("/_") ? "" : `?next=${encodeURIComponent(path)}`;
   if (me?.kind === "user") {
     return <Link href="/account" aria-current={here ? "page" : undefined} className="font-semibold text-ink underline-offset-4 hover:underline" title="Your account">{me.name}</Link>;
   }
