@@ -20,7 +20,7 @@ No sign-up, no key and no waiting: the practice topics use saved verdicts.
 
 Then try the other half:
 
-4. Press **Start writing notes**, then **Try a sample with mistakes**. Watch the two wrong sentences get flagged, and open the hint, then the question, then the source.
+4. Back on the home page, press **Try a note with two mistakes** (answer the one-time age question if asked). Watch the two wrong sentences get flagged, and open the hint, then the question, then the source.
 5. For two players, open [/room](https://blank-page-ruby.vercel.app/room) in two browsers (or one normal and one private window).
 
 ## Contents
@@ -70,6 +70,7 @@ flowchart LR
 - **Checked against a real source.** Each finished sentence is screened, and suspect ones are checked against either a chapter the student uploads or a web search limited to trusted educational sites (NCERT, OpenStax, Khan Academy, BBC Bitesize, Britannica, LibreTexts, NASA, Wikipedia). The [/sources](https://blank-page-ruby.vercel.app/sources) page lists every site, who runs it and why it is trusted.
 - **Hints, not answers.** A flag first says where to look, then asks a question, then shows the source, and only then the answer. "Show the answer" unlocks only after the student edits the sentence or waits a little. "I'm sure it's right" needs a one-line reason. Every sentence fixed after a flag becomes a practice question.
 - **Maths is displayed properly.** Maths written as `$...$` or `$$...$$` is rendered with KaTeX in notes, blurts and results.
+- **Saved as you type, and yours to keep.** Notes save automatically, including when you leave by a link. Guests can use everything without an account; **Sign in** in the header makes a username-and-password account (no email) so notes open on any device. A note can be shared with a friend by a 7-day code, or deleted.
 
 ### 2. Blurting
 
@@ -107,6 +108,13 @@ flowchart LR
 
 Each idea gets its own re-blurt date (boxes of 1, 3, 7, 14 and 30 days). A missed idea comes back tomorrow, and an idea counts as learned only after recalls on different days. "Your topics" on the home page shows ideas learned, ideas due and recall over time, and "Just the N due" starts a blurt of only those. A reminder can go into Google Calendar or any calendar app (.ics).
 
+### 6. Finding your way around
+
+- **Always know where you are.** The header links (Blurt, My notes, Play with a friend) mark the current section, and pages below them show a small breadcrumb trail above the title, such as *My notes / Photosynthesis*.
+- **Always a way out.** Every game screen has Quit, the browser's Back button leaves a game too (asking first if anything would be lost), and closing a tab with unsaved notes asks first. Missing pages and errors get their own pages with a way back.
+- **Waiting is never a blank screen.** Pages that load data show placeholder lines in the shape of what's coming. While the AI marks, the screen shows what is being checked (real counts), how the marking works and how long it has taken, rather than pretending to know how far along it is.
+- **Phones too.** Every page was checked at 375 px wide in light and dark mode with no sideways scrolling; on a phone the reading options fold behind one button and each blurt line's controls sit under it.
+
 ## Where to look for each judging criterion
 
 | Criterion | Where to look |
@@ -114,7 +122,7 @@ Each idea gets its own re-blurt date (boxes of 1, 3, 7, 14 and 30 days). A misse
 | **Innovation** | Marking that must quote the student's own notes; bluffing and peer feedback as revision; a simulated classmate written from your own notes with misconception-based mistakes; notes checked with a hint ladder; fair marking across different courses. |
 | **Impact** | Built on retrieval practice and spaced repetition (see [research](#the-research-behind-it)); works with any fact-based subject and any course; free to try with no sign-up; "have another go" before every answer; per-idea re-blurt schedule. |
 | **Technical execution** | [How the AI is kept honest](#how-the-ai-is-kept-honest) and [the measured accuracy](#does-the-marking-work): quote checks in code, scores computed in code, a second check on every missed idea, 58 unit tests and a live test endpoint. |
-| **Design and UX** | Hallmark design system ("Ink" theme) with light and dark modes, dyslexia font and high contrast; [screenshots](#features); results revealed in five stages. |
+| **Design and UX** | Hallmark design system ("Ink" theme): light mode in ink and teal, dark mode in neutral greys and periwinkle, plus dyslexia font and high contrast; [screenshots](#features); results revealed in five stages; [navigation, loading and phone layouts](#6-finding-your-way-around) designed to standard usability guidelines. |
 | **Presentation** | This README, the [60-second walkthrough](#try-it-in-60-seconds) and the live app. |
 
 ## How the AI is kept honest
@@ -182,7 +190,7 @@ Results vary a little between runs because the AI isn't fully deterministic.
 ## Safety, privacy and wording
 
 - **Age.** A one-time age question comes before any AI notes feature. Under-13s are turned away from notes and AI checks.
-- **No email needed.** Every visitor gets a guest session; guest notes last 30 days. An account needs only a username and password. Students can download or delete all their data with one button.
+- **No email needed.** Every visitor gets a guest session; guest notes last 30 days. An account needs only a username and password. On the Account page, students can download all their notes or delete all their data in one step, and each note can be deleted on its own.
 - **AI is disclosed on every screen**, and the privacy page lists every service that processes data.
 - **AI feedback is worded as feedback, not as a person.** Every AI prompt that writes student-facing text forbids first-person wording ("I think", "we") and personas (`src/lib/ai/voice.ts`), following the UK Department for Education's generative AI product safety standards. Simulated classmates are labelled as simulated wherever they appear.
 - **Rooms.** Codes are 6 letters (about 190 million combinations), and each address can try only 60 codes an hour, so rooms can't be found by guessing. Email addresses, links, handles and phone numbers are removed from player names. Rooms are deleted 12 hours after the last move.
@@ -251,7 +259,7 @@ npx tsc --noEmit  # type check
 **Project map**
 
 ```
-src/app/                   pages (home, /notes, /room, /sources, /privacy) and API routes
+src/app/                   pages (home, /notes, /room, /account, /sources, /privacy, not found, error, loading) and API routes
 src/components/game/       blurt editor, sketch pad, feedback panel, results, concept map
 src/components/notes/      notes editor, writing pad, checks, comparison
 src/components/site/       header, breadcrumbs, account, loading states
