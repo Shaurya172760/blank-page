@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Spinner } from "@/components/site/Loading";
 
 /**
  * "Disagree" on a mark. The report is kept (without who sent it) so marking mistakes can be
@@ -53,7 +54,7 @@ export function Disagree({ kind, topic, text, mark, evidence, label = "Disagree"
       <label className="sr-only" htmlFor={`why-${text.slice(0, 20)}`}>Why do you disagree?</label>
       <input id={`why-${text.slice(0, 20)}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
         placeholder="Anything to add? (optional)" className="field min-w-0 flex-1 py-1.5 text-sm" />
-      <button type="button" onClick={send} disabled={state === "sending"} className="btn btn-sm">{state === "sending" ? "Sending…" : "Send"}</button>
+      <button type="button" onClick={send} disabled={state === "sending"} className="btn btn-sm">{state === "sending" ? <><Spinner /> Sending…</> : "Send"}</button>
       <button type="button" onClick={() => setOpen(false)} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Cancel</button>
       {state === "error" && <p role="alert" className="w-full text-sm text-pen">That didn't send. Try again in a moment.</p>}
     </div>

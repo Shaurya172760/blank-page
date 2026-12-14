@@ -61,7 +61,7 @@ export function hashText(str: string, seed = 0): string {
 /** The key a sentence's check result is stored under: case, punctuation and spacing don't matter. */
 export const sentenceHash = (sentence: string) => hashText(normalize(sentence));
 
-/** All text a note holds, in order: typed blocks and confirmed handwriting transcriptions. */
+/** All text a note holds, in order: typed blocks and confirmed writing-pad transcriptions. */
 export function blocksText(blocks: { kind: string; text?: string }[]): string {
   return blocks.filter((b) => b.kind === "text" && b.text?.trim()).map((b) => b.text!.trim()).join("\n\n");
 }

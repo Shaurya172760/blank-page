@@ -5,7 +5,7 @@ import { redisFromEnv } from "@/lib/room/store";
 type Bucket = "check" | "transcribe" | "merge" | "retry" | "dispute" | "roomCreate" | "roomLookup" | "classmate";
 const RULES: Record<Bucket, { tokens: number; window: `${number} h` }> = {
   check: { tokens: 400, window: "1 h" }, // sentences checked per hour
-  transcribe: { tokens: 40, window: "1 h" }, // handwriting conversions per hour
+  transcribe: { tokens: 40, window: "1 h" }, // writing-pad conversions per hour
   merge: { tokens: 20, window: "1 h" }, // note merges per hour
   retry: { tokens: 120, window: "1 h" }, // "have another go" answers marked per hour
   dispute: { tokens: 60, window: "1 h" }, // "Disagree" reports per hour

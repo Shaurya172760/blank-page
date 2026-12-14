@@ -254,6 +254,7 @@ npx tsc --noEmit  # type check
 src/app/                   pages (home, /notes, /room, /sources, /privacy) and API routes
 src/components/game/       blurt editor, sketch pad, feedback panel, results, concept map
 src/components/notes/      notes editor, writing pad, checks, comparison
+src/components/site/       header, account, Back control, loading states
 src/lib/ai/                AI providers with fallbacks, and the wording rule for AI text
 src/lib/engine/verify.ts   quote checking
 src/lib/game/              concept index, marking, per-idea check, scores, schedule, classmates

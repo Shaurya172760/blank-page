@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchMe, meChanged, type Me } from "@/lib/site/me";
+import { AccountSkeleton } from "./Loading";
+import { Spinner } from "./Loading";
 
 /**
  * Signing in, making an account, signing out, and downloading or deleting your data.
@@ -49,7 +51,7 @@ export function AccountPanel() {
     setConfirmDelete(false); meChanged(); setDone("Everything was deleted."); load();
   };
 
-  if (!me) return <p className="text-muted">Loading…</p>;
+  if (!me) return <AccountSkeleton />;
 
   return (
     <div className="max-w-xl">
@@ -98,7 +100,7 @@ export function AccountPanel() {
               </fieldset>
             )}
             {authError && <p role="alert" className="text-sm">{authError}</p>}
-            <div><button type="submit" disabled={busy} className="btn btn-primary">{busy ? "One moment…" : auth === "register" ? "Make account" : "Sign in"}</button></div>
+            <div><button type="submit" disabled={busy} className="btn btn-primary">{busy ? <><Spinner /> One moment…</> : auth === "register" ? "Make account" : "Sign in"}</button></div>
             {me.kind === "guest" && <p className="text-xs text-muted">Notes you wrote as a guest on this device move into the account.</p>}
           </form>
         </section>

@@ -1,16 +1,16 @@
 "use client";
 
 import { startFocus, takeFocus } from "@/lib/game/focus";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gameGuard } from "@/lib/game/guard";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { GameFlow, type FlowMode } from "@/components/game/GameFlow";
 import { blocksText, keyText } from "@/lib/notes/text";
 import { loadSessions, removeSession, sessionProgress, timeUntil, type SavedSession } from "@/lib/game/reblurt";
+import { Spinner } from "@/components/site/Loading";
 
 function Home() {
-  const params = useSearchParams();
   const [mode, setMode] = useState<FlowMode | null>(null);
   const [initial, setInitial] = useState<Parameters<typeof GameFlow>[0]["initial"]>();
   const [sessions, setSessions] = useState<SavedSession[]>([]);
@@ -18,6 +18,9 @@ function Home() {
   const router = useRouter();
 
   useEffect(() => {
+    // Read from the address bar after load rather than useSearchParams, so the page itself is in
+    // the first HTML the server sends instead of appearing only once the scripts have run.
+    const params = new URLSearchParams(window.location.search);
     const all = loadSessions();
     setSessions(all);
     const id = params.get("reblurt");
@@ -37,7 +40,6 @@ function Home() {
         setMode("solo");
       }).catch(() => {});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startReblurt = (s: SavedSession) => {
@@ -133,7 +135,7 @@ function Home() {
             <p className="mt-2">Type, or write by hand with a pen or finger. Each sentence is checked against your textbook or trusted sites. A mistake gets a hint, not the answer, so you fix it yourself.</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link href="/notes" className="btn btn-primary">Open my notes</Link>
-              <button type="button" onClick={openSample} disabled={opening} className="btn">{opening ? "Opening…" : "Try a note with two mistakes"}</button>
+              <button type="button" onClick={openSample} disabled={opening} className="btn">{opening ? <><Spinner /> Opening…</> : "Try a note with two mistakes"}</button>
             </div>
           </div>
           <div className="border-t border-ink pt-5">
@@ -266,9 +268,5 @@ function Line({ no, children }: { no: string; children: React.ReactNode }) {
 }
 
 export default function Page() {
-  return (
-    <Suspense>
-      <Home />
-    </Suspense>
-  );
+  return <Home />;
 }

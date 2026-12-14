@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Concept, ConceptStatus, PlayerResult } from "@/lib/game/types";
 import { Disagree } from "./Disagree";
 import { MathText } from "@/components/MathText";
+import { Spinner } from "@/components/site/Loading";
 
 const LABEL: Record<ConceptStatus, string> = {
   covered: "Got it",
@@ -13,7 +14,7 @@ const LABEL: Record<ConceptStatus, string> = {
   unsure: "Not sure",
 };
 
-// One cell per concept, in the order of the notes. Teal only ever means "got it".
+// One cell per concept, in the order of the notes. The accent colour only ever means "got it".
 const CELL: Record<ConceptStatus, string> = {
   covered: "bg-accent border-accent",
   partial: "border-accent bg-[linear-gradient(90deg,var(--color-accent)_50%,transparent_50%)]",
@@ -107,7 +108,7 @@ export function ConceptMap({ concepts, result, topic, owners }: {
                         onKeyDown={(e) => { if (e.key === "Enter" && (r?.attempt ?? "").trim()) mark(c); }}
                         placeholder="What do you remember about this?" className="field min-w-0 flex-1" />
                       <button type="button" onClick={() => mark(c)} disabled={!r?.attempt?.trim() || r?.state === "marking"} className="btn btn-primary btn-sm">
-                        {r?.state === "marking" ? "Checking…" : "Check"}
+                        {r?.state === "marking" ? <><Spinner /> Checking…</> : "Check"}
                       </button>
                       <button type="button" onClick={() => set(c.id, { shown: true })} className="text-sm text-muted underline underline-offset-4 hover:text-ink">Just show me</button>
                     </div>

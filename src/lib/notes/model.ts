@@ -16,7 +16,7 @@ export const TextBlockSchema = z.object({
   id: z.string().max(40),
   kind: z.literal("text"),
   text: z.string().max(LIMITS.textBlock),
-  /** Set when this text was transcribed from a handwriting block and confirmed by the student. */
+  /** Set when this text was transcribed from a writing pad and confirmed by the student. */
   fromInk: z.string().max(40).optional(),
 });
 

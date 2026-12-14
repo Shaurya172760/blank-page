@@ -4,6 +4,7 @@ import { boardLabel } from "@/lib/notes/boards";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { NoteSummary } from "@/lib/notes/model";
+import { PickerSkeleton } from "@/components/site/Loading";
 
 /** Lets a player pick one of their notes, or a friend's shared note, for a game. */
 export function NotePicker({ value, onChange, label }: { value: string; onChange: (id: string, board: string | null) => void; label: string }) {
@@ -19,7 +20,7 @@ export function NotePicker({ value, onChange, label }: { value: string; onChange
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!notes) return <p className="text-sm text-muted">Loading your notes…</p>;
+  if (!notes) return <PickerSkeleton />;
   if (!notes.length) {
     return <p className="text-sm">You don't have notes long enough to play with yet. <Link href="/notes" className="font-semibold underline">Write some notes</Link>, then come back.</p>;
   }

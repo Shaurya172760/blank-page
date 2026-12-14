@@ -58,10 +58,6 @@ export function roomStore(): RoomStore {
   return r ? new RedisStore(r) : new MemoryStore();
 }
 
-export function storeKind() {
-  return redisFromEnv() ? "redis" : "memory";
-}
-
 /** Writes, reads and deletes a short-lived key to prove the database answers. */
 export async function storeCheck(): Promise<{ kind: string; ok: boolean; ms?: number; error?: string }> {
   const r = redisFromEnv();

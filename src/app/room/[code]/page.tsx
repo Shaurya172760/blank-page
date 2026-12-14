@@ -6,7 +6,6 @@ import type { PeerCheck } from "@/lib/game/types";
 import type { RoomView } from "@/lib/room/room";
 import { clearSeat, loadSeat, saveSeat, type Seat } from "@/lib/room/seat";
 import { QuitButton } from "@/components/game/QuitButton";
-import { usePrefs } from "@/lib/game/prefs";
 import { Mascot } from "@/components/game/Mascot";
 import { Timer } from "@/components/game/Timer";
 import { ClaimEditor, type DraftClaim } from "@/components/game/ClaimEditor";
@@ -16,11 +15,12 @@ import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
 import { NotesCompare } from "@/components/notes/NotesCompare";
 import { BackLink } from "@/components/site/BackLink";
+import { MARKING_STEPS, RoomSkeleton, WaitingPanel, WorkingPanel } from "@/components/site/Loading";
+import { Spinner } from "@/components/site/Loading";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
   const code = raw.toUpperCase();
-  const { prefs } = usePrefs();
   const [seat, setSeat] = useState<Seat | null>(null);
   const [checkedSeat, setCheckedSeat] = useState(false);
   const [view, setView] = useState<RoomView | null>(null);
@@ -96,7 +96,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
-  if (!checkedSeat) return null;
+  if (!checkedSeat) return <RoomSkeleton code={code} />;
 
   // ---------------------------------------------------------------- not in this room yet: join
   if (!seat) {
@@ -116,17 +116,17 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
         )}
         {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
         {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-        <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? (peek?.whose === "both" ? "Merging your notes…" : "Joining…") : "Join the game"}</button>
+        <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? <><Spinner /> {peek?.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join the game"}</button>
       </section>
     );
   }
 
   if (!view) {
     return (
-      <section className="mx-auto max-w-md py-10">
-        <Mascot mood="thinking" say={error ?? "Opening the room…"} />
-        {error && <Link href="/room" className="mt-4 inline-block font-semibold underline">Back to rooms</Link>}
-      </section>
+      <>
+        <RoomSkeleton code={code} error={error} />
+        {error && <div className="mx-auto mt-4 max-w-3xl"><Link href="/room" className="btn no-underline">Back to rooms</Link></div>}
+      </>
     );
   }
 
@@ -198,7 +198,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
           <h1 className="text-3xl font-semibold">{view.topic}</h1>
           <p className="text-ink-soft">Write everything you remember. {partner.name} is writing too, separately.</p>
           <div className="mt-3">
-            <Timer seconds={view.timer} untimed={prefs.untimed} running startedAt={view.startedAt} clockOffset={clockOffset}
+            <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset}
               label="Time left for both of you" onExpire={() => (canLock ? lockIn() : setTimeUp(true))} />
             {timeUp && (
               <p role="alert" className="mt-2 rounded-input border border-pen bg-pen-wash p-2 text-sm">
@@ -224,12 +224,11 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
 
       {view.phase === "writing" && you.submitted && (
         <div>
-          <Mascot mood="thinking" say={<>Locked in. Waiting for {partner.name} to finish writing…</>} />
-          {view.timer > 0 && (
-            <div className="mt-4">
-              <Timer seconds={view.timer} untimed={false} running startedAt={view.startedAt} clockOffset={clockOffset} label={`${partner.name}’s time left`} />
-            </div>
-          )}
+          <WaitingPanel say={<>Locked in. Waiting for {partner.name} to finish writing.</>}>
+            {view.timer > 0 && (
+              <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset} label={`${partner.name}’s time left`} />
+            )}
+          </WaitingPanel>
         </div>
       )}
 
@@ -240,15 +239,17 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
           <div className="mt-4"><PeerCheckPanel partnerName={partner.name} claims={view.partnerClaims} check={check} setCheck={setCheck} bluffLab={view.bluffLab} disabled={busy} /></div>
           {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
           <button type="button" disabled={busy || !!checkProblem(check)} onClick={() => act({ action: "check", check })} className="btn btn-primary btn-lg mt-6 disabled:opacity-50">
-            {busy ? "Sending…" : "Send my feedback"}
+            {busy ? <><Spinner /> Sending…</> : "Send my feedback"}
           </button>
         </div>
       )}
 
-      {view.phase === "waiting-check" && <Mascot mood="thinking" say={<>Feedback sent. Waiting for {partner.name} to finish theirs…</>} />}
+      {view.phase === "waiting-check" && <WaitingPanel say={<>Feedback sent. Waiting for {partner.name} to finish theirs.</>} />}
 
       {view.phase === "judging" && (
-        <div className="flex flex-col items-center py-10"><Mascot mood="thinking" size={120} say="Both markings are in. Checking every claim against your notes…" /></div>
+        <WorkingPanel title="Both sets of feedback are in. Checking every line against the notes" typical="It usually takes 10 to 30 seconds."
+          facts={[`Both blurts and both sets of feedback`, view.whose === "both" ? "Both sets of notes, merged" : `${view.whose === "host" ? view.players[0].name : view.players[1].name}’s notes`]}
+          steps={MARKING_STEPS} />
       )}
 
       {view.phase === "error" && (

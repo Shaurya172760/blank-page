@@ -6,25 +6,18 @@ import type { PeerCheck, PlayerSubmission, SourceMap, Verdict } from "@/lib/game
 import { DEMO_PACKS, friendSubmission, type DemoPack } from "@/lib/game/demo-packs";
 import { BAKED } from "@/lib/game/demo-baked";
 import { assemble } from "@/lib/game/assemble";
-import { usePrefs } from "@/lib/game/prefs";
 import { Mascot } from "./Mascot";
-import { Timer } from "./Timer";
+import { Timer, TIMERS } from "./Timer";
 import { ClaimEditor, type DraftClaim } from "./ClaimEditor";
 import { checkProblem, PeerCheckPanel } from "./PeerCheckPanel";
 import { VerdictReveal } from "./VerdictReveal";
 import { NotesLoader } from "./NotesLoader";
 import type { Classmate } from "@/lib/game/classmate";
 import { gameGuard } from "@/lib/game/guard";
+import { MARKING_STEPS, Spinner, WorkingPanel } from "@/components/site/Loading";
 
 export type FlowMode = "solo" | "demo";
 type Step = "setup" | "write" | "check" | "judging" | "verdict";
-
-const TIMERS = [
-  { label: "90 s", secs: 90 },
-  { label: "3 min", secs: 180 },
-  { label: "5 min", secs: 300 },
-  { label: "10 min", secs: 600 },
-];
 
 export async function fetchSourceMap(notes: string): Promise<SourceMap> {
   const r = await fetch("/api/sourcemap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ notes }) });
@@ -38,7 +31,6 @@ export function GameFlow({ mode, initial, onExit }: {
   initial?: { packId?: string; topic?: string; notes?: string; sourceMap?: SourceMap };
   onExit: () => void;
 }) {
-  const { prefs } = usePrefs();
   const [step, setStep] = useState<Step>(initial?.notes || initial?.packId ? "write" : "setup");
   const [pack, setPack] = useState<DemoPack | null>(initial?.packId ? DEMO_PACKS.find((p) => p.id === initial.packId) ?? null : null);
   const [topic, setTopic] = useState(initial?.topic ?? pack?.title ?? "");
@@ -233,20 +225,20 @@ export function GameFlow({ mode, initial, onExit }: {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-pill px-3 py-1 text-sm font-semibold ${sourceMap ? "bg-tick-wash text-tick" : mapError ? "bg-pen-wash text-pen" : "bg-paper-2 text-ink-soft"}`} role="status">
-            {sourceMap ? `Notes locked and indexed (${conceptCount} concepts hidden)` : mapError ? `Couldn’t index notes: ${mapError}` : "Notes locked. Indexing…"}
+            {sourceMap ? `Notes locked and indexed (${conceptCount} concepts hidden)` : mapError ? `Couldn’t index notes: ${mapError}` : <><Spinner /> Notes locked. Indexing…</>}
           </span>
           {mapError && <button type="button" onClick={() => startIndexing(notes, pack)} className="btn btn-sm">Try again</button>}
         </div>
         {mode === "solo" && withClassmate && (
           <p className="mt-3 text-sm text-ink-soft" role="status">
-            {classmateNote ?? (classmate ? `${classmate.name}, a simulated classmate, is writing too.` : "Writing your simulated classmate…")}
+            {classmateNote ?? (classmate ? `${classmate.name}, a simulated classmate, is writing too.` : <><Spinner /> Writing your simulated classmate…</>)}
           </p>
         )}
         <h1 id="write-h" className="mt-5 text-[length:var(--text-3xl)]">{topic || "Your topic"}</h1>
         <p className="mt-2 text-ink-soft">Write everything you remember. Facts, steps, causes, examples. No peeking.</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {!prefs.untimed && TIMERS.map((t) => (
+          {TIMERS.map((t) => (
             <button key={t.secs} type="button" aria-pressed={timer === t.secs} onClick={() => setTimer(t.secs)}
               className="chip">{t.label}</button>
           ))}
@@ -257,7 +249,7 @@ export function GameFlow({ mode, initial, onExit }: {
             </label>
           )}
         </div>
-        <div className="mt-3"><Timer key={timer} seconds={timer} untimed={prefs.untimed} running onExpire={() => setTimeUp(true)} /></div>
+        <div className="mt-3"><Timer key={timer} seconds={timer} running onExpire={() => setTimeUp(true)} /></div>
         {timeUp && <p className="mt-2 text-sm font-semibold text-pen" role="status">Time’s up! Finish your sentence, tag your bluff and lock in.</p>}
 
         {bluffLab && (
@@ -318,11 +310,22 @@ export function GameFlow({ mode, initial, onExit }: {
 
   if (step === "judging") {
     return (
-      <section className="mx-auto flex max-w-xl flex-col items-center py-16" aria-live="polite">
-        <Mascot mood="thinking" size={120} say={mode === "solo" && withClassmate && !classmate && !classmateNote ? "Waiting for your simulated classmate to finish writing…" : "Checking every claim against your notes…"} />
-        <p className="mt-6 text-sm text-ink-soft">Every verdict has to quote your notes, so this takes a few seconds.</p>
-        <div className="mt-6"><QuitButton label="Stop and go home" dirty={false} onQuit={onExit} confirm="" /></div>
-      </section>
+      mode === "solo" && withClassmate && !classmate && !classmateNote ? (
+        <WorkingPanel key="classmate" title="Your simulated classmate is still writing" typical="It usually takes under 10 seconds."
+          facts={[`${claims.filter((c) => c.text.trim()).length} of your lines, locked in`]}>
+          <QuitButton label="Stop and go home" dirty={false} onQuit={onExit} confirm="" />
+        </WorkingPanel>
+      ) : (
+        <WorkingPanel key="marking" title="Checking every line against your notes" typical="It usually takes 10 to 30 seconds."
+          facts={[
+            `${claims.filter((c) => c.text.trim()).length} of your lines`,
+            ...(friend ? [`${friend.claims.length} of ${friend.name}’s lines, and your feedback on them`] : []),
+            ...(sourceMap ? [`${sourceMap.concepts.length} ideas from your notes`] : []),
+          ]}
+          steps={MARKING_STEPS}>
+          <QuitButton label="Stop and go home" dirty={false} onQuit={onExit} confirm="" />
+        </WorkingPanel>
+      )
     );
   }
 

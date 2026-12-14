@@ -2,13 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/** The time limits a blurt can have, solo or in a room. */
+export const TIMERS = [
+  { label: "90 s", secs: 90 },
+  { label: "3 min", secs: 180 },
+  { label: "5 min", secs: 300 },
+  { label: "10 min", secs: 600 },
+];
+
 /**
- * Countdown bar that pulses in the last 15 seconds; a calm stopwatch in untimed mode.
+ * Countdown bar that pulses in the last 15 seconds; a calm stopwatch when there is no time limit (0 seconds).
  * With `startedAt` (a server timestamp) every player counts down from the same moment:
  * `clockOffset` is server time minus this device's time, so a wrong device clock doesn't matter.
  */
-export function Timer({ seconds, untimed, running, onExpire, startedAt, clockOffset = 0, label = "Time left" }: {
-  seconds: number; untimed: boolean; running: boolean; onExpire?: () => void;
+export function Timer({ seconds, running, onExpire, startedAt, clockOffset = 0, label = "Time left" }: {
+  seconds: number; running: boolean; onExpire?: () => void;
   startedAt?: number | null; clockOffset?: number; label?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
@@ -29,18 +37,18 @@ export function Timer({ seconds, untimed, running, onExpire, startedAt, clockOff
   const expire = useRef(onExpire);
   expire.current = onExpire;
   useEffect(() => {
-    if (!untimed && seconds > 0 && left === 0 && !fired.current) {
+    if (seconds > 0 && left === 0 && !fired.current) {
       fired.current = true;
       expire.current?.();
     }
-  }, [left, untimed, seconds]);
+  }, [left, seconds]);
 
   const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-  if (untimed || seconds === 0) {
+  if (seconds === 0) {
     return (
       <div className="flex items-center justify-between text-sm text-ink-soft" aria-label="Stopwatch">
-        <span>Untimed. Take as long as you need.</span>
+        <span>No time limit. Take as long as you need.</span>
         <span className="tabular-nums">{fmt(elapsed)}</span>
       </div>
     );

@@ -114,7 +114,6 @@ li:hover > .chip-quiet, li:focus-within > .chip-quiet { border-color: var(--colo
 /* A section of the page: no box, an ink rule over it. */
 .sheet { border-top: var(--rule-hair) solid var(--color-rule-ink); padding-left: 0 !important; padding-right: 0 !important; }
 /* A ruled line: lines of a page, not boxes. The list that holds them opens on an ink rule. */
-.sheet-flat { border-bottom: var(--rule-hair) solid var(--color-rule); padding-left: 0; padding-right: 0; }
 .ruled { border-top: var(--rule-hair) solid var(--color-rule-ink); }
 .ruled > * { border-bottom: var(--rule-hair) solid var(--color-rule); }
 
@@ -145,8 +144,29 @@ a:hover { text-decoration-color: var(--color-accent); }
 @keyframes pulse-bar { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .pulse-bar { animation: pulse-bar 1s ease-in-out infinite; }
 
+/* ---------- Loading ----------
+   Skeleton bars in the page's own paper tone; they breathe (opacity only) and hold still for
+   reduced motion. The indeterminate bar slides (transform only). The spinner sits beside a busy
+   button's label and only appears after 200ms, so quick actions never flicker. */
+.sk { display: block; border-radius: var(--radius-pill); background: var(--color-paper-3); animation: sk-breathe 1.6s var(--ease-in-out) infinite; }
+[data-mode="dark"] .sk { background: var(--color-rule); }
+.sk-sm { height: 0.625rem; }
+.sk-md { height: 0.875rem; }
+.sk-lg { height: 1.25rem; }
+.sk-xl { height: 2.5rem; border-radius: var(--radius-card); }
+@keyframes sk-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.progress-track { position: relative; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-rule); }
+.progress-run { position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: inherit; background: var(--color-ink); animation: progress-run 1.4s var(--ease-in-out) infinite; }
+@keyframes progress-run { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.spinner { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; vertical-align: -0.1em; opacity: 0; animation: spinner-in 1ms 200ms forwards, spinner-turn 0.8s linear infinite; }
+@keyframes spinner-in { to { opacity: 1; } }
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   .pulse-bar { animation: none; }
+  .sk { animation: none; }
+  .progress-run { animation: none; width: 100%; opacity: 0.35; }
+  .spinner { animation: spinner-in 1ms 200ms forwards; border-right-color: currentColor; opacity: 0; }
   .timer-fill, .btn, .chip, .field { transition: none; }
 }
 
@@ -239,4 +259,4 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-pressed-edge: var(--color-hc-ink);
 }
 .high-contrast .chip, .high-contrast .btn, .high-contrast .field { border-width: 2px; }
-.high-contrast .sheet-flat, .high-contrast .ruled > * { border-bottom-width: 2px; }
+.high-contrast .ruled > * { border-bottom-width: 2px; }

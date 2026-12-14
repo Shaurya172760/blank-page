@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { addToNotes, startFocus } from "@/lib/game/focus";
 import type { Concept, SourceMap } from "@/lib/game/types";
+import { Spinner } from "@/components/site/Loading";
 
 /** "Blurt just these" and, optionally, "Add to my notes" for a list of concepts. */
 export function GapActions({ map, notes, ids, topic, noteId, addLabel }: {
@@ -33,7 +34,7 @@ export function GapActions({ map, notes, ids, topic, noteId, addLabel }: {
       <button type="button" onClick={() => startFocus(topic, notes, map, ids)} className="btn btn-sm">
         Blurt just {ids.length === 1 ? "this one" : `these ${ids.length}`}
       </button>
-      {addLabel && !added && <button type="button" onClick={add} disabled={busy} className="btn btn-sm">{busy ? "Adding…" : addLabel}</button>}
+      {addLabel && !added && <button type="button" onClick={add} disabled={busy} className="btn btn-sm">{busy ? <><Spinner /> Adding…</> : addLabel}</button>}
       {added && (
         <p className="text-sm" role="status">
           {added.created ? "Saved as a new note." : "Added to the end of your notes."}{" "}

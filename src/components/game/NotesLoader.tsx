@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MAX_NOTES_CHARS } from "@/lib/limits";
 import { DEMO_PACKS } from "@/lib/game/demo-packs";
+import { Spinner } from "@/components/site/Loading";
 
 /** Paste notes, drop/upload a PDF, Word or text file (read on the device), or pick a demo pack. */
 export function NotesLoader({ topic, setTopic, notes, setNotes, onPack }: {
@@ -55,7 +56,7 @@ export function NotesLoader({ topic, setTopic, notes, setNotes, onPack }: {
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor="notes" className="block font-semibold">Your notes</label>
           <label className="btn btn-sm cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus">
-            {reading ? "Reading file…" : "Upload PDF, Word or text"}
+            {reading ? <><Spinner /> Reading file…</> : "Upload PDF, Word or text"}
             <input type="file" className="sr-only" disabled={reading}
               accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
               onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />

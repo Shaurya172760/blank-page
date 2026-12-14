@@ -13,6 +13,7 @@ import { InkBlockEditor } from "./InkBlockEditor";
 import { AgeGate } from "./AgeGate";
 import { MathText } from "@/components/MathText";
 import { hasMath } from "@/lib/text/math";
+import { Bar, NoteEditorSkeleton, Spinner } from "@/components/site/Loading";
 
 type Status = "ok" | "flag" | "not_checkable" | "unconfirmed" | "noise";
 interface Check {
@@ -306,7 +307,7 @@ export function NoteEditor({ id }: { id: string }) {
   };
 
   if (loadError) return <div className="mx-auto max-w-3xl"><p role="alert" className="sheet p-5">{loadError}</p><Link href="/notes" className="btn mt-4">Back to my notes</Link></div>;
-  if (!note) return <p className="text-muted">Opening your note…</p>;
+  if (!note) return <NoteEditorSkeleton />;
 
   const marksFor = (b: TextBlock): Mark[] =>
     flags.filter((f) => f.blockId === b.id).map((f, i) => {
@@ -321,7 +322,7 @@ export function NoteEditor({ id }: { id: string }) {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={goBack} disabled={leaving} className="btn btn-sm">{leaving ? "Saving…" : "Back to my notes"}</button>
+          <button type="button" onClick={goBack} disabled={leaving} className="btn btn-sm">{leaving ? <><Spinner /> Saving…</> : "Back to my notes"}</button>
           <p className="text-sm text-muted" role="status">
             {!mine ? `Shared by ${note.ownerName}. You can read and blurt from it.` : save === "saved" ? "Saved" : save === "saving" ? "Saving…" : save === "unsaved" ? "Unsaved changes" : saveError}
           </p>
@@ -369,7 +370,7 @@ export function NoteEditor({ id }: { id: string }) {
               <InkBlockEditor block={b as InkBlock} disabled={!mine} onChange={setBlock} onRemove={() => removeBlock(b.id)} onConvert={(png) => doConvert(b.id, png)} />
               {convert?.blockId === b.id && (
                 <div className="sheet mt-3 p-4" aria-live="polite">
-                  {convert.busy ? <p>Reading what you wrote…</p> : convert.error ? (
+                  {convert.busy ? (<div aria-busy="true"><p className="flex items-center gap-2" role="status"><Spinner /> Reading what you wrote…</p><div className="mt-3 grid gap-2" aria-hidden><Bar w={92} /><Bar w={74} /><Bar w={83} /></div></div>) : convert.error ? (
                     <p role="alert">{convert.error} <button type="button" onClick={() => setConvert(null)} className="underline">Close</button></p>
                   ) : (
                     <>

@@ -108,7 +108,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         {claims.map((c, i) => {
           const isBluff = bluffKey === c.key;
           return (
-            <li key={c.key} className={`flex items-start gap-3 py-3 ${isBluff ? "bg-paper-2" : ""}`}>
+            <li key={c.key} className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${isBluff ? "bg-paper-2" : ""}`}>
               <span className="line-no mt-1 w-7 shrink-0 text-right">{String(i + 1).padStart(2, "0")}</span>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -126,7 +126,9 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
               />
               {hasMath(c.text) && <p className="mt-1 border-l-2 border-rule pl-3 text-ink-soft" aria-label="How your maths looks"><MathText text={c.text} /></p>}
               </div>
-              {isNoise(c.text) && <span id={`short-${c.key}`} className="mt-1 shrink-0 text-xs text-muted">too short to check</span>}
+              {/* On a phone the line's controls drop under it, so the line keeps the full width. */}
+              <div className="flex w-full flex-wrap items-center gap-2 pl-10 sm:w-auto sm:pl-0">
+              {isNoise(c.text) && <span id={`short-${c.key}`} className="shrink-0 text-xs text-muted">too short to check</span>}
               {!isBluff && (
                 <button type="button" aria-pressed={!!c.unsure} onClick={() => toggleUnsure(c.key)} disabled={disabled}
                   title="Tag lines you're guessing. Lines you were sure of but got wrong come first in your results."
@@ -143,6 +145,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
               <button type="button" onClick={() => remove(c.key)} disabled={disabled} className="shrink-0 rounded-pill px-2 py-1 text-ink-soft hover:bg-pen-wash hover:text-pen active:bg-pen-wash" aria-label={`Delete claim ${i + 1}`}>
                 ✕
               </button>
+              </div>
             </li>
           );
         })}

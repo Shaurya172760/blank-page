@@ -3,14 +3,13 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 export interface Prefs {
-  untimed: boolean;
   dyslexic: boolean;
   highContrast: boolean;
   /** null follows the device's light or dark setting. */
   theme: "light" | "dark" | null;
 }
 
-const DEFAULT: Prefs = { untimed: false, dyslexic: false, highContrast: false, theme: null };
+const DEFAULT: Prefs = { dyslexic: false, highContrast: false, theme: null };
 
 const systemDark = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 export const isDark = (p: Prefs) => (p.theme ? p.theme === "dark" : !!systemDark());
@@ -26,8 +25,10 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
-      // The untimed switch was removed from the header, so an old saved "untimed" is ignored.
-      if (saved) setPrefs({ ...DEFAULT, ...JSON.parse(saved), untimed: false });
+      if (saved) {
+        const p = JSON.parse(saved);
+        setPrefs({ dyslexic: !!p.dyslexic, highContrast: !!p.highContrast, theme: p.theme === "light" || p.theme === "dark" ? p.theme : null });
+      }
     } catch {}
   }, []);
   useEffect(() => {

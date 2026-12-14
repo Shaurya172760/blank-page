@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NoteSummary } from "@/lib/notes/model";
 import { AgeGate } from "./AgeGate";
+import { NotesHomeSkeleton } from "@/components/site/Loading";
 
 import type { Me } from "@/lib/site/me";
 
@@ -43,7 +44,8 @@ export function NotesHome() {
     setCode(""); load();
   };
 
-  if (!me || !notes) return <p className="text-muted">{error || "Loading your notes…"}</p>;
+  if (error && (!me || !notes)) return <p role="alert" className="mx-auto max-w-4xl sheet p-5">{error}</p>;
+  if (!me || !notes) return <NotesHomeSkeleton />;
   const needsAge = me.ageBand === null;
 
   return (

@@ -9,11 +9,12 @@ import { saveSeat } from "@/lib/room/seat";
 import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
 import { CODE_LENGTH } from "@/lib/room/code";
+import { TIMERS } from "@/components/game/Timer";
 import { BackLink } from "@/components/site/BackLink";
+import { Spinner } from "@/components/site/Loading";
 
 type Whose = "host" | "guest" | "both";
 
-const TIMERS = [{ label: "90 s", secs: 90 }, { label: "3 min", secs: 180 }, { label: "5 min", secs: 300 }, { label: "10 min", secs: 600 }];
 
 export default function RoomLobby() {
   const router = useRouter();
@@ -117,7 +118,7 @@ export default function RoomLobby() {
             </label>
           </div>
           <button type="button" onClick={create} disabled={!!busy || (whose !== "guest" && fromNote && !noteId)} className="btn btn-primary btn-lg mt-5">
-            {busy === "create" ? "Reading your notes…" : "Create room"}
+            {busy === "create" ? <><Spinner /> Reading your notes…</> : "Create room"}
           </button>
         </section>
 
@@ -135,7 +136,7 @@ export default function RoomLobby() {
           )}
           {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
           <button type="button" onClick={join} disabled={!!busy || code.length !== CODE_LENGTH || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
-            {busy === "join" ? (peek && peek.whose === "both" ? "Merging your notes…" : "Joining…") : "Join"}
+            {busy === "join" ? <><Spinner /> {peek && peek.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join"}
           </button>
         </section>
       </div>
