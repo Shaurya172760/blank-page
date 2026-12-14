@@ -67,6 +67,12 @@ export default function RoomLobby() {
     } catch (e) { setError((e as Error).message); setBusy(null); }
   };
 
+  const joinButton = (extra: string) => (
+    <button type="button" onClick={join} disabled={!!busy || code.length !== CODE_LENGTH || (!!peek && peek.whose !== "host" && !joinNoteId)} className={`btn btn-primary ${extra}`}>
+      {busy === "join" ? <><Spinner /> {peek && peek.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join"}
+    </button>
+  );
+
   return (
     <div className="mx-auto max-w-5xl">
       <Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." />
@@ -123,8 +129,13 @@ export default function RoomLobby() {
         <section aria-labelledby="join-h" className="sheet h-fit p-6">
           <h2 id="join-h" className="text-2xl font-semibold">Join a room</h2>
           <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
-          <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH))}
-            placeholder="ABCDEF" autoComplete="off" className="field mt-1 w-full max-w-[14ch] text-2xl font-semibold tracking-[0.12em]" />
+          {/* The code and the Join button sit on one line at the same height; when the host asks for
+              the guest's notes, the note picker comes first and Join moves under it. */}
+          <div className="mt-1 flex items-stretch gap-2">
+            <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH))}
+              placeholder="ABCDEF" autoComplete="off" className="field min-h-0! h-11 w-full max-w-[12ch] py-0 text-xl font-semibold tracking-[0.12em]" />
+            {!(peek && peek.whose !== "host") && joinButton("h-11 min-h-0!")}
+          </div>
           {peek && peek.whose !== "host" && (
             <div className="mt-4">
               <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
@@ -133,9 +144,7 @@ export default function RoomLobby() {
             </div>
           )}
           {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
-          <button type="button" onClick={join} disabled={!!busy || code.length !== CODE_LENGTH || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">
-            {busy === "join" ? <><Spinner /> {peek && peek.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join"}
-          </button>
+          {peek && peek.whose !== "host" && joinButton("mt-5")}
         </section>
       </div>
     </div>

@@ -33,6 +33,7 @@
   --color-bluff-wash: var(--color-paper-2);
   --color-ink-soft: var(--color-muted);
   --color-ghost: var(--color-muted);
+  --color-mascot-rule: var(--color-rule);
   --color-margin: oklch(70% 0.11 22); /* the red margin line of exercise-book paper, drawn only on the mascot */
   --color-field: oklch(62% 0 0);
   --color-card: var(--color-paper);
@@ -212,6 +213,7 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-focus: oklch(88.9% 0.033 269);
   --color-error: oklch(72% 0.12 27);
   --color-margin: oklch(60% 0.09 22);
+  --color-mascot-rule: oklch(52% 0 0); /* the mascot's ruled lines, lighter so they show on dark paper */
   --color-success: oklch(74% 0.09 150);
   --shadow-card: none;
   --color-hc-paper: oklch(8% 0 0);

@@ -16,7 +16,7 @@ export function Mascot({ mood = "idle", say, size = 56 }: { mood?: Mood; say?: R
         <path d="M10 6 H56 L72 22 V84 a4 4 0 0 1 -4 4 H10 a4 4 0 0 1 -4 -4 V10 a4 4 0 0 1 4 -4 Z" fill="var(--color-card)" stroke="var(--color-ink)" strokeWidth="2.5" />
         <path d="M56 6 V18 a4 4 0 0 0 4 4 H72" fill="var(--color-paper-3)" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round" />
         {/* ruled lines */}
-        {[62, 70, 78].map((y) => <line key={y} x1="14" x2="64" y1={y} y2={y} stroke="var(--color-rule)" strokeWidth="1.5" />)}
+        {[62, 70, 78].map((y) => <line key={y} x1="14" x2="64" y1={y} y2={y} stroke="var(--color-mascot-rule)" strokeWidth="1.5" />)}
         <line x1="18" x2="18" y1="8" y2="86" stroke="var(--color-margin)" strokeWidth="1.6" />
 
         {mood === "idle" && (<>
