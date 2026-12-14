@@ -6,7 +6,7 @@ import { clientKey, spend } from "@/lib/notes/limit";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const Body = z.object({ topic: z.string().max(120).default(""), notes: z.string().min(80).max(20000) });
+const Body = z.object({ topic: z.string().max(120).default(""), notes: z.string().min(80).max(250_000) });
 
 export async function POST(req: Request) {
   const b = Body.safeParse(await req.json().catch(() => null));
