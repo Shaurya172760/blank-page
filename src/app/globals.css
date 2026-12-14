@@ -1,12 +1,12 @@
 /* Hallmark · shape: app screens + a short home · genre: editorial · theme: Ink (deal 1/3, seed recall-peer-review-students-write-57ac·d851fbee·2026-12-11·r0) · redesign: full
  * hero: Settled, head left, a checked note over a marked blurt right · nav: wordmark left, reading options right, an ink rule under · footer: none (an app shell) · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
- * axes: light/grotesk-sans/chromatic-teal · modes: light+dark · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+ * axes: light/grotesk-sans/chromatic-teal · modes: light+dark (dark re-derived from the teal anchor) · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V (one colour), the marked page carries the screen in type and rules instead */
 /* Hallmark · waive 22 · ink and greys at zero chroma · a marked page is printed in plain black */
 /* Hallmark · waive 39b · input.field on /room · the 4-letter room code is set at text-2xl so it reads at a glance; the field grows with it */
 /* Hallmark · waive 79 · / at 1440x900 · the hero is centred in the screen; the space above and below it is equal, by design */
 /* Hallmark · waive 23 · / at 1280x800 · teal is only the Supported tag and the quote rule; the measured share is the ink head and ink button, which are text colour, not accent */
-/* Hallmark · answered 41 · sloplint can't follow --color-fill to its value; measured: paper on fill 13.4:1 dark, 16:1 light */
+/* Hallmark · answered 41 · sloplint can't follow --color-fill to its value; measured: paper on fill 14.2:1 dark, 16:1 light; dark field edge 3.3:1 on paper */
 /* Hallmark · answered dark weight · Epilogue ships as static 400/600/700 files, so dark body text stays 400 instead of dropping to 350 */
 /* Hallmark · kept: Page the mascot · the product spec names it; redrawn in plain ink with one teal pencil */
 @import "tailwindcss";
@@ -169,28 +169,32 @@ a:hover { text-decoration-color: var(--color-accent); }
    dark screen gets one bright thing (the primary action), not a row of white pills. */
 [data-mode="dark"] {
   color-scheme: dark;
-  --color-paper: oklch(16.5% 0.006 100);
-  --color-paper-2: oklch(19.5% 0.006 100);
-  --color-paper-3: oklch(22.5% 0.007 100);
-  --color-ink: oklch(93% 0.004 100);
-  --color-ink-2: oklch(83% 0.004 100);
-  --color-muted: oklch(68% 0.004 100);
-  --color-rule: oklch(30% 0.006 100);
-  --color-rule-2: oklch(25% 0.006 100);
-  --color-rule-ink: oklch(58% 0.004 100);
-  --color-field: oklch(50% 0.004 100);
-  --color-fill: oklch(88% 0.004 100);
-  --color-fill-hover: oklch(93% 0.004 100);
-  --color-pressed-bg: oklch(33% 0.01 100);
-  --color-pressed-ink: oklch(93% 0.004 100);
-  --color-pressed-edge: oklch(93% 0.004 100);
-  --color-accent: oklch(70% 0.075 188);
-  --color-accent-ink: oklch(16.5% 0.006 100);
-  --color-accent-soft: oklch(30% 0.045 190);
-  --color-accent-soft-ink: oklch(88% 0.05 190);
-  --color-focus: oklch(72% 0.08 188);
-  --color-error: oklch(70% 0.13 27);
-  --color-success: oklch(72% 0.1 150);
+  /* Re-derived from the light tokens, Hallmark dark recipe: every neutral carries the teal anchor
+     (hue 190) at a whisper of chroma, so the one colour sits in the same cool family as the page
+     instead of glowing cyan on a warm black. Elevation steps lighter; the accent loses chroma and
+     gains lightness so it doesn't glare. */
+  --color-paper: oklch(17% 0.009 200);
+  --color-paper-2: oklch(20.5% 0.01 200);
+  --color-paper-3: oklch(23.5% 0.011 200);
+  --color-ink: oklch(94% 0.006 190);
+  --color-ink-2: oklch(84% 0.007 190);
+  --color-muted: oklch(70% 0.008 190);
+  --color-rule: oklch(31% 0.01 200);
+  --color-rule-2: oklch(26% 0.01 200);
+  --color-rule-ink: oklch(58% 0.009 195);
+  --color-field: oklch(51% 0.01 195);
+  --color-fill: oklch(90% 0.008 190);
+  --color-fill-hover: oklch(95% 0.006 190);
+  --color-pressed-bg: oklch(32% 0.02 190);
+  --color-pressed-ink: oklch(95% 0.006 190);
+  --color-pressed-edge: oklch(70% 0.04 188);
+  --color-accent: oklch(72% 0.06 182);
+  --color-accent-ink: oklch(17% 0.009 200);
+  --color-accent-soft: oklch(28% 0.03 186);
+  --color-accent-soft-ink: oklch(88% 0.045 180);
+  --color-focus: oklch(76% 0.07 182);
+  --color-error: oklch(72% 0.12 27);
+  --color-success: oklch(74% 0.09 150);
   --shadow-card: none;
   --color-hc-paper: oklch(8% 0 0);
   --color-hc-ink: oklch(98% 0 0);
@@ -198,6 +202,10 @@ a:hover { text-decoration-color: var(--color-accent); }
 }
 /* Structural ink rules soften on dark; the Tailwind utility follows the same token. */
 [data-mode="dark"] .border-ink { border-color: var(--color-rule-ink); }
+/* Dark: fields and the reading-option chips sit one step lighter than the page, so they read as wells, not holes. */
+[data-mode="dark"] .field:not(:disabled) { background: var(--color-paper-2); }
+[data-mode="dark"] .chip:not([aria-pressed="true"]):not([aria-checked="true"]):not(.chip-quiet) { background: var(--color-paper-2); }
+[data-mode="dark"] .btn-primary:active { background: var(--color-ink-2); }
 
 .high-contrast {
   --color-paper: var(--color-hc-paper);
