@@ -171,7 +171,7 @@ The marker never gives credit it shouldn't and never takes it away wrongly. Wher
 | Planted errors in the nine write-ups | 9 of 9 caught, 0 correct lines wrongly flagged |
 | Three practice topics (12 true lines, 3 honest mistakes, 6 bluffs) | All 21 marked correctly; the saved verdicts are checked by `tests/baked.test.ts` |
 | Adversarial lines (keyboard mash, "idk", a prompt injection, a true fact not in the notes, one fact written three ways, a vague topic-only line, real errors, a bluff that is accidentally true) | 12 of 12 as expected; the repeated fact counted once and the vague line earned no credit |
-| Simulated classmates for the three test topics | Every planted mistake and bluff (6 of 6) was marked wrong; 11 of 12 right lines were marked supported (one loosely worded line was marked "not in your notes", and the wording rule was tightened afterwards) |
+| Simulated classmates for the three test topics, written and then marked by the live AI | First run: every planted mistake and bluff (6 of 6) marked wrong and 11 of 12 right lines marked supported; one loosely worded line was marked "not in your notes", so classmates now keep the notes' key terms. Run after that change: 18 of 18 lines marked as planted |
 | Notes checks (`/api/gate?notes=web\|source\|read\|merge`) | 6 of 6 test sentences as expected, citing OpenStax and Britannica; handwriting read word for word; a "2 ATP vs 4 ATP" disagreement between two sets of notes settled by a Khan Academy page |
 | "Have another go" marking | Right, partly, wrong and blank answers all marked correctly |
 
