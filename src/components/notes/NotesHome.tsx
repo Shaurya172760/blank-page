@@ -67,7 +67,7 @@ export function NotesHome() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
-          <p className="mt-3 max-w-[46ch]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
+          <p className="mt-3 max-w-[46ch]">Write notes in your own words, typed or written by hand. Each sentence is checked against trusted sources, and you fix it yourself.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="button" disabled={busy || needsAge} onClick={() => create()} className="btn btn-primary btn-lg">New note</button>

@@ -22,12 +22,12 @@ export default function Privacy() {
       <ul className="mt-3 list-disc space-y-2 pl-5">
         <li><b>Vercel</b> hosts the site and routes AI requests through its AI Gateway, which doesn't keep prompts or answers.</li>
         <li><b>Upstash</b> stores notes, accounts and rooms (Redis, US East).</li>
-        <li><b>Adaption Labs</b> runs the open models (Google's Gemma 4) that mark recall, read handwriting and check note sentences, and searches trusted websites for those checks. Only the single sentence being checked is sent to a search, never your name or account.</li>
+        <li><b>Adaption Labs</b> runs the open models (Google's Gemma 4) that mark recall, read notes written by hand and check note sentences, and searches trusted websites for those checks. Only the single sentence being checked is sent to a search, never your name or account.</li>
         <li><b>Google Gemini</b> and <b>Parallel</b>, through Vercel, take over only if Adaption is unavailable. Paid API use isn't used to train Google's models.</li>
       </ul>
 
       <h2 className="mt-10 text-xl">AI can be wrong</h2>
-      <p className="mt-3">Marking, handwriting reading and note checks are done by AI. A note is flagged only when a source contradicts it and the quote is confirmed by code, but you decide what's right. Every flag shows where it came from.</p>
+      <p className="mt-3">Marking, reading notes written by hand, and note checks are done by AI. A note is flagged only when a source contradicts it and the quote is confirmed by code, but you decide what's right. Every flag shows where it came from.</p>
 
       <h2 className="mt-10 text-xl">Your choices</h2>
       <p className="mt-3">Under <Link href="/notes" className="underline">My notes</Link> you can download all your notes or delete all your data at any time. Don't put personal information, like your address or health details, into notes.</p>

@@ -36,7 +36,7 @@ export const TextBlockEditor = forwardRef<HTMLTextAreaElement, {
   const shared = "col-start-1 row-start-1 whitespace-pre-wrap break-words px-0 py-2 text-[length:var(--text-md)] leading-[1.75]";
   return (
     <div className={fromInk ? "border-l-2 border-rule pl-3" : ""}>
-      {fromInk && <p className="text-xs text-muted">From your handwriting</p>}
+      {fromInk && <p className="text-xs text-muted">From your writing pad</p>}
       <div className="grid rounded-[4px] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-focus">
         <div aria-hidden className={`${shared} text-ink`}>{pieces}{"\n "}</div>
         <textarea

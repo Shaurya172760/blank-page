@@ -53,7 +53,7 @@ Blank Page is for secondary and early university students (13 and over) revising
 
 ```mermaid
 flowchart LR
-    A["1. Write notes<br/>(typed or handwritten)"] --> B["Each sentence checked<br/>against a source,<br/>with hints not answers"]
+    A["1. Write notes<br/>(typed or by hand)"] --> B["Each sentence checked<br/>against a source,<br/>with hints not answers"]
     B --> C["2. Hide the notes<br/>and blurt"]
     C --> D["3. Give feedback on a<br/>classmate or friend,<br/>and hunt their bluff"]
     D --> E["4. AI marks every line<br/>against your notes,<br/>with a quote as proof"]
@@ -66,7 +66,7 @@ flowchart LR
 
 ### 1. Notes that are checked as you write
 
-- **Typed or handwritten.** Handwriting is drawn with a pen or finger (pressure-sensitive, with palm rejection) and turned into text. It is read with no context, so the reader can't quietly fix the student's mistakes, and the student confirms the text before it is checked.
+- **Typed or written by hand.** Notes can be written on a writing pad with a pen or finger (pressure-sensitive, with palm rejection), then turned into text. The writing is read with no context, so the reader can't quietly fix the student's mistakes, and the student confirms the text before it is checked.
 - **Checked against a real source.** Each finished sentence is screened, and suspect ones are checked against either a chapter the student uploads or a web search limited to trusted educational sites (NCERT, OpenStax, Khan Academy, BBC Bitesize, Britannica, LibreTexts, NASA, Wikipedia). The [/sources](https://blank-page-ruby.vercel.app/sources) page lists every site, who runs it and why it is trusted.
 - **Hints, not answers.** A flag first says where to look, then asks a question, then shows the source, and only then the answer. "Show the answer" unlocks only after the student edits the sentence or waits a little. "I'm sure it's right" needs a one-line reason. Every sentence fixed after a flag becomes a practice question.
 - **Maths is displayed properly.** Maths written as `$...$` or `$$...$$` is rendered with KaTeX in notes, blurts and results.
@@ -172,7 +172,7 @@ The marker never gives credit it shouldn't and never takes it away wrongly. Wher
 | Three practice topics (12 true lines, 3 honest mistakes, 6 bluffs) | All 21 marked correctly; the saved verdicts are checked by `tests/baked.test.ts` |
 | Adversarial lines (keyboard mash, "idk", a prompt injection, a true fact not in the notes, one fact written three ways, a vague topic-only line, real errors, a bluff that is accidentally true) | 12 of 12 as expected; the repeated fact counted once and the vague line earned no credit |
 | Simulated classmates for the three test topics, written and then marked by the live AI | First run: every planted mistake and bluff (6 of 6) marked wrong and 11 of 12 right lines marked supported; one loosely worded line was marked "not in your notes", so classmates now keep the notes' key terms. Run after that change: 18 of 18 lines marked as planted |
-| Notes checks (`/api/gate?notes=web\|source\|read\|merge`) | 6 of 6 test sentences as expected, citing OpenStax and Britannica; handwriting read word for word; a "2 ATP vs 4 ATP" disagreement between two sets of notes settled by a Khan Academy page |
+| Notes checks (`/api/gate?notes=web\|source\|read\|merge`) | 6 of 6 test sentences as expected, citing OpenStax and Britannica; notes written by hand read word for word; a "2 ATP vs 4 ATP" disagreement between two sets of notes settled by a Khan Academy page |
 | "Have another go" marking | Right, partly, wrong and blank answers all marked correctly |
 
 Results vary a little between runs because the AI isn't fully deterministic.
@@ -201,10 +201,10 @@ Results vary a little between runs because the AI isn't fully deterministic.
 | Area | Tools |
 | --- | --- |
 | App | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Zod |
-| AI | **Gemma 4 31B** (open-weight) on **Adaption Labs** for marking, notes checks, merging, handwriting and classmates. Fallbacks: Gemini 2.5 Flash through the Vercel AI Gateway, then direct Gemini, then Anthropic Claude |
+| AI | **Gemma 4 31B** (open-weight) on **Adaption Labs** for marking, notes checks, merging, reading notes written by hand, and classmates. Fallbacks: Gemini 2.5 Flash through the Vercel AI Gateway, then direct Gemini, then Anthropic Claude |
 | Web search | Adaption web search limited to trusted sites (the AI-written summary is ignored; only page excerpts count), with the AI Gateway's Parallel search as a fallback |
 | Data | Upstash Redis for rooms, notes, accounts, caches and rate limits (`@upstash/ratelimit`) |
-| Reading files and drawing | unpdf and mammoth (PDF and Word, read in the browser), perfect-freehand (handwriting), Canvas API (sketches), KaTeX (maths) |
+| Reading files and drawing | unpdf and mammoth (PDF and Word, read in the browser), perfect-freehand (writing pad), Canvas API (sketches), KaTeX (maths) |
 | Hosting | Vercel |
 | Design | Hallmark design system, theme "Ink"; fonts Epilogue, IBM Plex Mono and OpenDyslexic |
 | Development | Built with Claude (Anthropic) as a coding assistant |
@@ -252,7 +252,7 @@ npx tsc --noEmit  # type check
 ```
 src/app/                   pages (home, /notes, /room, /sources, /privacy) and API routes
 src/components/game/       blurt editor, sketch pad, feedback panel, results, concept map
-src/components/notes/      notes editor, handwriting, checks, comparison
+src/components/notes/      notes editor, writing pad, checks, comparison
 src/lib/ai/                AI providers with fallbacks, and the wording rule for AI text
 src/lib/engine/verify.ts   quote checking
 src/lib/game/              concept index, marking, per-idea check, scores, schedule, classmates

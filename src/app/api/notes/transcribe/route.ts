@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!o.ageBand) throw new NoteError("Tell us your age group before using AI features.", 428);
     const data = String(png ?? "").replace(/^data:image\/png;base64,/, "");
     if (!data || data.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) throw new NoteError("That drawing couldn't be read. Try a smaller area.", 400);
-    if (!(await spend("transcribe", o.id))) throw new NoteError("You've converted a lot of handwriting this hour. Try again shortly.", 429);
+    if (!(await spend("transcribe", o.id))) throw new NoteError("You've converted a lot of writing this hour. Try again shortly.", 429);
     return json(await transcribe(data));
   } catch (err) {
     return fail(err);

@@ -45,7 +45,7 @@ export function drawInk(ctx: CanvasRenderingContext2D, block: Pick<InkBlock, "st
 }
 
 /**
- * A handwriting area. Pen or finger; once a pen is used, finger touches are ignored so a resting
+ * A writing pad. Pen or finger; once a pen is used, finger touches are ignored so a resting
  * palm doesn't draw. Strokes are the saved record; "Convert" turns them into text to check.
  */
 export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled }: {
@@ -66,6 +66,21 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
   }, [block]);
 
   useEffect(() => { redraw(); }, [redraw]);
+  // Writing on the pad must never select text or the page around it. Browsers start a selection
+  // (or, on iPad, the long-press menu and Scribble) from touches the page doesn't claim, so the pad
+  // claims every touch, and the whole page refuses to select while a stroke is going.
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const stop = (e: Event) => { if (!disabled) e.preventDefault(); };
+    el.addEventListener("touchstart", stop, { passive: false });
+    el.addEventListener("touchmove", stop, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", stop);
+      el.removeEventListener("touchmove", stop);
+      document.documentElement.classList.remove("inking");
+    };
+  }, [disabled]);
   // Redraw in the new colours when dark mode or high contrast is switched.
   useEffect(() => {
     const obs = new MutationObserver(() => redraw());
@@ -83,6 +98,10 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
     if (disabled) return;
     if (e.pointerType === "pen") penSeen.current = true;
     if (e.pointerType === "touch" && penSeen.current) return; // resting palm
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    document.documentElement.classList.add("inking");
     e.currentTarget.setPointerCapture(e.pointerId);
     live.current = [point(e, e.currentTarget)];
     setDrawing(true);
@@ -97,6 +116,7 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
   };
 
   const up = () => {
+    document.documentElement.classList.remove("inking");
     if (!live.current) return;
     const pts = live.current;
     live.current = null;
@@ -121,9 +141,9 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
   };
 
   return (
-    <div className="border-t border-ink pt-3">
+    <div className="no-select border-t border-ink pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">Handwriting. Use a pen or your finger, then convert it to text to get it checked.</p>
+        <p className="text-sm text-muted">Writing pad. Use a pen or your finger, then convert it to text to get it checked.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={undo} disabled={disabled || !block.strokes.length} className="btn btn-sm">Undo</button>
           <button type="button" onClick={clear} disabled={disabled || !block.strokes.length} className="btn btn-sm">Clear</button>
@@ -139,10 +159,11 @@ export function InkBlockEditor({ block, onChange, onConvert, onRemove, disabled 
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        className="mt-2 w-full touch-none rounded-input ring-1 ring-field"
+        onContextMenu={(e) => e.preventDefault()}
+        className="mt-2 w-full touch-none rounded-input ring-1 ring-field outline-none"
         style={{ aspectRatio: `${block.width} / ${block.height}` }}
         role="img"
-        aria-label={block.strokes.length ? `Handwriting, ${block.strokes.length} strokes. Convert it to text to read it.` : "Empty handwriting area"}
+        aria-label={block.strokes.length ? `Writing pad, ${block.strokes.length} strokes. Convert it to text to read it.` : "Empty writing pad"}
       />
     </div>
   );

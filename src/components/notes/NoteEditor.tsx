@@ -304,7 +304,7 @@ export function NoteEditor({ id }: { id: string }) {
               marks={marksFor(b)}
               readOnly={!mine}
               fromInk={!!b.fromInk}
-              label={b.fromInk ? "Text from your handwriting" : "Your notes"}
+              label={b.fromInk ? "Text from your writing pad" : "Your notes"}
               placeholder={blocks.length === 1 ? "Write your notes in your own words. Each sentence is checked when you finish it." : "Keep writing…"}
               onChange={(text) => setBlock({ ...b, text })}
               onBlur={() => { if (mode === "live") runCheck(true); }}
@@ -321,7 +321,7 @@ export function NoteEditor({ id }: { id: string }) {
               <InkBlockEditor block={b as InkBlock} disabled={!mine} onChange={setBlock} onRemove={() => removeBlock(b.id)} onConvert={(png) => doConvert(b.id, png)} />
               {convert?.blockId === b.id && (
                 <div className="sheet mt-3 p-4" aria-live="polite">
-                  {convert.busy ? <p>Reading your handwriting…</p> : convert.error ? (
+                  {convert.busy ? <p>Reading what you wrote…</p> : convert.error ? (
                     <p role="alert">{convert.error} <button type="button" onClick={() => setConvert(null)} className="underline">Close</button></p>
                   ) : (
                     <>
@@ -342,7 +342,7 @@ export function NoteEditor({ id }: { id: string }) {
 
         {mine && (
           <div className="mt-6 flex flex-wrap gap-2">
-            <button type="button" onClick={addInk} className="btn">Add handwriting</button>
+            <button type="button" onClick={addInk} className="btn">Add a writing pad</button>
             <button type="button" onClick={() => setBlocks((bs) => [...bs, { id: newId("t"), kind: "text", text: "" }])} className="btn">Add a text section</button>
           </div>
         )}

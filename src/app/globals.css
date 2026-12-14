@@ -199,6 +199,9 @@ a:hover { text-decoration-color: var(--color-accent); }
 }
 /* Structural ink rules soften on dark; the Tailwind utility follows the same token. */
 [data-mode="dark"] .border-ink { border-color: var(--color-rule-ink); }
+/* The writing pad and its buttons never select, and nothing on the page selects mid-stroke. */
+.no-select { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.inking, .inking * { user-select: none !important; -webkit-user-select: none !important; }
 /* Idea map: "got wrong" is solid ink in light. In dark, solid near-white would look like the pale
    periwinkle "got it", so it is drawn as a cross instead. */
 .cell-wrong { background: var(--color-ink); }

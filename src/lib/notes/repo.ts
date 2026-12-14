@@ -35,7 +35,7 @@ async function read(id: string): Promise<Note | null> {
 
 async function write(note: Note) {
   const json = JSON.stringify(note);
-  if (json.length > LIMITS.noteBytes) throw new NoteError("This note is too big to save. Split it into two notes, or clear some handwriting.", 413);
+  if (json.length > LIMITS.noteBytes) throw new NoteError("This note is too big to save. Split it into two notes, or clear a writing pad.", 413);
   if (blocksText(note.blocks).length > LIMITS.totalText) throw new NoteError("This note is over 100,000 characters. Split it into two notes.", 413);
   await kv.set(noteKey(note.id), json, isGuest(note.owner) ? GUEST_TTL : undefined);
 }
