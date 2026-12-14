@@ -6,9 +6,9 @@ import { PrefsProvider } from "@/lib/game/prefs";
 import { AccessibilityBar } from "@/components/game/AccessibilityBar";
 
 export const metadata: Metadata = {
-  title: "Blank Page: write what you remember, find out what you missed",
+  title: "Blank Page: write your notes, then prove you know them",
   description:
-    "A recall game for students. Hide your notes, write everything you remember, swap with a friend to mark each other (and catch their bluff), then get an AI verdict that quotes your own notes.",
+    "Write your notes, checked as you type, then write down everything you remember. AI marks every line against your own notes and quotes the proof. Play alone, against a simulated classmate or with a friend.",
 };
 
 // Applies saved reading options before the first paint, so a dark-mode page never flashes white.
