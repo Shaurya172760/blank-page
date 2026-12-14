@@ -80,7 +80,18 @@ Quote matching lives in `src/lib/engine/verify.ts`, and the assembly that applie
   | Left-out ideas shown as "not sure" (with a prompt) | none | 2 |
   | Correct ideas kept, not marked missed | 20 of 20 | 20 of 20 |
 
-  An idea counts as "told" only if it is shown as missed, wrong or partly there. The labels in this test were written with the test data, not checked by a second person yet. Run it with `npm run gate`, or `GATE_LEGACY=1 npm run gate` for the old marking.
+  An idea counts as "told" only if it is shown as missed, wrong or partly there. Run it with `npm run gate`, or `GATE_LEGACY=1 npm run gate` for the old marking.
+
+- **Checked against hand labels, idea by idea.** Every idea in every write-up (75 in all) has a label: covered, partly, wrong or missed (`fixtures/gate-labels.json`). Claude wrote a first pass, and a person then checked all 75 and changed 5. Both markers were run live on 14 December 2026 on frozen concept lists (`fixtures/gate-maps.json`), so the labels always refer to the same ideas:
+
+  | Against the checked labels | Before the per-concept check | After |
+  |---|---|---|
+  | Ideas marked exactly as labelled | 59 of 75 | 61 of 75 |
+  | Gaps (partly, wrong or missed) credited as fully covered | 10 of 46 | 0 of 46 |
+  | Covered ideas marked missed or wrong | 1 of 29 | 0 of 29 |
+  | Gaps the student is told about | 36 of 46 | 44 of 46 (the other 2 shown as "not sure") |
+
+  The new marker never gives credit it shouldn't. Where it still disagrees with the labels, it is mostly stricter: 9 of its 14 disagreements are ideas the labels call covered that it marks as partly there. That costs the student some points but never hides a gap. Results vary a little between runs of the live AI.
 - A typical round costs about 1 to 1.5 US cents in AI usage. The demo topics cost nothing, because their verdicts are saved in the app.
 
 ## After the marking
