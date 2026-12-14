@@ -14,6 +14,7 @@ import { AgeGate } from "./AgeGate";
 import { MathText } from "@/components/MathText";
 import { hasMath } from "@/lib/text/math";
 import { Bar, NoteEditorSkeleton, Spinner } from "@/components/site/Loading";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 
 type Status = "ok" | "flag" | "not_checkable" | "unconfirmed" | "noise";
 interface Check {
@@ -322,9 +323,10 @@ export function NoteEditor({ id }: { id: string }) {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={goBack} disabled={leaving} className="btn btn-sm">{leaving ? <><Spinner /> Saving…</> : "Back to my notes"}</button>
+          {/* "My notes" saves the note before it leaves. */}
+          <Breadcrumbs className="min-w-0" trail={[{ label: "My notes", href: "/notes", onClick: () => { if (!leaving) void goBack(); } }, { label: title.trim() || "Untitled note" }]} />
           <p className="text-sm text-muted" role="status">
-            {!mine ? `Shared by ${note.ownerName}. You can read and blurt from it.` : save === "saved" ? "Saved" : save === "saving" ? "Saving…" : save === "unsaved" ? "Unsaved changes" : saveError}
+            {!mine ? `Shared by ${note.ownerName}. You can read and blurt from it.` : leaving || save === "saving" ? "Saving…" : save === "saved" ? "Saved" : save === "unsaved" ? "Unsaved changes" : saveError}
           </p>
         </div>
 

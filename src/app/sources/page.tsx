@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TRUSTED_SITES } from "@/lib/notes/sources";
-import { BackLink } from "@/components/site/BackLink";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 
 export const metadata: Metadata = { title: "Sources we check against | Blank Page" };
 
@@ -30,8 +30,8 @@ const EXAMPLES = [
 export default function Sources() {
   return (
     <article className="mx-auto max-w-[72ch]">
-      <BackLink />
-      <h1 className="mt-6 text-[length:var(--text-3xl)]">Sources we check against</h1>
+      <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Sources we check against" }]} />
+      <h1 className="mt-3 text-[length:var(--text-3xl)]">Sources we check against</h1>
       <p className="mt-4">
         When you write notes, each sentence can be checked against one of two things: a chapter you upload yourself,
         or the trusted websites below. You choose which in the notes editor.

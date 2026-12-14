@@ -14,9 +14,9 @@ import { VerdictReveal } from "@/components/game/VerdictReveal";
 import { NotePicker } from "@/components/notes/NotePicker";
 import { CourseHint } from "@/components/notes/CourseHint";
 import { NotesCompare } from "@/components/notes/NotesCompare";
-import { BackLink } from "@/components/site/BackLink";
 import { MARKING_STEPS, RoomSkeleton, WaitingPanel, WorkingPanel } from "@/components/site/Loading";
 import { Spinner } from "@/components/site/Loading";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -102,7 +102,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   if (!seat) {
     return (
       <section className="mx-auto max-w-md">
-        <BackLink fallback="/room" className="mb-6" />
+        <Breadcrumbs className="mb-6" trail={[{ label: "Play with a friend", href: "/room" }, { label: `Room ${code}` }]} />
         <Mascot mood="idle" say={<>You’ve been invited to room <b>{code}</b>.</>} />
         <label htmlFor="name" className="mt-6 block font-semibold">Your name</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname" aria-describedby="name-hint" className="field mt-1" />

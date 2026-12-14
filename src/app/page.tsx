@@ -59,13 +59,13 @@ function Home() {
 
   // The browser's Back button leaves a game the same way "Back" and "Quit" do (asking first if
   // anything would be lost), instead of leaving the site.
-  const leaveGame = () => { setMode(null); setInitial(undefined); setSessions(loadSessions()); };
+  const leaveGame = () => { setMode(null); setInitial(undefined); setSessions(loadSessions()); window.scrollTo(0, 0); };
   const inGame = useRef(false);
   const [askLeave, setAskLeave] = useState(false);
   const stayRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!mode) { inGame.current = false; return; }
-    if (!inGame.current) { window.history.pushState({ ...window.history.state, bpGame: true }, ""); inGame.current = true; }
+    if (!inGame.current) { window.history.pushState({ ...window.history.state, bpGame: true }, ""); inGame.current = true; window.scrollTo(0, 0); }
     const onPop = () => {
       if (gameGuard.dirty) {
         // Stay on the game page and ask in the page itself (browsers may block pop-up dialogs here).

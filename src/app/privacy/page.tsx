@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BackLink } from "@/components/site/BackLink";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 
 export const metadata: Metadata = { title: "Privacy | Blank Page" };
 
 export default function Privacy() {
   return (
     <article className="mx-auto max-w-[68ch]">
-      <BackLink />
-      <h1 className="mt-6 text-[length:var(--text-3xl)]">Privacy and AI use</h1>
+      <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Privacy and AI use" }]} />
+      <h1 className="mt-3 text-[length:var(--text-3xl)]">Privacy and AI use</h1>
       <p className="mt-4">Blank Page is a student project built for Ryze Hacks 2026. It keeps as little about you as it can.</p>
 
       <h2 className="mt-10 text-xl">What is stored</h2>

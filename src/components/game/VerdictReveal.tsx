@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ClaimAudit, GroundTruth, Verdict } from "@/lib/game/types";
 import { Mascot, type Mood } from "./Mascot";
 import { StudyPack } from "./StudyPack";
@@ -41,6 +41,14 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
     "pack",
   ];
   const [i, setI] = useState(0);
+  // Moving to the next stage from the bottom of a long one brings its tabs back into view.
+  const stagesNav = useRef<HTMLElement>(null);
+  const firstStage = useRef(true);
+  useEffect(() => {
+    if (firstStage.current) { firstStage.current = false; return; }
+    const nav = stagesNav.current;
+    if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: "start" });
+  }, [i]);
   const stage = stages[i];
   const you = verdict.players[me];
   const partnerIdx = two ? 1 - me : null;
@@ -164,7 +172,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
       </div>
 
       {/* stage tabs */}
-      <nav aria-label="Results stages" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
+      <nav ref={stagesNav} aria-label="Results stages" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
             aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">

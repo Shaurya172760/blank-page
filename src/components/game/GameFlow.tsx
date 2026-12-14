@@ -15,6 +15,7 @@ import { NotesLoader } from "./NotesLoader";
 import type { Classmate } from "@/lib/game/classmate";
 import { gameGuard } from "@/lib/game/guard";
 import { MARKING_STEPS, Spinner, WorkingPanel } from "@/components/site/Loading";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 
 export type FlowMode = "solo" | "demo";
 type Step = "setup" | "write" | "check" | "judging" | "verdict";
@@ -174,6 +175,9 @@ export function GameFlow({ mode, initial, onExit }: {
   };
 
   // ---------------------------------------------------------------- screens
+  // Each step of the game starts at the top of the page, like a new page would.
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+
   useEffect(() => {
     gameGuard.dirty = (step === "write" && claims.some((c) => c.text.trim())) || step === "check" || step === "judging";
     return () => { gameGuard.dirty = false; };
@@ -182,7 +186,7 @@ export function GameFlow({ mode, initial, onExit }: {
   if (step === "setup") {
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="setup-h">
-        <button type="button" onClick={onExit} className="btn btn-sm mb-6">Back</button>
+        <Breadcrumbs className="mb-6" trail={[{ label: "Blurt", href: "/", onClick: onExit }, { label: mode === "demo" ? "Pick a study sheet" : "Solo blurt" }]} />
         <Mascot mood="idle" say={mode === "demo" ? "Pick a study sheet. You’ll play against a simulated classmate." : "Add your notes. They’re hidden while you write."} />
         <h1 id="setup-h" className="mt-8 text-[length:var(--text-3xl)]">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
         {mode === "demo" ? (

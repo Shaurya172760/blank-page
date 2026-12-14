@@ -195,7 +195,7 @@ Results vary a little between runs because the AI isn't fully deterministic.
 - Claims can be typed, spoken (Web Speech API) or drawn.
 - Every colour state also has a word, so nothing relies on colour alone.
 - Every control works by keyboard with a visible focus ring, a "Skip to main content" link comes first, and reduced-motion settings are respected.
-- Every page has a Back control and the current section is marked in the header; the browser's Back button leaves a game the same way, asking first if anything would be lost.
+- The header marks the current section, and every page below it shows a breadcrumb trail back to its parent; the browser's Back button leaves a game the same way, asking first if anything would be lost.
 
 ## Built with
 
@@ -254,7 +254,7 @@ npx tsc --noEmit  # type check
 src/app/                   pages (home, /notes, /room, /sources, /privacy) and API routes
 src/components/game/       blurt editor, sketch pad, feedback panel, results, concept map
 src/components/notes/      notes editor, writing pad, checks, comparison
-src/components/site/       header, account, Back control, loading states
+src/components/site/       header, breadcrumbs, account, loading states
 src/lib/ai/                AI providers with fallbacks, and the wording rule for AI text
 src/lib/engine/verify.ts   quote checking
 src/lib/game/              concept index, marking, per-idea check, scores, schedule, classmates

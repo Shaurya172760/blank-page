@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Breadcrumbs } from "./Breadcrumbs";
 import { Mascot } from "@/components/game/Mascot";
 
 // Loading states in the app's own material: ruled notebook lines and the ink of the page.
@@ -131,7 +131,7 @@ export function NoteEditorSkeleton() {
     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <LoadingLabel>Opening your note…</LoadingLabel>
       <div className="min-w-0">
-        <Link href="/notes" className="btn btn-sm no-underline">Back to my notes</Link>
+        <Breadcrumbs trail={[{ label: "My notes", href: "/notes" }, { label: "Opening…" }]} />
         <div className="mt-6 border-b border-ink pb-3"><Bar w={55} h="xl" /></div>
         <div className="mt-4 flex items-center gap-3"><Bar w={8} h="sm" /><Bar w={18} /></div>
         <div className="mt-6"><RuledSkeleton rows={6} /></div>

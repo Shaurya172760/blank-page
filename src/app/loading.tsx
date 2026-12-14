@@ -5,8 +5,8 @@ export default function Loading() {
   return (
     <div className="mx-auto max-w-4xl">
       <LoadingLabel>Loading…</LoadingLabel>
-      <Bar w={12} h="lg" />
-      <div className="mt-8"><Bar w={45} h="xl" /></div>
+      <Bar w={18} h="sm" />
+      <div className="mt-4"><Bar w={45} h="xl" /></div>
       <div className="mt-4 grid max-w-[46ch] gap-2"><Bar w={100} /><Bar w={72} /></div>
       <div className="mt-10"><RuledSkeleton rows={5} /></div>
     </div>
