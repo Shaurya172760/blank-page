@@ -3,8 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import "katex/dist/katex.min.css";
 import { PrefsProvider } from "@/lib/game/prefs";
-import { AccessibilityBar } from "@/components/game/AccessibilityBar";
-import { AccountLink, HeaderNav } from "@/components/site/HeaderNav";
+import { SiteHeader } from "@/components/site/HeaderNav";
 
 export const metadata: Metadata = {
   title: "Blank Page: write your notes, then prove you know them",
@@ -24,15 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <PrefsProvider>
           <a href="#main" className="skip-link">Skip to main content</a>
-          <header className="border-b border-ink bg-paper">
-            <div className="page flex flex-wrap items-center justify-between gap-3 py-3">
-              <HeaderNav />
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <AccessibilityBar />
-                <span className="border-l border-rule pl-4"><AccountLink /></span>
-              </div>
-            </div>
-          </header>
+          <SiteHeader />
           <main id="main" tabIndex={-1} className="page pt-[var(--main-top)] pb-20 outline-none">{children}</main>
           <footer className="border-t border-rule text-sm text-muted">
             <div className="page flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 py-8">

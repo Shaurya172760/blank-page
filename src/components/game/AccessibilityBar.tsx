@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { usePrefs } from "@/lib/game/prefs";
 
 const OPTIONS = [
@@ -8,7 +7,9 @@ const OPTIONS = [
   { key: "highContrast", label: "High contrast", hint: "Black on white with heavier lines" },
 ] as const;
 
-function Chips() {
+/** Dark mode, dyslexia font and high contrast as toggle chips. The header places them: in the bar
+ * on a laptop, inside the menu on a phone or tablet. */
+export function ReadingOptions() {
   const { prefs, set, dark } = usePrefs();
   return (
     <>
@@ -20,29 +21,6 @@ function Chips() {
           {o.label}{prefs[o.key] ? <span className="sr-only"> (on)</span> : null}
         </button>
       ))}
-    </>
-  );
-}
-
-/**
- * Dark mode, dyslexia font and high contrast. On a wide screen they sit in the header; on a phone
- * they fold behind one "Reading options" button so the header stays one or two lines tall.
- */
-export function AccessibilityBar() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <div role="group" aria-label="Reading options" className="hidden flex-wrap items-center gap-2 sm:flex">
-        <Chips />
-      </div>
-      <div className="sm:hidden">
-        <button type="button" aria-expanded={open} aria-controls="reading-options" onClick={() => setOpen(!open)} className="chip">Reading options</button>
-        {open && (
-          <div id="reading-options" role="group" aria-label="Reading options" className="mt-2 flex flex-wrap gap-2">
-            <Chips />
-          </div>
-        )}
-      </div>
     </>
   );
 }

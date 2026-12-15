@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Block, InkBlock, Note, TextBlock } from "@/lib/notes/model";
+import { tidyBlocks } from "@/lib/notes/blocks";
 import { segments, sentenceHash } from "@/lib/notes/text";
 import { extractNotes } from "@/lib/extract";
 import { TextBlockEditor, type Mark } from "./TextBlockEditor";
@@ -77,7 +78,7 @@ export function NoteEditor({ id }: { id: string }) {
       const d = await r.json();
       if (!r.ok) return setLoadError(d.error ?? "This note couldn't be opened.");
       const n = d.note as Note;
-      setNote(n); setMine(d.mine); setTitle(n.title); setBoard(n.board ?? null); setBlocks(n.blocks); setSource(n.source ?? null);
+      setNote(n); setMine(d.mine); setTitle(n.title); setBoard(n.board ?? null); setBlocks(tidyBlocks(n.blocks, () => newId("t"))); setSource(n.source ?? null);
       setDismissed(n.dismissed ?? []); setDismissReasons(n.dismissReasons ?? {}); setPractice(n.practice ?? []);
       setUseSource(!!n.source); version.current = n.version;
       lastSaved.current = JSON.stringify({ title: n.title, board: n.board ?? null, blocks: n.blocks, source: n.source ?? null, dismissed: n.dismissed ?? [], openFlags: n.openFlags ?? [], dismissReasons: n.dismissReasons ?? {}, practice: n.practice ?? [] });
@@ -233,26 +234,13 @@ export function NoteEditor({ id }: { id: string }) {
   const openPad = blocks.some((b) => b.kind === "ink" && !blocks.some((t) => t.kind === "text" && t.fromInk === b.id));
   const addInk = () => {
     const id = newId("i");
-    setBlocks((bs) => [...bs, { id, kind: "ink", width: 1000, height: 600, strokes: [] }]);
+    setBlocks((bs) => tidyBlocks([...bs, { id, kind: "ink", width: 1000, height: 600, strokes: [] }], () => newId("t")));
     requestAnimationFrame(() => document.getElementById(`pad-${id}`)?.scrollIntoView({ block: "center" }));
   };
-  // A new text section is only needed after a writing pad (or the text read from one): anywhere
-  // else you just keep typing in the section you're in.
-  const last = blocks[blocks.length - 1];
-  const canAddText = !!last && (last.kind === "ink" || (last.kind === "text" && !!last.fromInk));
-  const addText = () => {
-    const id = newId("t");
-    setBlocks((bs) => [...bs, { id, kind: "text", text: "" }]);
-    requestAnimationFrame(() => { const el = textRefs.current[id]; el?.focus(); el?.scrollIntoView({ block: "center" }); });
-  };
-  // An extra text section left empty is tidied away when you leave it.
-  const dropIfEmpty = (bid: string) => setBlocks((bs) => {
-    const b = bs.find((x) => x.id === bid);
-    const texts = bs.filter((x) => x.kind === "text");
-    if (!b || b.kind !== "text" || b.fromInk || b.text.trim() || texts.length <= 1 || texts[0].id === bid) return bs;
-    return bs.filter((x) => x.id !== bid);
-  });
-  const removeBlock = (bid: string) => setBlocks((bs) => bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)));
+  // Sections are kept tidy (see tidyBlocks): no stray empty boxes, typed sections side by side
+  // joined, and after a writing pad there is always an empty section to keep writing in.
+  const tidy = () => setBlocks((bs) => tidyBlocks(bs, () => newId("t")));
+  const removeBlock = (bid: string) => setBlocks((bs) => tidyBlocks(bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)), () => newId("t")));
 
   const doConvert = async (blockId: string, png: string) => {
     setConvert({ blockId, text: "", busy: true, error: "", unreadable: 0 });
@@ -274,7 +262,7 @@ export function NoteEditor({ id }: { id: string }) {
       if (existing) return bs.map((b) => (b.id === existing.id ? { ...b, text: convert.text.trim() } as TextBlock : b));
       const at = bs.findIndex((b) => b.id === convert.blockId);
       const tb: TextBlock = { id: newId("t"), kind: "text", text: convert.text.trim(), fromInk: convert.blockId };
-      return [...bs.slice(0, at + 1), tb, ...bs.slice(at + 1)];
+      return tidyBlocks([...bs.slice(0, at + 1), tb, ...bs.slice(at + 1)], () => newId("t"));
     });
     setConvert(null);
   };
@@ -374,7 +362,7 @@ export function NoteEditor({ id }: { id: string }) {
               label={b.fromInk ? "Text from your writing pad" : "Your notes"}
               placeholder={blocks.length === 1 ? "Write your notes in your own words. Each sentence is checked when you finish it." : "Keep writing…"}
               onChange={(text) => setBlock({ ...b, text })}
-              onBlur={() => { dropIfEmpty(b.id); if (mode === "live") runCheck(true); }}
+              onBlur={() => { tidy(); if (mode === "live") runCheck(true); }}
             />
             {hasMath(b.text) && (
               <div className="mt-2 border-l-2 border-rule pl-3 text-sm" aria-label="How your maths looks">
@@ -411,7 +399,6 @@ export function NoteEditor({ id }: { id: string }) {
           <div className="mt-6 flex flex-wrap gap-2">
             {/* One open pad at a time: the button comes back once the pad is converted to text or removed. */}
             {!openPad && <button type="button" onClick={addInk} className="btn">Add a writing pad</button>}
-            {canAddText && <button type="button" onClick={addText} className="btn">Add a text section</button>}
           </div>
         )}
 
