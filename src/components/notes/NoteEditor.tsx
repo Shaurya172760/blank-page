@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Block, InkBlock, Note, TextBlock } from "@/lib/notes/model";
-import { tidyBlocks } from "@/lib/notes/blocks";
+import { joinWrappedLines, tidyBlocks } from "@/lib/notes/blocks";
 import { segments, sentenceHash } from "@/lib/notes/text";
 import { extractNotes } from "@/lib/extract";
 import { TextBlockEditor, type Mark } from "./TextBlockEditor";
@@ -249,22 +249,34 @@ export function NoteEditor({ id }: { id: string }) {
       const d = await r.json();
       if (r.status === 428) { setNeedAge(true); setConvert(null); return; }
       if (!r.ok) return setConvert({ blockId, text: "", busy: false, error: d.error ?? "Couldn't read that.", unreadable: 0 });
-      setConvert({ blockId, text: d.text ?? "", busy: false, error: "", unreadable: d.unreadable ?? 0 });
+      setConvert({ blockId, text: joinWrappedLines(d.text ?? ""), busy: false, error: "", unreadable: d.unreadable ?? 0 });
     } catch {
       setConvert({ blockId, text: "", busy: false, error: "Couldn't reach the reader. Check your connection.", unreadable: 0 });
     }
   };
 
+  // "Add to my notes": the text read from the pad goes into your typed notes where the pad was,
+  // and the pad goes. Typed text either side joins up with it, so the note stays one typing box.
   const acceptConvert = () => {
-    if (!convert?.text.trim()) return setConvert(null);
-    setBlocks((bs) => {
-      const existing = bs.find((b) => b.kind === "text" && b.fromInk === convert.blockId);
-      if (existing) return bs.map((b) => (b.id === existing.id ? { ...b, text: convert.text.trim() } as TextBlock : b));
-      const at = bs.findIndex((b) => b.id === convert.blockId);
-      const tb: TextBlock = { id: newId("t"), kind: "text", text: convert.text.trim(), fromInk: convert.blockId };
-      return tidyBlocks([...bs.slice(0, at + 1), tb, ...bs.slice(at + 1)], () => newId("t"));
-    });
+    const text = convert?.text.trim();
+    if (!convert || !text) return setConvert(null);
+    const at = blocks.findIndex((b) => b.id === convert.blockId);
+    const prev = blocks[at - 1];
+    const tb: TextBlock = { id: newId("t"), kind: "text", text };
+    const target = prev && prev.kind === "text" && !prev.fromInk ? prev : tb;
+    const before = target === prev ? (prev as TextBlock).text : "";
+    setBlocks((bs) => tidyBlocks(
+      bs.flatMap((b) => (b.id === convert.blockId ? [tb] : b.kind === "text" && b.fromInk === convert.blockId ? [] : [b])),
+      () => newId("t"),
+    ));
     setConvert(null);
+    // Show where it went: the cursor lands at the end of the added text.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = textRefs.current[target.id];
+      if (!el) return;
+      const end = (before.trim() ? before.length + 1 : 0) + text.length;
+      el.focus(); el.setSelectionRange(end, end); el.scrollIntoView({ block: "center" });
+    }));
   };
 
   const upload = async (file: File) => {
@@ -381,7 +393,7 @@ export function NoteEditor({ id }: { id: string }) {
                   ) : (
                     <>
                       <label htmlFor={`conv-${b.id}`} className="font-semibold text-ink">Is this what you wrote?</label>
-                      <p className="text-sm text-muted">Fix anything the reader got wrong. Leave your own mistakes in: that's what the check is for.{convert.unreadable ? ` ${convert.unreadable} word${convert.unreadable === 1 ? "" : "s"} couldn't be read and show as [?].` : ""}</p>
+                      <p className="text-sm text-muted">Fix anything the reader got wrong. Leave your own mistakes in: that's what the check is for. Adding it puts the text into your notes in place of the pad.{convert.unreadable ? ` ${convert.unreadable} word${convert.unreadable === 1 ? "" : "s"} couldn't be read and show as [?].` : ""}</p>
                       <textarea id={`conv-${b.id}`} value={convert.text} onChange={(e) => setConvert({ ...convert, text: e.target.value })} rows={Math.min(12, Math.max(3, convert.text.split("\n").length + 1))} className="field mt-2" />
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button type="button" onClick={acceptConvert} className="btn btn-primary btn-sm">Add to my notes</button>

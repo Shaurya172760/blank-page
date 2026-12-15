@@ -24,3 +24,20 @@ export function tidyBlocks(blocks: Block[], newId: () => string): Block[] {
   const kept = out.filter((b) => !plain(b) || b.text.trim());
   return kept.length ? kept : [{ id: newId(), kind: "text", text: "" }];
 }
+
+/**
+ * Handwriting comes back with a line break wherever the pen started a new line, often mid
+ * sentence ("Glycolysis happens in the\n\nmitochondria"). Join those back up, keeping a break
+ * only after the end of a sentence or before a list item, so each sentence checks as one.
+ */
+export function joinWrappedLines(text: string): string {
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const out: string[] = [];
+  for (const l of lines) {
+    const prev = out[out.length - 1];
+    const listItem = /^([-*\u2022]|\d+[.)])\s/.test(l);
+    if (prev !== undefined && !/[.!?:;]["')\]]?$/.test(prev) && !listItem) out[out.length - 1] = `${prev} ${l}`;
+    else out.push(l);
+  }
+  return out.join("\n");
+}

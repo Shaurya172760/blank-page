@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tidyBlocks } from "../src/lib/notes/blocks";
+import { joinWrappedLines, tidyBlocks } from "../src/lib/notes/blocks";
 import type { Block } from "../src/lib/notes/model";
 
 let n = 0;
@@ -37,4 +37,10 @@ test("removing a pad joins the writing either side of it", () => {
 
 test("removing the only pad brings back one empty typing box", () => {
   assert.deepEqual(shape(tidyBlocks([], id)), ["text:"]);
+});
+
+test("handwriting line breaks mid sentence are joined, sentence ends and list items kept", () => {
+  assert.equal(joinWrappedLines("Glycolysis happens in the\n\nmitochondria and makes 2 ATP."), "Glycolysis happens in the mitochondria and makes 2 ATP.");
+  assert.equal(joinWrappedLines("First point.\nSecond point"), "First point.\nSecond point");
+  assert.equal(joinWrappedLines("Stages\n- glycolysis\n- Krebs cycle"), "Stages\n- glycolysis\n- Krebs cycle");
 });
