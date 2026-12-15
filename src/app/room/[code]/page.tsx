@@ -19,6 +19,7 @@ import { Spinner } from "@/components/site/Loading";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Split } from "@/components/site/Split";
 import { FeedbackPoints } from "@/components/game/FeedbackPoints";
+import { Masthead } from "@/components/site/Masthead";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -103,11 +104,12 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   // ---------------------------------------------------------------- not in this room yet: join
   if (!seat) {
     return (
+      <>
+      <Masthead>
+        <Breadcrumbs trail={[{ label: "Play with a friend", href: "/room" }, { label: `Room ${code}` }]} />
+        <h1 className="mt-3 text-[length:var(--text-display-s)] leading-none">You’re invited to room {code}</h1>
+      </Masthead>
       <Split
-        head={<>
-          <Breadcrumbs trail={[{ label: "Play with a friend", href: "/room" }, { label: `Room ${code}` }]} />
-          <h1 className="mt-3 text-[length:var(--text-3xl)]">You’re invited to room {code}</h1>
-        </>}
         rail={<div className="grid gap-5">
           <Mascot mood="idle" say={peek ? <>{peek.host} set up this game{peek.topic ? <> on <b>{peek.topic}</b></> : null}.</> : <>Join, and the game starts straight away.</>} />
           <div>
@@ -138,6 +140,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
         <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? <><Spinner /> {peek?.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join the game"}</button>
       </div>
       </Split>
+      </>
     );
   }
 

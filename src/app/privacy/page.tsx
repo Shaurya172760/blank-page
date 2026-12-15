@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { OnThisPage } from "@/components/site/OnThisPage";
 import { Split } from "@/components/site/Split";
+import { Masthead } from "@/components/site/Masthead";
 
 export const metadata: Metadata = { title: "Privacy | Blank Page" };
 
@@ -16,12 +17,13 @@ const SECTIONS = [
 
 export default function Privacy() {
   return (
+    <>
+    <Masthead>
+      <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Privacy and AI use" }]} />
+      <h1 className="mt-3 text-[length:var(--text-display-s)] leading-none">Privacy and AI use</h1>
+      <p className="measure mt-4 text-[length:var(--text-lead)]">Blank Page is a student project built for Ryze Hacks 2026. It keeps as little about you as it can.</p>
+    </Masthead>
     <Split
-      head={<>
-        <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Privacy and AI use" }]} />
-        <h1 className="mt-3 text-[length:var(--text-3xl)]">Privacy and AI use</h1>
-        <p className="measure mt-4">Blank Page is a student project built for Ryze Hacks 2026. It keeps as little about you as it can.</p>
-      </>}
       rail={<OnThisPage items={SECTIONS} />}
       railClassName="hidden lg:block"
       railOnPhone="after"
@@ -56,5 +58,6 @@ export default function Privacy() {
       <p className="mt-3">If a check or a mark is wrong, or anything seems unsafe, open an issue at <a href="https://github.com/Shaurya172760/blank-page/issues" className="underline" target="_blank" rel="noreferrer">github.com/Shaurya172760/blank-page/issues</a>.</p>
     </article>
     </Split>
+    </>
   );
 }

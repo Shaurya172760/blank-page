@@ -10,6 +10,7 @@ import { AgeGate } from "./AgeGate";
 import { NotesHomeSkeleton } from "@/components/site/Loading";
 
 import type { Me } from "@/lib/site/me";
+import { Masthead } from "@/components/site/Masthead";
 
 const when = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
@@ -50,17 +51,20 @@ export function NotesHome() {
   const needsAge = me.ageBand === null;
 
   return (
-    <Split
-      head={<>
+    <>
+    <Masthead className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+      <div>
         <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
-        <p className="mt-3 max-w-[46ch]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" disabled={busy || needsAge} onClick={() => create()} className="btn btn-primary btn-lg">New note</button>
-          <button type="button" disabled={busy || needsAge} onClick={() => create(true)} className="btn btn-lg">Try a sample with mistakes</button>
-        </div>
-        {error && <p role="alert" className="mt-3">{error}</p>}
-        {needsAge && <div className="mt-6"><AgeGate onDone={() => load()} /></div>}
-      </>}
+        <p className="mt-3 max-w-[46ch] text-[length:var(--text-lead)]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={busy || needsAge} onClick={() => create()} className="btn btn-primary btn-lg">New note</button>
+        <button type="button" disabled={busy || needsAge} onClick={() => create(true)} className="btn btn-lg whitespace-nowrap">Try a sample with mistakes</button>
+      </div>
+    </Masthead>
+    {error && <p role="alert" className="mb-6">{error}</p>}
+    {needsAge && <div className="mb-10"><AgeGate onDone={() => load()} /></div>}
+    <Split
       rail={<div className="grid gap-8 lg:border-l lg:border-rule lg:pl-8">
         <section aria-labelledby="code-h">
           <h2 id="code-h" className="text-xl">Notes from a friend</h2>
@@ -92,13 +96,13 @@ export function NotesHome() {
       railOnPhone="after"
       stickyRail={false}
     >
-      <section aria-labelledby="mine-h" className="mt-4">
+      <section aria-labelledby="mine-h">
         <h2 id="mine-h" className="text-xl">{me.kind === "user" ? `${me.name}'s notes` : "Notes on this device"}</h2>
         {notes.mine.length ? (
           <ul className="ruled mt-4">
             {notes.mine.map((n) => (
               <li key={n.id}>
-                <Link href={`/notes/${n.id}`} className="grid gap-1 py-4 no-underline hover:bg-paper-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
+                <Link href={`/notes/${n.id}`} className="row-hover grid gap-1 py-4 no-underline sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
                   <span className="text-lg font-semibold text-ink">{n.title}</span>
                   <span className="text-sm text-muted">{boardLabel(n.board) ? `${boardLabel(n.board)}, ` : ""}{n.words} words, {when(n.updatedAt)}</span>
                 </Link>
@@ -114,7 +118,7 @@ export function NotesHome() {
           <ul className="ruled mt-4">
             {notes.shared.map((n) => (
               <li key={n.id}>
-                <Link href={`/notes/${n.id}`} className="grid gap-1 py-4 no-underline hover:bg-paper-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
+                <Link href={`/notes/${n.id}`} className="row-hover grid gap-1 py-4 no-underline sm:grid-cols-[minmax(0,1fr)_auto] sm:px-2">
                   <span className="text-lg font-semibold text-ink">{n.title}</span>
                   <span className="text-sm text-muted">by {n.ownerName}{boardLabel(n.board) ? `, ${boardLabel(n.board)}` : ""}, {when(n.updatedAt)}</span>
                 </Link>
@@ -124,5 +128,6 @@ export function NotesHome() {
         ) : <p className="mt-3 text-muted">Notes a friend shares with you show up here. Add one with the code they give you.</p>}
       </section>
     </Split>
+    </>
   );
 }

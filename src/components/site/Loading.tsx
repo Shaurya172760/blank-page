@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { Split } from "./Split";
+import { Masthead } from "./Masthead";
 import { Mascot } from "@/components/game/Mascot";
 
 // Loading states in the app's own material: ruled notebook lines and the ink of the page.
@@ -123,10 +124,12 @@ export function WaitingPanel({ say, note, children }: { say: React.ReactNode; no
 export function NotesHomeSkeleton() {
   return (
     <div>
+      <Masthead>
+        <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
+        <div className="mt-4 grid max-w-[46ch] gap-2"><Bar w={100} /><Bar w={78} /></div>
+      </Masthead>
       <LoadingLabel>Loading your notes…</LoadingLabel>
-      <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
-      <div className="mt-4 grid max-w-[46ch] gap-2"><Bar w={100} /><Bar w={78} /></div>
-      <div className="mt-10"><Bar w={22} h="lg" /></div>
+      <Bar w={22} h="lg" />
       <div className="mt-4"><RuledSkeleton rows={4} meta /></div>
     </div>
   );

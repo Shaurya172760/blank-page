@@ -25,7 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PrefsProvider>
           <a href="#main" className="skip-link">Skip to main content</a>
           <header className="border-b border-ink bg-paper">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <div className="page flex flex-wrap items-center justify-between gap-3 py-3">
               <HeaderNav />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <AccessibilityBar />
@@ -33,10 +33,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </div>
             </div>
           </header>
-          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-6 pb-20 outline-none sm:px-6 sm:pt-8 lg:px-8">{children}</main>
-          <footer className="mx-auto max-w-6xl border-t border-rule px-4 py-6 text-sm text-muted sm:px-6 lg:px-8">
-            Blank Page uses AI to mark and check, and AI can be wrong. <Link href="/privacy" className="underline">Privacy and AI use</Link>{" "}
-            <Link href="/sources" className="ml-3 underline">Sources we check against</Link>
+          <main id="main" tabIndex={-1} className="page pt-[var(--main-top)] pb-20 outline-none">{children}</main>
+          <footer className="border-t border-rule bg-paper-2 text-sm text-muted">
+            <div className="page flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 py-8">
+              <p>Blank Page uses AI to mark and check, and AI can be wrong.</p>
+              <p className="flex flex-wrap gap-x-6 gap-y-2">
+                <Link href="/privacy" className="underline">Privacy and AI use</Link>
+                <Link href="/sources" className="underline">Sources we check against</Link>
+              </p>
+            </div>
           </footer>
         </PrefsProvider>
       </body>

@@ -49,6 +49,12 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
     if (firstStage.current) { firstStage.current = false; return; }
     const nav = stagesNav.current;
     if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: "start" });
+    // On a phone the tabs are one scrolling row: bring the current one into view, sideways only.
+    const tab = nav?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (nav && tab && nav.scrollWidth > nav.clientWidth) {
+      const left = tab.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - parseFloat(getComputedStyle(nav).paddingLeft || "0");
+      nav.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
   }, [i]);
   const stage = stages[i];
   const you = verdict.players[me];
@@ -152,7 +158,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
   return (
     <section aria-labelledby="verdict-h">
       {/* The score band runs the width of the window, straight under the header. */}
-      <div className="band -mt-6 py-6 sm:-mt-8 lg:py-8">
+      <div className="band flush-top py-6 lg:py-10">
         <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
           <h1 id="verdict-h" className="text-[length:var(--text-2xl)]">Results{verdict.sourceMap.topic ? <span className="block text-base font-normal text-ink-soft">{verdict.sourceMap.topic}</span> : null}</h1>
           {onExit && (
@@ -176,7 +182,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
       <Split
         className="mt-6 sm:mt-8"
         head={
-      <nav ref={stagesNav} aria-label="Results stages" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
+      <nav ref={stagesNav} aria-label="Results stages" className="tabs-rail flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
             aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">
@@ -206,7 +212,8 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
         </div>}
         railOnPhone={stage === "pack" ? "after" : "before"}
       >
-      <div>
+      {/* Each stage fades in as it opens. */}
+      <div key={stage} className="enter">
         {stage === "bluff" && (
           <div className="grid gap-4 sm:grid-cols-2">
             {verdict.players.map((p, idx) => {

@@ -4,6 +4,7 @@ import { TRUSTED_SITES } from "@/lib/notes/sources";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { OnThisPage } from "@/components/site/OnThisPage";
 import { Split } from "@/components/site/Split";
+import { Masthead } from "@/components/site/Masthead";
 
 export const metadata: Metadata = { title: "Sources we check against | Blank Page" };
 
@@ -40,15 +41,16 @@ const SECTIONS = [
 
 export default function Sources() {
   return (
+    <>
+    <Masthead>
+      <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Sources we check against" }]} />
+      <h1 className="mt-3 text-[length:var(--text-display-s)] leading-none">Sources we check against</h1>
+      <p className="measure mt-4 text-[length:var(--text-lead)]">
+        When you write notes, each sentence can be checked against one of two things: a chapter you upload yourself,
+        or the trusted websites below. You choose which in the notes editor.
+      </p>
+    </Masthead>
     <Split
-      head={<>
-        <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Sources we check against" }]} />
-        <h1 className="mt-3 text-[length:var(--text-3xl)]">Sources we check against</h1>
-        <p className="measure mt-4">
-          When you write notes, each sentence can be checked against one of two things: a chapter you upload yourself,
-          or the trusted websites below. You choose which in the notes editor.
-        </p>
-      </>}
       rail={<OnThisPage items={SECTIONS} />}
       railClassName="hidden lg:block"
       railOnPhone="after"
@@ -138,5 +140,6 @@ export default function Sources() {
       </p>
     </article>
     </Split>
+    </>
   );
 }

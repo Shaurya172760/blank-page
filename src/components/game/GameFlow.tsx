@@ -18,6 +18,7 @@ import { MARKING_STEPS, Spinner, WorkingPanel } from "@/components/site/Loading"
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Split } from "@/components/site/Split";
 import { FeedbackPoints } from "./FeedbackPoints";
+import { Masthead } from "@/components/site/Masthead";
 
 export type FlowMode = "solo" | "demo";
 type Step = "setup" | "write" | "check" | "judging" | "verdict";
@@ -191,12 +192,12 @@ export function GameFlow({ mode, initial, onExit }: {
       : ["Add your notes. They're hidden as soon as you start.", "Write everything you remember. Tag a bluff if Bluffing is on.", "Every line is marked against your notes, with the quote that proves it.", "Have another go at each gap, then see it again on its own schedule."];
     return (
       <section aria-labelledby="setup-h">
+        <Masthead>
+          <Breadcrumbs trail={[{ label: "Blurt", href: "/", onClick: onExit }, { label: mode === "demo" ? "Pick a study sheet" : "Solo blurt" }]} />
+          <h1 id="setup-h" className="mt-3 text-[length:var(--text-display-s)] leading-none">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
+          <p className="measure mt-4 text-[length:var(--text-lead)]">{mode === "demo" ? "Each sheet comes with a simulated classmate who has written the same topic from memory." : "Use notes from the app, paste them, or upload a PDF, Word or text file."}</p>
+        </Masthead>
         <Split
-          head={<>
-            <Breadcrumbs trail={[{ label: "Blurt", href: "/", onClick: onExit }, { label: mode === "demo" ? "Pick a study sheet" : "Solo blurt" }]} />
-            <h1 id="setup-h" className="mt-3 text-[length:var(--text-3xl)]">{mode === "demo" ? "Pick a study sheet" : "Solo blurt"}</h1>
-            <p className="measure mt-2 text-ink-2">{mode === "demo" ? "Each sheet comes with a simulated classmate who has written the same topic from memory." : "Use notes from the app, paste them, or upload a PDF, Word or text file."}</p>
-          </>}
           rail={<>
             <Mascot mood="idle" say={mode === "demo" ? "You’ll play against a simulated classmate." : "Your notes are hidden while you write."} />
             <h2 className="mt-6 text-sm font-semibold text-ink">How a round works</h2>
@@ -213,7 +214,7 @@ export function GameFlow({ mode, initial, onExit }: {
               {DEMO_PACKS.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => { choosePack(p.id); startIndexing(p.notes, p); setStep("write"); }}
-                    className="group grid w-full items-baseline gap-1 py-5 text-left hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-focus sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-2">
+                    className="row-hover group grid w-full items-baseline gap-1 py-5 text-left focus-visible:outline-2 focus-visible:outline-focus sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-2">
                     <span className="text-sm text-muted">{p.subject}</span>
                     <span className="text-lg font-semibold text-ink group-hover:underline">{p.title}</span>
                     <span className="text-sm">with {p.friend.name}, a simulated classmate</span>

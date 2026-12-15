@@ -5,16 +5,18 @@ import { AccountPanel } from "@/components/site/AccountPanel";
 import { AccountSkeleton } from "@/components/site/Loading";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { Split } from "@/components/site/Split";
+import { Masthead } from "@/components/site/Masthead";
 
 export const metadata: Metadata = { title: "Account | Blank Page" };
 
 export default function AccountPage() {
   return (
+    <>
+    <Masthead>
+      <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Account" }]} />
+      <h1 className="mt-3 text-[length:var(--text-display-s)] leading-none">Account</h1>
+    </Masthead>
     <Split
-      head={<>
-        <Breadcrumbs trail={[{ label: "Home", href: "/" }, { label: "Account" }]} />
-        <h1 className="mt-3 text-[length:var(--text-display-s)] leading-none">Account</h1>
-      </>}
       rail={
         <div className="border-l border-rule pl-5 text-sm text-ink-2">
           <h2 className="text-sm font-semibold text-ink">What an account keeps</h2>
@@ -32,5 +34,6 @@ export default function AccountPage() {
     >
       <Suspense fallback={<AccountSkeleton />}><AccountPanel /></Suspense>
     </Split>
+    </>
   );
 }

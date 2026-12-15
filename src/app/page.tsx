@@ -114,8 +114,8 @@ function Home() {
 
   return (
     <div>
-      <section className="grid min-h-[calc(100svh-7rem)] content-center items-center gap-x-16 gap-y-12 pb-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
+      <section className="grid gap-x-16 gap-y-10 md:min-h-[calc(100svh-5rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="self-center pt-4 md:py-12">
           <h1 className="max-w-[13ch] text-[length:var(--text-display-s)] leading-[1.02]">Write your notes. Then prove you know them.</h1>
           <p className="mt-5 max-w-[36ch] text-[length:var(--text-lead)]">Notes that get checked as you write, then blurts that test you on them, alone or with a friend.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -127,10 +127,10 @@ function Home() {
         <NotesThenBlurt />
       </section>
 
-      <section aria-labelledby="halves-h" className="band py-12 lg:py-16">
-        <h2 id="halves-h" className="text-[length:var(--text-2xl)]">Two halves of one habit</h2>
+      <section aria-labelledby="halves-h" className="section-gap">
+        <h2 id="halves-h" className="reveal text-[length:var(--text-2xl)]">Two halves of one habit</h2>
         <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
-          <div className="border-t border-ink pt-5">
+          <div className="reveal border-t border-ink pt-5">
             <h3 className="text-xl">Notes</h3>
             <p className="mt-2">Type, or write by hand with a pen or finger. Each sentence is checked against your textbook or trusted sites. A mistake gets a hint, not the answer, so you fix it yourself.</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -138,7 +138,7 @@ function Home() {
               <button type="button" onClick={openSample} disabled={opening} className="btn">{opening ? <><Spinner /> Opening…</> : "Try a note with two mistakes"}</button>
             </div>
           </div>
-          <div className="border-t border-ink pt-5">
+          <div className="reveal border-t border-ink pt-5">
             <h3 className="text-xl">Blurt</h3>
             <p className="mt-2">Close your notes and write everything you remember. You get marked against your own notes, and see what you missed.</p>
             <ul className="ruled mt-4">
@@ -195,18 +195,20 @@ function Home() {
         </section>
       )}
 
-      <section aria-labelledby="why-h" className="section-gap">
-        <h2 id="why-h" className="text-[length:var(--text-2xl)]">Why it works</h2>
-        <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-3">
-          <div className="border-t border-rule pt-4">
+      {/* The page closes on the ink band, straight onto the footer. On a phone its three reasons
+          sit in a rail that runs off the edge. */}
+      <section aria-labelledby="why-h" className="band-strong flush-bottom section-gap py-16 lg:py-24">
+        <h2 id="why-h" className="reveal text-[length:var(--text-2xl)]">Why it works</h2>
+        <div className="rail mt-8 md:grid md:grid-cols-3 md:gap-x-16" tabIndex={0} role="region" aria-label="Why it works">
+          <div className="reveal rule-top border-t pt-4">
             <h3 className="text-lg">Fixing your own mistakes</h3>
-            <p className="mt-2">A hint makes you think again. Being handed the answer doesn't, so the checker holds the answer back until you ask for it.</p>
+            <p className="mt-2">A hint makes you think again. Being handed the answer doesn&apos;t, so the checker holds the answer back until you ask for it.</p>
           </div>
-          <div className="border-t border-rule pt-4">
+          <div className="reveal rule-top border-t pt-4">
             <h3 className="text-lg">Writing from memory</h3>
             <p className="mt-2">Practising recall produced more learning than making concept maps in a study published in <i>Science</i> (Karpicke &amp; Blunt, 2011).</p>
           </div>
-          <div className="border-t border-rule pt-4">
+          <div className="reveal rule-top border-t pt-4">
             <h3 className="text-lg">Checks you can trust</h3>
             <p className="mt-2">A note is flagged only when a source contradicts it, and a mark only stands when it quotes your notes. Code checks every quote exists.</p>
           </div>
@@ -228,27 +230,27 @@ function BlurtRow({ text, action }: { text: string; action: React.ReactNode }) {
 /** The home's signature: a note being checked as it's written, then the same student's blurt on the same topic being marked. */
 function NotesThenBlurt() {
   return (
-    <figure className="grid gap-8">
+    <figure className="hero-sheet grid content-center gap-8 md:-mt-[var(--main-top)]">
       <div>
-        <p className="text-sm font-semibold text-muted">1. Your notes, checked as you write</p>
+        <p className="mark-in text-sm font-semibold text-muted" style={{ "--i": 0 } as React.CSSProperties}>1. Your notes, checked as you write</p>
         <ol aria-label="Notes being checked" className="ruled mt-2">
-          <Line no="01"><p className="text-lg text-ink">Cellular respiration releases energy from glucose to make ATP.</p></Line>
-          <Line no="02">
+          <Line no="01" i={1}><p className="text-lg text-ink">Cellular respiration releases energy from glucose to make ATP.</p></Line>
+          <Line no="02" i={2}>
             <p className="text-lg text-ink"><span className="underline decoration-ink decoration-wavy decoration-2 underline-offset-[5px]">Glycolysis happens in the mitochondria</span> and does not need oxygen.</p>
             <p className="from-notes mt-2 text-sm">Hint: check where in the cell this first stage takes place.</p>
           </Line>
         </ol>
       </div>
       <div>
-        <p className="text-sm font-semibold text-muted">2. Your blurt, marked against them</p>
+        <p className="mark-in text-sm font-semibold text-muted" style={{ "--i": 3 } as React.CSSProperties}>2. Your blurt, marked against them</p>
         <ol aria-label="A blurt being marked" className="ruled mt-2">
-          <Line no="04">
+          <Line no="04" i={4}>
             <p className="text-lg text-ink">The Krebs cycle takes place in the mitochondrial matrix.</p>
-            <span className="mt-2 inline-block rounded-pill bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-soft-ink">Supported</span>
+            <span className="stamp-in mt-2 inline-block rounded-pill bg-accent-soft px-3 py-0.5 text-xs font-semibold text-accent-soft-ink" style={{ "--i": 4 } as React.CSSProperties}>Supported</span>
           </Line>
-          <Line no="07">
+          <Line no="07" i={5}>
             <p className="text-lg text-ink line-through decoration-2">ATP synthase is powered by sodium ions flowing back into the matrix.</p>
-            <span className="mt-2 inline-block text-xs font-semibold text-ink underline decoration-2 underline-offset-4">Contradicts notes</span>
+            <span className="stamp-in mt-2 inline-block text-xs font-semibold text-ink underline decoration-2 underline-offset-4" style={{ "--i": 5 } as React.CSSProperties}>Contradicts notes</span>
             <p className="from-notes mt-2 text-sm">Your notes: “Hydrogen ions flow back through ATP synthase, which makes ATP.”</p>
           </Line>
         </ol>
@@ -258,9 +260,9 @@ function NotesThenBlurt() {
   );
 }
 
-function Line({ no, children }: { no: string; children: React.ReactNode }) {
+function Line({ no, i, children }: { no: string; i: number; children: React.ReactNode }) {
   return (
-    <li className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-3">
+    <li className="mark-in grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 py-3" style={{ "--i": i } as React.CSSProperties}>
       <span className="line-no pt-1">{no}</span>
       <div>{children}</div>
     </li>

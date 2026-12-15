@@ -108,7 +108,7 @@ export function ClaimEditor({ claims, setClaims, bluffKey, setBluffKey, bluffLab
         {claims.map((c, i) => {
           const isBluff = bluffKey === c.key;
           return (
-            <li key={c.key} className={`flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${isBluff ? "bg-paper-2" : ""}`}>
+            <li key={c.key} className={`enter flex flex-wrap items-start gap-x-3 gap-y-2 py-3 ${isBluff ? "bg-paper-2" : ""}`}>
               <span className="line-no mt-1 w-7 shrink-0 text-right">{String(i + 1).padStart(2, "0")}</span>
               {c.sketch && (
                 // eslint-disable-next-line @next/next/no-img-element

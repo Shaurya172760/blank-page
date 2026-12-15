@@ -12,6 +12,7 @@ import { CODE_LENGTH } from "@/lib/room/code";
 import { TIMERS } from "@/components/game/Timer";
 import { Spinner } from "@/components/site/Loading";
 import { Split } from "@/components/site/Split";
+import { Masthead } from "@/components/site/Masthead";
 
 type Whose = "host" | "guest" | "both";
 
@@ -98,18 +99,21 @@ export default function RoomLobby() {
   );
 
   return (
-    <Split
-      head={<>
+    <>
+    <Masthead className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div>
         <h1 className="text-[length:var(--text-display-s)] leading-none">Play with a friend</h1>
         <div className="mt-5"><Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." /></div>
-        <div className="mt-6 max-w-sm">
-          <label htmlFor="name" className="block font-semibold">Your name</label>
-          <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname"
-            aria-describedby="name-hint" className="field mt-1" />
-          <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out, and rooms are deleted after 12 hours.</p>
-        </div>
-        {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-      </>}
+      </div>
+      <div>
+        <label htmlFor="name" className="block font-semibold">Your name</label>
+        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname"
+          aria-describedby="name-hint" className="field mt-1" />
+        <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out, and rooms are deleted after 12 hours.</p>
+      </div>
+    </Masthead>
+    {error && <p role="alert" className="mb-6 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+    <Split
       rail={joinSection}
       railOnPhone="before"
       stickyRail={false}
@@ -154,7 +158,7 @@ export default function RoomLobby() {
           {busy === "create" ? <><Spinner /> Reading your notes…</> : "Create room"}
         </button>
       </section>
-
     </Split>
+    </>
   );
 }

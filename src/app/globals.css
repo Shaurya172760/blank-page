@@ -1,6 +1,6 @@
 /* Hallmark · shape: app screens + a short home · genre: editorial · theme: Ink (deal 1/3, seed recall-peer-review-students-write-57ac·d851fbee·2026-12-11·r0) · redesign: full
- * hero: Settled, head left, a checked note over a marked blurt right · nav: wordmark left, reading options right, an ink rule under · footer: one line, the AI note and two links · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
- * axes: light/grotesk-sans/chromatic-teal · modes: light+dark (dark: neutral greys, periwinkle #D1DAF1 accent by request) · posture: restrained · layout: one grid on the header's edges, main column + 20rem rail (.split), full-bleed bands for the home's two halves and the results score · contrast: pass · fold: pass · v2.0.0 */
+ * hero: Stage, head left, a checked note over a marked blurt on a ruled sheet that runs off the right edge, full height · nav: wordmark left, reading options right, an ink rule under · footer: one line, the AI note and two links · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
+ * axes: light/grotesk-sans/chromatic-teal · modes: light+dark (dark: neutral greys, periwinkle #D1DAF1 accent by request) · posture: restrained · layout: 1440 container with fluid gutters shared by header, main and footer; .split main + 20rem rail; full-bleed by 100cqw (--bleed): page mastheads, the results score, the home's ink band, the footer; phone rails for the results tabs and the home's three reasons · motion: calm by request (Ink is still): press drop and colour steps, new rows fade in, the marked sheet writes itself in on load, one scroll reveal on the home · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V (one colour), the marked page carries the screen in type and rules instead */
 /* Hallmark · waive 22 · ink and greys at zero chroma · a marked page is printed in plain black */
 /* Hallmark · waive 39b · input.field on /room · the 6-letter room code is set at text-xl so it reads at a glance; the field and the Join button share one 44px height */
@@ -34,7 +34,13 @@
   --color-ink-soft: var(--color-muted);
   --color-ghost: var(--color-muted);
   --color-mascot-rule: var(--color-rule);
-  --color-margin: oklch(70% 0.11 22); /* the red margin line of exercise-book paper, drawn only on the mascot */
+  --color-margin: oklch(70% 0.11 22); /* the red margin line of exercise-book paper: the mascot and the home's marked sheet */
+  /* Bands (see .band and .band-strong). */
+  --color-band: var(--color-paper-2);
+  --color-band-strong: var(--color-ink);
+  --color-band-strong-ink: oklch(86% 0 0);
+  --color-band-strong-head: var(--color-paper);
+  --color-band-strong-rule: oklch(42% 0 0);
   --color-field: oklch(62% 0 0);
   --color-card: var(--color-paper);
   --color-edge: var(--color-rule);
@@ -77,7 +83,6 @@ h1, h2, h3 { color: var(--color-ink); }
   border: var(--rule-hair) solid var(--color-field); border-radius: var(--radius-stock);
   background: var(--color-paper-2); color: var(--color-ink);
   font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 .btn:hover { border-color: var(--color-rule-ink); background: var(--color-paper-3); }
 .btn:active { background: var(--color-rule); }
@@ -97,7 +102,6 @@ h1, h2, h3 { color: var(--color-ink); }
   border-radius: var(--radius-pill); border: var(--rule-hair) solid var(--color-field);
   background: var(--color-paper); color: var(--color-ink-2);
   font-weight: 600; font-size: var(--text-sm); white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 .chip:hover { border-color: var(--color-ink); color: var(--color-ink); }
 .chip:active { background: var(--color-paper-3); }
@@ -146,11 +150,23 @@ a:hover { text-decoration-color: var(--color-accent); }
 .pulse-bar { animation: pulse-bar 1s ease-in-out infinite; }
 
 /* ---------- Page layout ----------
-   One grid for the whole site: every page starts at the header's left edge (the container is
-   capped and centred in layout.tsx; pages never re-centre themselves in a narrower box).
-   .split is the one two-column layout: a main column and a 20rem rail, one column gap. Its parts
-   are placed explicitly, so the order in the markup is the order on a phone. */
+   One grid for the whole site. Header, main and footer share .page: capped at --container (1440px
+   with its gutters, so text runs 1312px wide at most) and centred; past that the gutters grow.
+   html is an inline-size container, so 100cqw is the window's width without its scrollbar (100vw
+   would include the scrollbar and push the page sideways on Windows). --bleed is the distance from
+   the content's edge to the window's edge; anything that should reach the edge pulls out by it.
+   Bleeding elements must sit at the page's own width (not inside a .split column). */
+html { container-type: inline-size; }
+:root { --bleed: calc((100cqw - min(100cqw, var(--container))) / 2 + var(--gutter)); }
+/* On a laptop the gutter grows with the window (38px at 960, 64px from 1600) instead of jumping to
+   64px, so a 1024px screen keeps room for the main column beside the rail. */
+@media (min-width: 60rem) { :root { --gutter: clamp(1.5rem, 4vw, 4rem); } }
+.page { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .measure { max-width: 68ch; }
+.bleed-x { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.bleed-right { margin-right: calc(-1 * var(--bleed)); padding-right: var(--bleed); }
+/* .split is the one two-column layout: a main column and a 20rem rail, one column gap. Its parts
+   are placed explicitly, so the order in the markup is the order on a phone. */
 .split { display: grid; gap: var(--space-lg); align-items: start; }
 @media (min-width: 1024px) {
   .split { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--space-2xl); row-gap: var(--space-lg); }
@@ -160,12 +176,85 @@ a:hover { text-decoration-color: var(--color-accent); }
   .split-rail-static { position: static; }
   .split-nohead .split-body, .split-nohead .split-rail { grid-row: 1; }
 }
-/* A section that runs the full width of the window behind the page's own grid. The colour is
-   painted out to both edges with a shadow, so the layout itself never gets wider than the window. */
-.band { background: var(--color-paper-2); box-shadow: 0 0 0 100vmax var(--color-paper-2); clip-path: inset(0 -100vmax); }
+/* Bands: a change of paper from edge to edge of the window, the content still on the grid inside.
+   Two a page at most. .band-strong is the ink band: paper text on ink in light, a raised grey in dark. */
+.band { background: var(--color-band); margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.band-strong { background: var(--color-band-strong); color: var(--color-band-strong-ink); margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.band-strong :is(h2, h3) { color: var(--color-band-strong-head); }
+.band-strong .rule-top { border-top-color: var(--color-band-strong-rule); }
+/* The page masthead: a band straight under the header holding the breadcrumbs, title and intro. */
+.masthead { margin-bottom: var(--space-xl); padding-block: var(--space-xl); }
+/* A band that opens the page sits straight under the header. Only when it really is first: a
+   notice above it (the leave-a-game question) keeps its own space. */
+:is(main > .flush-top:first-child, main > :first-child > .flush-top:first-child, main > :first-child > :first-child > .flush-top:first-child) { margin-top: calc(-1 * var(--main-top)); }
+/* A page that ends on a band runs it straight onto the footer. */
+main:has(> :last-child > .flush-bottom:last-child) { padding-bottom: 0; }
+@media (min-width: 1024px) { .masthead { padding-block: var(--space-2xl) var(--space-xl); margin-bottom: var(--space-2xl); } }
+:root { --main-top: var(--space-lg); }
+@media (min-width: 640px) { :root { --main-top: var(--space-xl); } }
 .section-gap { margin-top: var(--space-2xl); }
 .section-h { scroll-margin-top: var(--space-lg); }
 @media (min-width: 1024px) { .section-gap { margin-top: var(--space-3xl); } }
+
+/* A rail: on a phone, a row that scrolls sideways and runs to both edges of the window, so the
+   next item is cut by the edge and you can see there's more. From 768px it is a plain grid. */
+@media (max-width: 767.98px) {
+  .rail {
+    display: flex; gap: var(--space-md); overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--bleed);
+    margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); padding-bottom: var(--space-sm);
+    scrollbar-width: thin;
+  }
+  .rail > * { flex: 0 0 min(80%, 20rem); scroll-snap-align: start; }
+}
+
+/* Tabs that would wrap onto several lines on a phone run as one scrolling row instead. */
+@media (max-width: 639.98px) {
+  .tabs-rail { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); scroll-padding-inline: var(--bleed); }
+  .tabs-rail > * { flex: none; scroll-snap-align: start; }
+}
+
+/* The marked sheet on the home page: a ruled page that runs off the right edge of the window, with
+   the red margin line down its left side. On a phone it runs to both edges. */
+.hero-sheet { background: var(--color-band); margin-inline: calc(-1 * var(--bleed)); padding: var(--space-xl) var(--bleed); }
+/* Its ruled lines run on past the text to the window's edge, and on a laptop start at the margin line. */
+.hero-sheet .ruled { margin-inline: calc(-1 * var(--bleed)); }
+.hero-sheet .ruled > li { padding-inline: var(--bleed); }
+@media (min-width: 768px) {
+  .hero-sheet { margin-left: 0; padding-left: var(--space-xl); border-left: 2px solid var(--color-margin); }
+  .hero-sheet .ruled { margin-left: calc(-1 * var(--space-xl)); }
+  .hero-sheet .ruled > li { padding-left: var(--space-xl); }
+}
+
+/* ---------- Motion ----------
+   Three kinds, all off under reduced motion (base.css also cuts every duration to nothing there):
+   1. State: controls answer a press with a 1px drop and a colour step; new rows fade in (.enter).
+   2. The home's marked sheet writes itself in on load, line by line (.mark-in), then its verdicts
+      land (.stamp-in).
+   3. One scroll pattern on the home page: sections rise into place as they come into view
+      (.reveal). The finished page is the base style; browsers without scroll timelines get it as is. */
+.btn, .chip { transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:active:not(:disabled), .chip:active:not(:disabled) { transform: translateY(1px); }
+a { transition: text-decoration-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.row-hover { transition: background-color var(--dur-short) var(--ease-out); }
+.row-hover:hover { background: var(--color-paper-2); }
+.enter { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+@starting-style { .enter { opacity: 0; transform: translateY(var(--space-2xs)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mark-in { animation: mark-in var(--dur-long) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 70ms); }
+  .stamp-in { animation: stamp-in var(--dur-short) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * 70ms + 160ms); }
+}
+@keyframes mark-in { from { opacity: 0; transform: translateY(var(--space-xs)); } }
+@keyframes stamp-in { from { opacity: 0; transform: scale(0.92); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+    .reveal { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 5% entry 60%; }
+    .reveal:nth-child(2) { animation-range: entry 12% entry 67%; }
+    .reveal:nth-child(3) { animation-range: entry 19% entry 74%; }
+  }
+}
+@keyframes reveal-up { from { opacity: 0; transform: translateY(var(--space-lg)); } }
 
 /* ---------- Loading ----------
    Skeleton bars in the page's own paper tone; they breathe (opacity only) and hold still for
@@ -235,6 +324,10 @@ a:hover { text-decoration-color: var(--color-accent); }
   --color-focus: oklch(88.9% 0.033 269);
   --color-error: oklch(72% 0.12 27);
   --color-margin: oklch(60% 0.09 22);
+  --color-band-strong: oklch(26% 0 0); /* a raised grey: an ink band would be a white glare in the dark */
+  --color-band-strong-ink: oklch(86% 0 0);
+  --color-band-strong-head: oklch(96% 0 0);
+  --color-band-strong-rule: oklch(40% 0 0);
   --color-mascot-rule: oklch(52% 0 0); /* the mascot's ruled lines, lighter so they show on dark paper */
   --color-success: oklch(74% 0.09 150);
   --shadow-card: none;
