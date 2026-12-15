@@ -236,6 +236,22 @@ export function NoteEditor({ id }: { id: string }) {
     setBlocks((bs) => [...bs, { id, kind: "ink", width: 1000, height: 600, strokes: [] }]);
     requestAnimationFrame(() => document.getElementById(`pad-${id}`)?.scrollIntoView({ block: "center" }));
   };
+  // A new text section is only needed after a writing pad (or the text read from one): anywhere
+  // else you just keep typing in the section you're in.
+  const last = blocks[blocks.length - 1];
+  const canAddText = !!last && (last.kind === "ink" || (last.kind === "text" && !!last.fromInk));
+  const addText = () => {
+    const id = newId("t");
+    setBlocks((bs) => [...bs, { id, kind: "text", text: "" }]);
+    requestAnimationFrame(() => { const el = textRefs.current[id]; el?.focus(); el?.scrollIntoView({ block: "center" }); });
+  };
+  // An extra text section left empty is tidied away when you leave it.
+  const dropIfEmpty = (bid: string) => setBlocks((bs) => {
+    const b = bs.find((x) => x.id === bid);
+    const texts = bs.filter((x) => x.kind === "text");
+    if (!b || b.kind !== "text" || b.fromInk || b.text.trim() || texts.length <= 1 || texts[0].id === bid) return bs;
+    return bs.filter((x) => x.id !== bid);
+  });
   const removeBlock = (bid: string) => setBlocks((bs) => bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)));
 
   const doConvert = async (blockId: string, png: string) => {
@@ -358,7 +374,7 @@ export function NoteEditor({ id }: { id: string }) {
               label={b.fromInk ? "Text from your writing pad" : "Your notes"}
               placeholder={blocks.length === 1 ? "Write your notes in your own words. Each sentence is checked when you finish it." : "Keep writing…"}
               onChange={(text) => setBlock({ ...b, text })}
-              onBlur={() => { if (mode === "live") runCheck(true); }}
+              onBlur={() => { dropIfEmpty(b.id); if (mode === "live") runCheck(true); }}
             />
             {hasMath(b.text) && (
               <div className="mt-2 border-l-2 border-rule pl-3 text-sm" aria-label="How your maths looks">
@@ -395,7 +411,7 @@ export function NoteEditor({ id }: { id: string }) {
           <div className="mt-6 flex flex-wrap gap-2">
             {/* One open pad at a time: the button comes back once the pad is converted to text or removed. */}
             {!openPad && <button type="button" onClick={addInk} className="btn">Add a writing pad</button>}
-            <button type="button" onClick={() => setBlocks((bs) => [...bs, { id: newId("t"), kind: "text", text: "" }])} className="btn">Add a text section</button>
+            {canAddText && <button type="button" onClick={addText} className="btn">Add a text section</button>}
           </div>
         )}
 
