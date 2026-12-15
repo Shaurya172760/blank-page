@@ -113,7 +113,8 @@ Each idea gets its own re-blurt date (boxes of 1, 3, 7, 14 and 30 days). A misse
 - **Always know where you are.** The header links (Blurt, My notes, Play with a friend) mark the current section, and pages below them show a small breadcrumb trail above the title, such as *My notes / Photosynthesis*.
 - **Always a way out.** Every game screen has Quit, the browser's Back button leaves a game too (asking first if anything would be lost), and closing a tab with unsaved notes asks first. Missing pages and errors get their own pages with a way back.
 - **Waiting is never a blank screen.** Pages that load data show placeholder lines in the shape of what's coming. While the AI marks, the screen shows what is being checked (real counts), how the marking works and how long it has taken, rather than pretending to know how far along it is.
-- **Phones too.** Every page was checked at 375 px wide in light and dark mode with no sideways scrolling; on a phone the reading options fold behind one button and each blurt line's controls sit under it.
+- **Uses the width it has.** Every page lines up with the header. On a laptop, the work you're doing (your lines, your partner's lines, a note, the results) gets the wide column, and the things you check while doing it sit beside it: the timer and bluff tag while you write, the scoring while you give feedback, the source checks while you take notes, and the re-blurt reminder on the study pack. Long pages (sources, privacy) get a list of section links.
+- **Phones to big screens.** Every page and every game step was checked at 375, 768, 1280, 1440 and 1920 px wide in light and dark mode with no sideways scrolling. On a phone it all becomes one column, the reading options fold behind one button, and each blurt line's controls sit under it.
 
 ## Where to look for each judging criterion
 

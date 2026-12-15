@@ -25,7 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PrefsProvider>
           <a href="#main" className="skip-link">Skip to main content</a>
           <header className="border-b border-ink bg-paper">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
               <HeaderNav />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <AccessibilityBar />
@@ -33,8 +33,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </div>
             </div>
           </header>
-          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-5 pt-10 pb-16 outline-none">{children}</main>
-          <footer className="mx-auto max-w-6xl border-t border-rule px-5 py-6 text-sm text-muted">
+          <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-6 pb-20 outline-none sm:px-6 sm:pt-8 lg:px-8">{children}</main>
+          <footer className="mx-auto max-w-6xl border-t border-rule px-4 py-6 text-sm text-muted sm:px-6 lg:px-8">
             Blank Page uses AI to mark and check, and AI can be wrong. <Link href="/privacy" className="underline">Privacy and AI use</Link>{" "}
             <Link href="/sources" className="ml-3 underline">Sources we check against</Link>
           </footer>

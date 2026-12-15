@@ -307,7 +307,7 @@ export function NoteEditor({ id }: { id: string }) {
     if (r.ok) setShare(await r.json());
   };
 
-  if (loadError) return <div className="mx-auto max-w-3xl"><p role="alert" className="sheet p-5">{loadError}</p><Link href="/notes" className="btn mt-4">Back to my notes</Link></div>;
+  if (loadError) return <div className="measure"><p role="alert" className="sheet p-5">{loadError}</p><Link href="/notes" className="btn mt-4">Back to my notes</Link></div>;
   if (!note) return <NoteEditorSkeleton />;
 
   const marksFor = (b: TextBlock): Mark[] =>
@@ -320,8 +320,8 @@ export function NoteEditor({ id }: { id: string }) {
   const shown = flags.slice(0, 3);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="min-w-0">
+    <div className="split split-nohead">
+      <div className="split-body min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* "My notes" saves the note before it leaves. */}
           <Breadcrumbs className="min-w-0" trail={[{ label: "My notes", href: "/notes", onClick: () => { if (!leaving) void goBack(); } }, { label: title.trim() || "Untitled note" }]} />
@@ -426,7 +426,7 @@ export function NoteEditor({ id }: { id: string }) {
         )}
       </div>
 
-      <aside aria-labelledby="check-h" className="lg:sticky lg:top-6 lg:self-start">
+      <aside aria-labelledby="check-h" className="split-rail lg:border-l lg:border-rule lg:pl-8">
         <h2 id="check-h" className="text-xl">Checks</h2>
         <div role="group" aria-label="When to check" className="mt-3 flex flex-wrap gap-2">
           {([["live", "As I write"], ["finish", "When I ask"], ["off", "Off"]] as const).map(([m, label]) => (
@@ -490,7 +490,7 @@ export function NoteEditor({ id }: { id: string }) {
                   {asking[f.hash] === undefined && <button type="button" onClick={() => setAsking((a) => ({ ...a, [f.hash]: "" }))} className="btn btn-sm">I'm sure it's right</button>}
                 </div>
                 {level >= 3 && !ans && !unlocked[f.hash] && (
-                  <p className="mt-2 text-sm text-muted">Try fixing the sentence yourself first. If you're still stuck, the answer unlocks in under a minute.</p>
+                  <p className="mt-2 text-sm text-muted">Try fixing the sentence yourself first. If you're still stuck, you can see the answer in under a minute.</p>
                 )}
                 {asking[f.hash] !== undefined && (
                   <div className="mt-3">

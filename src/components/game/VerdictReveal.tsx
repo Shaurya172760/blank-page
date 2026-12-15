@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Split } from "@/components/site/Split";
 import type { ClaimAudit, GroundTruth, Verdict } from "@/lib/game/types";
 import { Mascot, type Mood } from "./Mascot";
 import { StudyPack } from "./StudyPack";
@@ -149,41 +150,63 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
   const MARK_TEXT = { true: "True", error: "Error", bluff: "The bluff" };
 
   return (
-    <section aria-labelledby="verdict-h" className="mx-auto max-w-4xl">
-      <h1 id="verdict-h" className="sr-only">Results</h1>
-      {onExit && (
-        <div className="mb-4 flex justify-end">
-          <button type="button" onClick={onExit} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">Back to home</button>
+    <section aria-labelledby="verdict-h">
+      {/* The score band runs the width of the window, straight under the header. */}
+      <div className="band -mt-6 py-6 sm:-mt-8 lg:py-8">
+        <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
+          <h1 id="verdict-h" className="text-[length:var(--text-2xl)]">Results{verdict.sourceMap.topic ? <span className="block text-base font-normal text-ink-soft">{verdict.sourceMap.topic}</span> : null}</h1>
+          {onExit && (
+            <button type="button" onClick={onExit} className="text-sm font-semibold text-muted underline underline-offset-4 hover:text-ink">Back to home</button>
+          )}
         </div>
-      )}
-
-      {/* scoreboard */}
-      <div className={`grid gap-x-10 gap-y-4 border-y border-ink py-4 ${two ? "sm:grid-cols-2" : ""}`}>
-        {verdict.players.map((p, idx) => (
-          <div key={idx}>
-            <p className="font-semibold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>
-            <p className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
-              <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none tracking-[-0.03em] text-ink">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
-              {p.accuracy && p.accuracy.judged > 0 && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none text-ink">{p.accuracy.right}/{p.accuracy.judged}</span> <span className="mt-1 text-sm text-muted">lines right</span></span>}
-              {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-2xl)] font-bold leading-none text-ink">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
-            </p>
-          </div>
-        ))}
+        <div className={`mt-5 grid gap-x-16 gap-y-6 ${two ? "sm:grid-cols-2" : ""}`}>
+          {verdict.players.map((p, idx) => (
+            <div key={idx}>
+              {two && <p className="font-semibold">{idx === me && p.name.toLowerCase() !== "you" ? `${p.name} (you)` : p.name}</p>}
+              <p className={`mt-1 grid gap-x-6 gap-y-3 ${two ? "grid-cols-3" : "grid-cols-3 sm:flex sm:gap-x-12"}`}>
+                <span className="flex flex-col"><span className="num font-display text-[length:var(--text-3xl)] font-bold leading-none tracking-[-0.03em] text-ink lg:text-[length:var(--text-display-s)]">{p.coverage}%</span> <span className="mt-1 text-sm text-muted">of the notes recalled</span></span>
+                {p.accuracy && p.accuracy.judged > 0 && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-3xl)] font-bold leading-none tracking-[-0.03em] text-ink lg:text-[length:var(--text-display-s)]">{p.accuracy.right}/{p.accuracy.judged}</span> <span className="mt-1 text-sm text-muted">lines right</span></span>}
+                {two && <span className="flex flex-col"><span className="num font-display text-[length:var(--text-3xl)] font-bold leading-none tracking-[-0.03em] text-ink lg:text-[length:var(--text-display-s)]">{p.points}</span> <span className="mt-1 text-sm text-muted">points</span></span>}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* stage tabs */}
-      <nav ref={stagesNav} aria-label="Results stages" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
+      <Split
+        className="mt-6 sm:mt-8"
+        head={
+      <nav ref={stagesNav} aria-label="Results stages" className="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule">
         {stages.map((s, n) => (
           <button key={s} type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined}
             aria-pressed={n === i} className="-mb-px border-b-2 border-transparent py-2 text-sm font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-ink aria-pressed:text-ink">
             {n + 1}. {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Your feedback", blind: "What you covered", pack: "Study pack" }[s]}
           </button>
         ))}
-      </nav>
-
-      <div className="mt-6"><Mascot mood={stage === "pack" ? "coach" : mood} say={stage === "pack" ? (you.coachLine || "Here’s what to practise next.") : line} /></div>
-
-      <div className="mt-4">
+      </nav>}
+        rail={<div className="grid gap-6">
+          <Mascot mood={stage === "pack" ? "coach" : mood} say={stage === "pack" ? (you.coachLine || "Here’s what to practise next.") : line} />
+          {stage === "pack" && (
+            <aside className="sheet p-5">
+              <h2 className="text-lg font-semibold">{saved ? `Re-blurt ${timeUntil(saved.dueAt).toLowerCase()}` : "Re-blurt later"}</h2>
+              <p className="mt-1 text-sm">
+                Each idea gets its own gap: missed ones come back tomorrow, ones you got come back later each time you get them (1, 3, 7, 14 then 30 days).
+                {saved && ` ${sessionProgress(saved, saved.dueAt).due.length} ideas will be due then.`} Add a reminder:
+              </p>
+              {saved && (
+                <div className="mt-3 flex flex-col gap-2">
+                  <a href={googleCalendarUrl(saved, window.location.origin)} target="_blank" rel="noreferrer" className="btn btn-sm no-underline">Add to Google Calendar</a>
+                  <button type="button" onClick={() => downloadIcs(saved, window.location.origin)} className="btn btn-sm">Download calendar file (.ics)</button>
+                </div>
+              )}
+              <p className="mt-3 text-xs text-ink-soft">Saved on this device only. It will show on the home screen when it’s due.</p>
+              <button type="button" onClick={onPlayAgain} className="btn btn-primary mt-4 w-full">Play again</button>
+            </aside>
+          )}
+        </div>}
+        railOnPhone={stage === "pack" ? "after" : "before"}
+      >
+      <div>
         {stage === "bluff" && (
           <div className="grid gap-4 sm:grid-cols-2">
             {verdict.players.map((p, idx) => {
@@ -211,7 +234,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
         )}
 
         {stage === "facts" && (
-          <div className={`grid gap-6 ${two ? "lg:grid-cols-2" : ""}`}>
+          <div className="grid gap-10">
             {verdict.submissions.map((s, idx) => (
               <div key={idx}>
                 <h2 className="text-xl font-semibold">{idx === me ? "Your claims" : `${s.name}’s claims`}</h2>
@@ -359,31 +382,14 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
         )}
 
         {stage === "pack" && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div>
-              <h2 className="text-xl font-semibold">Your drills</h2>
-              <div className="mt-2"><StudyPack drills={you.drills} /></div>
-            </div>
-            <aside className="sheet self-start p-5">
-              <h2 className="text-lg font-semibold">{saved ? `Re-blurt ${timeUntil(saved.dueAt).toLowerCase()}` : "Re-blurt later"}</h2>
-              <p className="mt-1 text-sm">
-                Each idea gets its own gap: missed ones come back tomorrow, ones you got come back later each time you get them (1, 3, 7, 14 then 30 days).
-                {saved && ` ${sessionProgress(saved, saved.dueAt).due.length} ideas will be due then.`} Add a reminder:
-              </p>
-              {saved && (
-                <div className="mt-3 flex flex-col gap-2">
-                  <a href={googleCalendarUrl(saved, window.location.origin)} target="_blank" rel="noreferrer" className="btn btn-sm no-underline">Add to Google Calendar</a>
-                  <button type="button" onClick={() => downloadIcs(saved, window.location.origin)} className="btn btn-sm">Download calendar file (.ics)</button>
-                </div>
-              )}
-              <p className="mt-3 text-xs text-ink-soft">Saved on this device only. It will show on the home screen when it’s due.</p>
-              <button type="button" onClick={onPlayAgain} className="btn btn-primary mt-4 w-full">Play again</button>
-            </aside>
+          <div>
+            <h2 className="text-xl font-semibold">Your drills</h2>
+            <div className="mt-2"><StudyPack drills={you.drills} /></div>
           </div>
         )}
       </div>
 
-      <div className="mt-8 flex justify-between">
+      <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-rule pt-6">
         <button type="button" disabled={i === 0} onClick={() => setI(i - 1)} className="btn">Back</button>
         {i < stages.length - 1 && (
           <button type="button" onClick={() => setI(i + 1)} className="btn btn-primary">Next: {{ bluff: "Bluff reveal", facts: "Fact check", grader: "Your feedback", blind: "What you covered", pack: "Study pack" }[stages[i + 1]]}</button>
@@ -392,6 +398,7 @@ export function VerdictReveal({ verdict, me, notes, onPlayAgain, onExit, packId,
       {verdict.droppedQuotes > 0 && (
         <p className="mt-4 text-xs text-ink-soft">{verdict.droppedQuotes} {verdict.droppedQuotes === 1 ? "judgement was" : "judgements were"} downgraded to “not in your notes” because the AI couldn’t quote your notes to back {verdict.droppedQuotes === 1 ? "it" : "them"} up.</p>
       )}
+      </Split>
     </section>
   );
 }

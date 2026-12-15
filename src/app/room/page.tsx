@@ -11,6 +11,7 @@ import { CourseHint } from "@/components/notes/CourseHint";
 import { CODE_LENGTH } from "@/lib/room/code";
 import { TIMERS } from "@/components/game/Timer";
 import { Spinner } from "@/components/site/Loading";
+import { Split } from "@/components/site/Split";
 
 type Whose = "host" | "guest" | "both";
 
@@ -73,80 +74,87 @@ export default function RoomLobby() {
     </button>
   );
 
+  const joinSection = (
+    <section aria-labelledby="join-h" className="sheet p-6">
+      <h2 id="join-h" className="text-2xl font-semibold">Join a room</h2>
+      <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
+      {/* The code and the Join button sit on one line at the same height; when the host asks for
+          the guest's notes, the note picker comes first and Join moves under it. */}
+      <div className="mt-1 flex items-stretch gap-2">
+        <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH))}
+          placeholder="ABCDEF" autoComplete="off" className="field min-h-0! h-11 w-full max-w-[12ch] py-0 text-xl font-semibold tracking-[0.12em]" />
+        {!(peek && peek.whose !== "host") && joinButton("h-11 min-h-0!")}
+      </div>
+      {peek && peek.whose !== "host" && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
+          <NotePicker label="Pick your notes" value={joinNoteId} onChange={(id, b) => { setJoinNoteId(id); setJoinBoard(b); }} />
+          <CourseHint whose={peek.whose} host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={joinBoard} />
+        </div>
+      )}
+      {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
+      {peek && peek.whose !== "host" && joinButton("mt-5")}
+    </section>
+  );
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." />
-      <div className="mt-6 max-w-sm">
-        <label htmlFor="name" className="block font-semibold">Your name</label>
-        <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname"
-          aria-describedby="name-hint" className="field mt-1" />
-        <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out, and rooms are deleted after 12 hours.</p>
-      </div>
-      {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section aria-labelledby="create-h" className="sheet p-6">
-          <h1 id="create-h" className="text-2xl font-semibold">Start a room</h1>
-          <div role="group" aria-label="Whose notes" className="mt-4">
-            <p className="text-sm font-semibold text-ink">Mark both of you against</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {([["host", "My notes"], ["guest", "My friend's notes"], ["both", "Both, merged"]] as const).map(([w, label]) => (
-                <button key={w} type="button" aria-pressed={whose === w} onClick={() => { setWhose(w); if (w === "both") setFromNote(true); }} className="chip">{label}</button>
-              ))}
-            </div>
-            {whose === "both" && <p className="mt-2 text-sm text-muted">Your friend picks one of their notes when they join. Where your notes disagree, the trusted sources decide; anything still unsettled isn't marked. If you're on different courses (say CBSE and IB), each of you is marked only on your own notes.</p>}
-          </div>
-          {whose === "guest" ? (
-            <p className="mt-4">Your friend picks one of their notes when they join. Both of you write from memory, then you're both marked against their notes.</p>
-          ) : (
-            <div className="mt-4">
-              {whose === "host" && (
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <button type="button" aria-pressed={fromNote} onClick={() => setFromNote(true)} className="chip">One of my notes</button>
-                  <button type="button" aria-pressed={!fromNote} onClick={() => setFromNote(false)} className="chip">Paste, upload or a study sheet</button>
-                </div>
-              )}
-              {fromNote
-                ? <NotePicker label="Your notes for this game" value={noteId} onChange={setNoteId} />
-                : <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={setNotes}
-                    onPack={(id) => { const p = DEMO_PACKS.find((x) => x.id === id)!; setTopic(p.title); setNotes(p.notes); }} />}
-            </div>
-          )}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {TIMERS.map((t) => (
-              <button key={t.secs} type="button" aria-pressed={timer === t.secs} onClick={() => setTimer(t.secs)}
-                className="chip">{t.label}</button>
+    <Split
+      head={<>
+        <h1 className="text-[length:var(--text-display-s)] leading-none">Play with a friend</h1>
+        <div className="mt-5"><Mascot mood="idle" say="One of you adds the notes and gets a code. The other joins with it. Then you both write, swap and mark." /></div>
+        <div className="mt-6 max-w-sm">
+          <label htmlFor="name" className="block font-semibold">Your name</label>
+          <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname"
+            aria-describedby="name-hint" className="field mt-1" />
+          <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out, and rooms are deleted after 12 hours.</p>
+        </div>
+        {error && <p role="alert" className="mt-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+      </>}
+      rail={joinSection}
+      railOnPhone="before"
+      stickyRail={false}
+    >
+      <section aria-labelledby="create-h" className="sheet p-6">
+        <h2 id="create-h" className="text-2xl font-semibold">Start a room</h2>
+        <div role="group" aria-label="Whose notes" className="mt-4">
+          <p className="text-sm font-semibold text-ink">Mark both of you against</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {([["host", "My notes"], ["guest", "My friend's notes"], ["both", "Both, merged"]] as const).map(([w, label]) => (
+              <button key={w} type="button" aria-pressed={whose === w} onClick={() => { setWhose(w); if (w === "both") setFromNote(true); }} className="chip">{label}</button>
             ))}
-            <label className="ml-auto flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={bluffLab} onChange={(e) => setBluffLab(e.target.checked)} className="size-4 accent-bluff" /> Bluffing
-            </label>
           </div>
-          <button type="button" onClick={create} disabled={!!busy || (whose !== "guest" && fromNote && !noteId)} className="btn btn-primary btn-lg mt-5">
-            {busy === "create" ? <><Spinner /> Reading your notes…</> : "Create room"}
-          </button>
-        </section>
+          {whose === "both" && <p className="mt-2 text-sm text-muted">Your friend picks one of their notes when they join. Where your notes disagree, the trusted sources decide; anything still unsettled isn't marked. If you're on different courses (say CBSE and IB), each of you is marked only on your own notes.</p>}
+        </div>
+        {whose === "guest" ? (
+          <p className="mt-4">Your friend picks one of their notes when they join. Both of you write from memory, then you're both marked against their notes.</p>
+        ) : (
+          <div className="mt-4">
+            {whose === "host" && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                <button type="button" aria-pressed={fromNote} onClick={() => setFromNote(true)} className="chip">One of my notes</button>
+                <button type="button" aria-pressed={!fromNote} onClick={() => setFromNote(false)} className="chip">Paste, upload or a study sheet</button>
+              </div>
+            )}
+            {fromNote
+              ? <NotePicker label="Your notes for this game" value={noteId} onChange={setNoteId} />
+              : <NotesLoader topic={topic} setTopic={setTopic} notes={notes} setNotes={setNotes}
+                  onPack={(id) => { const p = DEMO_PACKS.find((x) => x.id === id)!; setTopic(p.title); setNotes(p.notes); }} />}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {TIMERS.map((t) => (
+            <button key={t.secs} type="button" aria-pressed={timer === t.secs} onClick={() => setTimer(t.secs)}
+              className="chip">{t.label}</button>
+          ))}
+          <label className="ml-auto flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={bluffLab} onChange={(e) => setBluffLab(e.target.checked)} className="size-4 accent-bluff" /> Bluffing
+          </label>
+        </div>
+        <button type="button" onClick={create} disabled={!!busy || (whose !== "guest" && fromNote && !noteId)} className="btn btn-primary btn-lg mt-5">
+          {busy === "create" ? <><Spinner /> Reading your notes…</> : "Create room"}
+        </button>
+      </section>
 
-        <section aria-labelledby="join-h" className="sheet h-fit p-6">
-          <h2 id="join-h" className="text-2xl font-semibold">Join a room</h2>
-          <label htmlFor="code" className="mt-4 block font-semibold">Room code</label>
-          {/* The code and the Join button sit on one line at the same height; when the host asks for
-              the guest's notes, the note picker comes first and Join moves under it. */}
-          <div className="mt-1 flex items-stretch gap-2">
-            <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LENGTH))}
-              placeholder="ABCDEF" autoComplete="off" className="field min-h-0! h-11 w-full max-w-[12ch] py-0 text-xl font-semibold tracking-[0.12em]" />
-            {!(peek && peek.whose !== "host") && joinButton("h-11 min-h-0!")}
-          </div>
-          {peek && peek.whose !== "host" && (
-            <div className="mt-4">
-              <p className="mb-2 text-sm">{peek.host} wants {peek.whose === "both" ? "both of your notes, merged" : "your notes"} as the answer key.</p>
-              <NotePicker label="Pick your notes" value={joinNoteId} onChange={(id, b) => { setJoinNoteId(id); setJoinBoard(b); }} />
-              <CourseHint whose={peek.whose} host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={joinBoard} />
-            </div>
-          )}
-          {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
-          {peek && peek.whose !== "host" && joinButton("mt-5")}
-        </section>
-      </div>
-    </div>
+    </Split>
   );
 }

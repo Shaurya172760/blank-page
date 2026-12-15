@@ -1,12 +1,12 @@
 /* Hallmark · shape: app screens + a short home · genre: editorial · theme: Ink (deal 1/3, seed recall-peer-review-students-write-57ac·d851fbee·2026-12-11·r0) · redesign: full
- * hero: Settled, head left, a checked note over a marked blurt right · nav: wordmark left, reading options right, an ink rule under · footer: none (an app shell) · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
- * axes: light/grotesk-sans/chromatic-teal · modes: light+dark (dark: neutral greys, periwinkle #D1DAF1 accent by request) · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+ * hero: Settled, head left, a checked note over a marked blurt right · nav: wordmark left, reading options right, an ink rule under · footer: one line, the AI note and two links · imagery: the product (a marked page built in the page) · signature: notes then blurt, numbered lines with a wavy flag and margin verdicts · ink: paper
+ * axes: light/grotesk-sans/chromatic-teal · modes: light+dark (dark: neutral greys, periwinkle #D1DAF1 accent by request) · posture: restrained · layout: one grid on the header's edges, main column + 20rem rail (.split), full-bleed bands for the home's two halves and the results score · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V (one colour), the marked page carries the screen in type and rules instead */
 /* Hallmark · waive 22 · ink and greys at zero chroma · a marked page is printed in plain black */
-/* Hallmark · waive 39b · input.field on /room · the 4-letter room code is set at text-2xl so it reads at a glance; the field grows with it */
+/* Hallmark · waive 39b · input.field on /room · the 6-letter room code is set at text-xl so it reads at a glance; the field and the Join button share one 44px height */
 /* Hallmark · waive 79 · / at 1440x900 · the hero is centred in the screen; the space above and below it is equal, by design */
 /* Hallmark · waive 23 · / at 1280x800 · the accent (teal in light, periwinkle in dark) is only the Supported tag and the quote rule; the measured share is the ink head and ink button, which are text colour, not accent */
-/* Hallmark · answered 41 · sloplint can't follow --color-fill to its value; measured: paper on fill 14.2:1 dark, 16:1 light; dark field edge 3.3:1 on paper */
+/* Gate 41 (a WARN here) is checked by hand for labels on --color-fill in dark and high contrast: sloplint can't follow --color-fill to its value; measured: paper on fill 14.2:1 dark, 16:1 light; dark field edge 3.3:1 on paper */
 /* Hallmark · answered dark weight · Epilogue ships as static 400/600/700 files, so dark body text stays 400 instead of dropping to 350 */
 /* Hallmark · kept: Page the mascot · the product spec names it; redrawn in plain ink with one accent-coloured pencil */
 @import "tailwindcss";
@@ -144,6 +144,28 @@ a:hover { text-decoration-color: var(--color-accent); }
 .timer-fill { background-color: var(--color-ink); transform-origin: left center; transition: transform 1s linear; }
 @keyframes pulse-bar { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .pulse-bar { animation: pulse-bar 1s ease-in-out infinite; }
+
+/* ---------- Page layout ----------
+   One grid for the whole site: every page starts at the header's left edge (the container is
+   capped and centred in layout.tsx; pages never re-centre themselves in a narrower box).
+   .split is the one two-column layout: a main column and a 20rem rail, one column gap. Its parts
+   are placed explicitly, so the order in the markup is the order on a phone. */
+.measure { max-width: 68ch; }
+.split { display: grid; gap: var(--space-lg); align-items: start; }
+@media (min-width: 1024px) {
+  .split { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--space-2xl); row-gap: var(--space-lg); }
+  .split-head { grid-column: 1; grid-row: 1; }
+  .split-body { grid-column: 1; grid-row: 2; }
+  .split-rail { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--space-lg); }
+  .split-rail-static { position: static; }
+  .split-nohead .split-body, .split-nohead .split-rail { grid-row: 1; }
+}
+/* A section that runs the full width of the window behind the page's own grid. The colour is
+   painted out to both edges with a shadow, so the layout itself never gets wider than the window. */
+.band { background: var(--color-paper-2); box-shadow: 0 0 0 100vmax var(--color-paper-2); clip-path: inset(0 -100vmax); }
+.section-gap { margin-top: var(--space-2xl); }
+.section-h { scroll-margin-top: var(--space-lg); }
+@media (min-width: 1024px) { .section-gap { margin-top: var(--space-3xl); } }
 
 /* ---------- Loading ----------
    Skeleton bars in the page's own paper tone; they breathe (opacity only) and hold still for

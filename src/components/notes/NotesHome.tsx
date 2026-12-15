@@ -2,6 +2,7 @@
 
 import { boardLabel } from "@/lib/notes/boards";
 import Link from "next/link";
+import { Split } from "@/components/site/Split";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NoteSummary } from "@/lib/notes/model";
@@ -44,26 +45,54 @@ export function NotesHome() {
     setCode(""); load();
   };
 
-  if (error && (!me || !notes)) return <p role="alert" className="mx-auto max-w-4xl sheet p-5">{error}</p>;
+  if (error && (!me || !notes)) return <p role="alert" className="measure sheet p-5">{error}</p>;
   if (!me || !notes) return <NotesHomeSkeleton />;
   const needsAge = me.ageBand === null;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
-          <p className="mt-3 max-w-[46ch]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
+    <Split
+      head={<>
+        <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
+        <p className="mt-3 max-w-[46ch]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
+        <div className="mt-5 flex flex-wrap gap-3">
           <button type="button" disabled={busy || needsAge} onClick={() => create()} className="btn btn-primary btn-lg">New note</button>
           <button type="button" disabled={busy || needsAge} onClick={() => create(true)} className="btn btn-lg">Try a sample with mistakes</button>
         </div>
-      </div>
-      {error && <p role="alert" className="mt-3">{error}</p>}
-      {needsAge && <div className="mt-6"><AgeGate onDone={() => load()} /></div>}
-
-      <section aria-labelledby="mine-h" className="mt-10">
+        {error && <p role="alert" className="mt-3">{error}</p>}
+        {needsAge && <div className="mt-6"><AgeGate onDone={() => load()} /></div>}
+      </>}
+      rail={<div className="grid gap-8 lg:border-l lg:border-rule lg:pl-8">
+        <section aria-labelledby="code-h">
+          <h2 id="code-h" className="text-xl">Notes from a friend</h2>
+          <form onSubmit={redeem} className="mt-3 flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="share-code" className="block text-sm font-semibold text-ink">Got a code from a friend?</label>
+              <input id="share-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} placeholder="ABC234" className="field mt-1 w-40 font-mono tracking-[0.12em]" />
+            </div>
+            <button type="submit" disabled={code.trim().length < 6} className="btn">Add their notes</button>
+          </form>
+          {codeError && <p role="alert" className="mt-2 text-sm">{codeError}</p>}
+        </section>
+        <section aria-labelledby="acct-h">
+          <h2 id="acct-h" className="text-xl">Account</h2>
+          {me.kind === "user" ? (
+            <p className="mt-2">Signed in as <span className="font-semibold text-ink">{me.name}</span>. <Link href="/account" className="font-semibold underline">Account and your data</Link></p>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-ink-2">You&apos;re using Blank Page as a guest. Notes stay on this device for 30 days. Make an account to keep them and open them anywhere. It needs only a username and password, no email.</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <Link href="/account?make=1&next=/notes" className="btn no-underline">Make an account</Link>
+                <Link href="/account?next=/notes" className="btn no-underline">Sign in</Link>
+              </div>
+              <Link href="/account" className="mt-3 inline-block text-sm font-semibold underline">Download or delete your data</Link>
+            </>
+          )}
+        </section>
+      </div>}
+      railOnPhone="after"
+      stickyRail={false}
+    >
+      <section aria-labelledby="mine-h" className="mt-4">
         <h2 id="mine-h" className="text-xl">{me.kind === "user" ? `${me.name}'s notes` : "Notes on this device"}</h2>
         {notes.mine.length ? (
           <ul className="ruled mt-4">
@@ -79,9 +108,9 @@ export function NotesHome() {
         ) : <p className="mt-3 text-muted">No notes yet. Start one, or open the sample to see how checks work.</p>}
       </section>
 
-      <section aria-labelledby="shared-h" className="mt-12">
+      <section aria-labelledby="shared-h" className="section-gap">
         <h2 id="shared-h" className="text-xl">From friends</h2>
-        {notes.shared.length > 0 && (
+        {notes.shared.length > 0 ? (
           <ul className="ruled mt-4">
             {notes.shared.map((n) => (
               <li key={n.id}>
@@ -92,32 +121,8 @@ export function NotesHome() {
               </li>
             ))}
           </ul>
-        )}
-        <form onSubmit={redeem} className="mt-4 flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="share-code" className="block text-sm font-semibold text-ink">Got a code from a friend?</label>
-            <input id="share-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} placeholder="ABC234" className="field mt-1 w-40 font-mono tracking-[0.12em]" />
-          </div>
-          <button type="submit" disabled={code.trim().length < 6} className="btn">Add their notes</button>
-        </form>
-        {codeError && <p role="alert" className="mt-2 text-sm">{codeError}</p>}
+        ) : <p className="mt-3 text-muted">Notes a friend shares with you show up here. Add one with the code they give you.</p>}
       </section>
-
-      <section aria-labelledby="acct-h" className="mt-12 border-t border-ink pt-6">
-        <h2 id="acct-h" className="text-xl">Account</h2>
-        {me.kind === "user" ? (
-          <p className="mt-2">Signed in as <span className="font-semibold text-ink">{me.name}</span>. <Link href="/account" className="font-semibold underline">Account and your data</Link></p>
-        ) : (
-          <>
-            <p className="mt-2 max-w-[60ch]">You&apos;re using Blank Page as a guest. Notes stay on this device for 30 days. Make an account to keep them and open them anywhere. It needs only a username and password, no email.</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <Link href="/account?make=1&next=/notes" className="btn no-underline">Make an account</Link>
-              <Link href="/account?next=/notes" className="btn no-underline">Sign in</Link>
-              <Link href="/account" className="self-center text-sm font-semibold underline">Download or delete your data</Link>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+    </Split>
   );
 }

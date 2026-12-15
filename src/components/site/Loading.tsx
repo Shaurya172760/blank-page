@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { Split } from "./Split";
 import { Mascot } from "@/components/game/Mascot";
 
 // Loading states in the app's own material: ruled notebook lines and the ink of the page.
@@ -67,34 +68,40 @@ export function WorkingPanel({ title, facts, steps, typical, children }: {
   const [since] = useState(() => Date.now());
   const secs = useElapsed(since);
   return (
-    <section className="mx-auto max-w-2xl py-10" aria-labelledby="working-h">
-      <Mascot mood="thinking" size={96} />
-      <h1 id="working-h" className="mt-6 text-[length:var(--text-2xl)]" aria-live="polite">{title}</h1>
-      <div className="progress-track mt-5" role="progressbar" aria-label={title} aria-busy="true"><span className="progress-run" /></div>
-      <p className="mt-2 text-sm text-muted" aria-hidden>
-        {secs < 3 ? "Starting…" : `${secs} seconds so far.`}{typical && secs >= 3 ? ` ${typical}` : ""}
-      </p>
-      {facts && facts.length > 0 && (
-        <div className="mt-8">
-          <h2 className="text-sm font-semibold text-ink">Being checked</h2>
-          <ul className="mt-2 grid gap-1 text-ink-2">
-            {facts.map((f) => <li key={f}>{f}</li>)}
-          </ul>
-        </div>
-      )}
-      {steps && steps.length > 0 && (
-        <div className="mt-8">
-          <h2 className="text-sm font-semibold text-ink">How it&apos;s marked</h2>
-          <ol className="ruled mt-2">
-            {steps.map((s, i) => (
-              <li key={s} className="grid grid-cols-[2rem_minmax(0,1fr)] py-3 text-ink-2">
-                <span className="line-no">{String(i + 1).padStart(2, "0")}</span>{s}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      {children && <div className="mt-8">{children}</div>}
+    <section aria-labelledby="working-h">
+      <Split
+        head={<>
+          <Mascot mood="thinking" size={96} />
+          <h1 id="working-h" className="mt-6 text-[length:var(--text-2xl)]" aria-live="polite">{title}</h1>
+          <div className="progress-track measure mt-5" role="progressbar" aria-label={title} aria-busy="true"><span className="progress-run" /></div>
+          <p className="mt-2 text-sm text-muted" aria-hidden>
+            {secs < 3 ? "Starting…" : `${secs} seconds so far.`}{typical && secs >= 3 ? ` ${typical}` : ""}
+          </p>
+        </>}
+        rail={steps && steps.length > 0 ? (
+          <div>
+            <h2 className="text-sm font-semibold text-ink">How it&apos;s marked</h2>
+            <ol className="ruled mt-2">
+              {steps.map((s, i) => (
+                <li key={s} className="grid grid-cols-[2rem_minmax(0,1fr)] py-3 text-sm text-ink-2">
+                  <span className="line-no">{String(i + 1).padStart(2, "0")}</span>{s}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        railOnPhone="after"
+      >
+        {facts && facts.length > 0 && (
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Being checked</h2>
+            <ul className="mt-2 grid gap-1 text-ink-2">
+              {facts.map((f) => <li key={f}>{f}</li>)}
+            </ul>
+          </div>
+        )}
+        {children && <div className="mt-8">{children}</div>}
+      </Split>
     </section>
   );
 }
@@ -115,7 +122,7 @@ export function WaitingPanel({ say, note, children }: { say: React.ReactNode; no
 /** My notes: the heading is known, the list isn't yet. */
 export function NotesHomeSkeleton() {
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <LoadingLabel>Loading your notes…</LoadingLabel>
       <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
       <div className="mt-4 grid max-w-[46ch] gap-2"><Bar w={100} /><Bar w={78} /></div>
@@ -128,15 +135,15 @@ export function NotesHomeSkeleton() {
 /** A note: title, course, ruled lines of writing, and the checks column. */
 export function NoteEditorSkeleton() {
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="split split-nohead">
       <LoadingLabel>Opening your note…</LoadingLabel>
-      <div className="min-w-0">
+      <div className="split-body min-w-0">
         <Breadcrumbs trail={[{ label: "My notes", href: "/notes" }, { label: "Opening…" }]} />
         <div className="mt-6 border-b border-ink pb-3"><Bar w={55} h="xl" /></div>
         <div className="mt-4 flex items-center gap-3"><Bar w={8} h="sm" /><Bar w={18} /></div>
         <div className="mt-6"><RuledSkeleton rows={6} /></div>
       </div>
-      <aside aria-hidden className="grid content-start gap-3">
+      <aside aria-hidden className="split-rail split-rail-static grid content-start gap-3">
         <Bar w={40} h="lg" />
         <div className="flex gap-2"><Bar w={30} h="lg" /><Bar w={30} h="lg" /><Bar w={20} h="lg" /></div>
         <Bar w={90} h="sm" /><Bar w={70} h="sm" />
@@ -175,7 +182,7 @@ export function PickerSkeleton() {
 /** A room while it opens: the code is known, the players aren't yet. */
 export function RoomSkeleton({ code, error }: { code: string; error?: string | null }) {
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="measure">
       {error ? null : <LoadingLabel>Opening room {code}…</LoadingLabel>}
       <Mascot mood="thinking" say={error ?? <>Opening room <b>{code}</b>…</>} />
       {!error && (

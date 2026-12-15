@@ -17,6 +17,8 @@ import { NotesCompare } from "@/components/notes/NotesCompare";
 import { MARKING_STEPS, RoomSkeleton, WaitingPanel, WorkingPanel } from "@/components/site/Loading";
 import { Spinner } from "@/components/site/Loading";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import { Split } from "@/components/site/Split";
+import { FeedbackPoints } from "@/components/game/FeedbackPoints";
 
 export default function RoomGame({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = use(params);
@@ -27,7 +29,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
-  const [peek, setPeek] = useState<{ whose: "host" | "guest" | "both"; host: string; hostBoard?: string | null } | null>(null);
+  const [peek, setPeek] = useState<{ whose: "host" | "guest" | "both"; host: string; topic?: string; hostBoard?: string | null } | null>(null);
   const [joinNoteId, setJoinNoteId] = useState("");
   const [joinBoard, setJoinBoard] = useState<string | null>(null);
   useEffect(() => {
@@ -101,10 +103,27 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   // ---------------------------------------------------------------- not in this room yet: join
   if (!seat) {
     return (
-      <section className="mx-auto max-w-md">
-        <Breadcrumbs className="mb-6" trail={[{ label: "Play with a friend", href: "/room" }, { label: `Room ${code}` }]} />
-        <Mascot mood="idle" say={<>You’ve been invited to room <b>{code}</b>.</>} />
-        <label htmlFor="name" className="mt-6 block font-semibold">Your name</label>
+      <Split
+        head={<>
+          <Breadcrumbs trail={[{ label: "Play with a friend", href: "/room" }, { label: `Room ${code}` }]} />
+          <h1 className="mt-3 text-[length:var(--text-3xl)]">You’re invited to room {code}</h1>
+        </>}
+        rail={<div className="grid gap-5">
+          <Mascot mood="idle" say={peek ? <>{peek.host} set up this game{peek.topic ? <> on <b>{peek.topic}</b></> : null}.</> : <>Join, and the game starts straight away.</>} />
+          <div>
+            <h2 className="text-sm font-semibold text-ink">What happens next</h2>
+            <ol className="ruled mt-2">
+              {["You both write what you remember, separately.", "You swap and give each other feedback on every line.", "Every line is marked against the notes, and you see who recalled what."].map((t, n) => (
+                <li key={t} className="grid grid-cols-[2rem_minmax(0,1fr)] py-2.5 text-sm text-ink-2"><span className="line-no">{String(n + 1).padStart(2, "0")}</span>{t}</li>
+              ))}
+            </ol>
+          </div>
+        </div>}
+        railOnPhone="after"
+        stickyRail={false}
+      >
+      <div className="max-w-md">
+        <label htmlFor="name" className="block font-semibold">Your name</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="A first name or nickname" aria-describedby="name-hint" className="field mt-1" />
         <p id="name-hint" className="mt-1 text-sm text-muted">Only the other player sees it. Email addresses, links and phone numbers are taken out.</p>
         {peek && peek.whose !== "host" && (
@@ -117,7 +136,8 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
         {peek && peek.whose === "host" && <CourseHint whose="host" host={peek.host} hostBoard={peek.hostBoard ?? null} myBoard={null} />}
         {error && <p role="alert" className="mt-3 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
         <button type="button" onClick={join} disabled={busy || (!!peek && peek.whose !== "host" && !joinNoteId)} className="btn btn-primary btn-lg mt-5">{busy ? <><Spinner /> {peek?.whose === "both" ? "Merging your notes…" : "Joining…"}</> : "Join the game"}</button>
-      </section>
+      </div>
+      </Split>
     );
   }
 
@@ -125,7 +145,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
     return (
       <>
         <RoomSkeleton code={code} error={error} />
-        {error && <div className="mx-auto mt-4 max-w-3xl"><Link href="/room" className="btn no-underline">Back to rooms</Link></div>}
+        {error && <div className="mt-4"><Link href="/room" className="btn no-underline">Back to rooms</Link></div>}
       </>
     );
   }
@@ -139,7 +159,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   const lockIn = () => act({ action: "submit", claims: written.map((c) => ({ text: c.text, isBluff: c.key === bluffKey, unsure: !!c.unsure, sketch: c.sketch })) });
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/room/${code}` : "";
   const status = (
-    <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="rounded-pill bg-ink px-3 py-1 font-semibold text-paper">Room {code}</span>
       {view.players.map((p, i) => (
         <span key={i} className="rounded-pill bg-paper-2 px-3 py-1">
@@ -162,7 +182,7 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
   if (view.phase === "left") {
     const gone = view.players.find((p, i) => p.left && i !== me) ?? view.players.find((p) => p.left);
     return (
-      <section className="mx-auto max-w-xl">
+      <section className="measure">
         <Mascot mood="idle" say={<>{gone?.name ?? "Your friend"} left the room, so this game has ended. Nothing was marked.</>} />
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/room" onClick={() => clearSeat(code)} className="btn btn-primary no-underline">Start a new room</Link>
@@ -172,92 +192,120 @@ export default function RoomGame({ params }: { params: Promise<{ code: string }>
     );
   }
 
+  const leaveButton = (
+    <QuitButton label="Leave room" dirty onQuit={leave}
+      confirm={view.phase === "waiting" ? "Leave? The room closes, so your friend won't be able to join." : `Leave? ${partner.name} will be told the game has ended, and nothing is marked.`} />
+  );
+
+  if (view.phase === "judging") {
+    return (
+      <WorkingPanel title="Both sets of feedback are in. Checking every line against the notes" typical="It usually takes 10 to 30 seconds."
+        facts={[`Both blurts and both sets of feedback`, view.whose === "both" ? "Both sets of notes, merged" : `${view.whose === "host" ? view.players[0].name : view.players[1].name}’s notes`]}
+        steps={MARKING_STEPS}>
+        <div className="grid gap-4">{status}<div>{leaveButton}</div></div>
+      </WorkingPanel>
+    );
+  }
+
+  const writingNow = view.phase === "writing" && !you.submitted;
+  const checkingNow = view.phase === "checking" && !!view.partnerClaims;
+  const head = writingNow ? (
+    <>
+      <h1 className="text-[length:var(--text-3xl)]">{view.topic}</h1>
+      <p className="mt-2 text-ink-soft">Write everything you remember. {partner.name} is writing too, separately.</p>
+    </>
+  ) : checkingNow ? (
+    <>
+      <h1 className="text-[length:var(--text-3xl)]">Swap and give feedback</h1>
+      <p className="mt-2 text-ink-soft">{partner.name} wrote these from memory. Your notes are still hidden.</p>
+    </>
+  ) : view.phase === "waiting" ? (
+    <h1 className="text-[length:var(--text-3xl)]">Your room is open</h1>
+  ) : undefined;
+
   return (
-    <section className="mx-auto max-w-3xl">
-      <div className="mb-4 flex justify-end">
-        <QuitButton label="Leave room" dirty onQuit={leave}
-          confirm={view.phase === "waiting" ? "Leave? The room closes, so your friend won't be able to join." : `Leave? ${partner.name} will be told the game has ended, and nothing is marked.`} />
-      </div>
-      {status}
-      {error && <p role="alert" className="mb-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
-
-      {view.phase === "waiting" && (
-        <div>
-          <Mascot mood="idle" say="Send this code to your friend. The game starts as soon as they join." />
-          <p className="mt-6 text-6xl font-semibold tracking-[0.12em]">{code}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={async () => { await navigator.clipboard.writeText(shareUrl); setCopied(true); }}
-              className="btn btn-primary">{copied ? "Link copied" : "Copy invite link"}</button>
-            <a href={`https://wa.me/?text=${encodeURIComponent(`Join my Blank Page game: ${shareUrl}`)}`} target="_blank" rel="noreferrer" className="btn no-underline">Share on WhatsApp</a>
-          </div>
-        </div>
-      )}
-
-      {view.phase === "writing" && !you.submitted && (
-        <div>
-          <h1 className="text-3xl font-semibold">{view.topic}</h1>
-          <p className="text-ink-soft">Write everything you remember. {partner.name} is writing too, separately.</p>
-          <div className="mt-3">
-            <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset}
-              label="Time left for both of you" onExpire={() => (canLock ? lockIn() : setTimeUp(true))} />
-            {timeUp && (
-              <p role="alert" className="mt-2 rounded-input border border-pen bg-pen-wash p-2 text-sm">
-                Time’s up. Lock in what you have{view.bluffLab && !hasBluff ? " (tag one claim as your bluff first)" : ""}.
-              </p>
-            )}
-          </div>
-          {view.bluffLab && (
-            <div className="mt-5 border-l-2 border-ink pl-4">
+    <section aria-label={`Room ${code}`}>
+      <Split
+        head={head}
+        rail={<div className="grid gap-5">
+          {status}
+          {writingNow && (
+            <div>
+              <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset}
+                label="Time left for both of you" onExpire={() => (canLock ? lockIn() : setTimeUp(true))} />
+              {timeUp && (
+                <p role="alert" className="mt-2 rounded-input border border-pen bg-pen-wash p-2 text-sm">
+                  Time’s up. Lock in what you have{view.bluffLab && !hasBluff ? " (tag one claim as your bluff first)" : ""}.
+                </p>
+              )}
+            </div>
+          )}
+          {writingNow && view.bluffLab && (
+            <div className="border-l-2 border-ink pl-4">
               <p className="font-semibold text-ink">Bluffing is on</p>
               <p className="text-sm">Include one plausible lie and tag it. {partner.name} will try to spot it.</p>
             </div>
           )}
-          <div className="mt-4"><ClaimEditor claims={claims} setClaims={setClaims} bluffKey={bluffKey} setBluffKey={setBluffKey} bluffLab={view.bluffLab} disabled={busy} /></div>
-          <div className="mt-5 text-right">
-            <button type="button" disabled={busy || !canLock}
-              onClick={lockIn}
-              className="btn btn-primary btn-lg">Lock in my write-up</button>
-            <p className="mt-1 text-sm text-ink-soft">At least 3 claims{view.bluffLab ? ", with exactly one tagged as your bluff" : ""}.</p>
+          {checkingNow && <Mascot mood="thinking" say={<>Give {partner.name} feedback on each line.{view.bluffLab ? " One of them is a deliberate bluff." : ""}</>} />}
+          {checkingNow && <FeedbackPoints bluffLab={view.bluffLab} />}
+          <div>{leaveButton}</div>
+        </div>}
+      >
+        {error && <p role="alert" className="mb-4 rounded-input border-l-4 border-pen bg-pen-wash p-3">{error}</p>}
+
+        {view.phase === "waiting" && (
+          <div>
+            <Mascot mood="idle" say="Send this code to your friend. The game starts as soon as they join." />
+            <p className="num mt-6 font-display text-[length:var(--text-display-s)] font-bold leading-none tracking-[0.12em] text-ink">{code}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={async () => { await navigator.clipboard.writeText(shareUrl); setCopied(true); }}
+                className="btn btn-primary">{copied ? "Link copied" : "Copy invite link"}</button>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`Join my Blank Page game: ${shareUrl}`)}`} target="_blank" rel="noreferrer" className="btn no-underline">Share on WhatsApp</a>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {view.phase === "writing" && you.submitted && (
-        <div>
-          <WaitingPanel say={<>Locked in. Waiting for {partner.name} to finish writing.</>}>
-            {view.timer > 0 && (
-              <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset} label={`${partner.name}’s time left`} />
-            )}
-          </WaitingPanel>
-        </div>
-      )}
+        {writingNow && (
+          <div>
+            <ClaimEditor claims={claims} setClaims={setClaims} bluffKey={bluffKey} setBluffKey={setBluffKey} bluffLab={view.bluffLab} disabled={busy} />
+            <div className="mt-6 text-right">
+              <button type="button" disabled={busy || !canLock}
+                onClick={lockIn}
+                className="btn btn-primary btn-lg">Lock in my write-up</button>
+              <p className="mt-1 text-sm text-ink-soft">At least 3 claims{view.bluffLab ? ", with exactly one tagged as your bluff" : ""}.</p>
+            </div>
+          </div>
+        )}
 
-      {view.phase === "checking" && view.partnerClaims && (
-        <div>
-          <Mascot mood="thinking" say={<>Swap time! Give {partner.name} feedback on each line.{view.bluffLab ? " One of them is a deliberate bluff." : ""}</>} />
-          <h1 className="mt-6 text-3xl font-semibold">Swap and give feedback</h1>
-          <div className="mt-4"><PeerCheckPanel partnerName={partner.name} claims={view.partnerClaims} check={check} setCheck={setCheck} bluffLab={view.bluffLab} disabled={busy} /></div>
-          {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
-          <button type="button" disabled={busy || !!checkProblem(check)} onClick={() => act({ action: "check", check })} className="btn btn-primary btn-lg mt-6 disabled:opacity-50">
-            {busy ? <><Spinner /> Sending…</> : "Send my feedback"}
-          </button>
-        </div>
-      )}
+        {view.phase === "writing" && you.submitted && (
+          <div>
+            <WaitingPanel say={<>Locked in. Waiting for {partner.name} to finish writing.</>}>
+              {view.timer > 0 && (
+                <Timer seconds={view.timer} running startedAt={view.startedAt} clockOffset={clockOffset} label={`${partner.name}’s time left`} />
+              )}
+            </WaitingPanel>
+          </div>
+        )}
 
-      {view.phase === "waiting-check" && <WaitingPanel say={<>Feedback sent. Waiting for {partner.name} to finish theirs.</>} />}
+        {checkingNow && view.partnerClaims && (
+          <div>
+            <PeerCheckPanel partnerName={partner.name} claims={view.partnerClaims} check={check} setCheck={setCheck} bluffLab={view.bluffLab} disabled={busy} />
+            {checkProblem(check) && <p className="mt-6 text-sm" role="status">{checkProblem(check)}</p>}
+            <button type="button" disabled={busy || !!checkProblem(check)} onClick={() => act({ action: "check", check })} className="btn btn-primary btn-lg mt-6 disabled:opacity-50">
+              {busy ? <><Spinner /> Sending…</> : "Send my feedback"}
+            </button>
+          </div>
+        )}
 
-      {view.phase === "judging" && (
-        <WorkingPanel title="Both sets of feedback are in. Checking every line against the notes" typical="It usually takes 10 to 30 seconds."
-          facts={[`Both blurts and both sets of feedback`, view.whose === "both" ? "Both sets of notes, merged" : `${view.whose === "host" ? view.players[0].name : view.players[1].name}’s notes`]}
-          steps={MARKING_STEPS} />
-      )}
+        {view.phase === "waiting-check" && <WaitingPanel say={<>Feedback sent. Waiting for {partner.name} to finish theirs.</>} />}
 
-      {view.phase === "error" && (
-        <div>
-          <Mascot mood="shocked" say={<>The marking hit a snag: {view.error}</>} />
-          <button type="button" onClick={() => act({ action: "retry" })} disabled={busy} className="btn btn-primary mt-4">Try marking again</button>
-        </div>
-      )}
+        {view.phase === "error" && (
+          <div>
+            <Mascot mood="shocked" say={<>The marking hit a snag: {view.error}</>} />
+            <button type="button" onClick={() => act({ action: "retry" })} disabled={busy} className="btn btn-primary mt-4">Try marking again</button>
+          </div>
+        )}
+      </Split>
     </section>
   );
 }

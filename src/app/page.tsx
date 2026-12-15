@@ -91,7 +91,7 @@ function Home() {
     return (
       <>
       {askLeave && (
-        <div role="alertdialog" aria-labelledby="leave-h" className="sheet mx-auto mb-6 max-w-3xl p-4">
+        <div role="alertdialog" aria-labelledby="leave-h" className="sheet measure mb-6 p-4">
           <p id="leave-h" className="font-semibold text-ink">Leave this blurt? What you&apos;ve written won&apos;t be saved.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" ref={stayRef} onClick={() => setAskLeave(false)} className="btn btn-primary btn-sm">Keep writing</button>
@@ -113,8 +113,8 @@ function Home() {
   const playSolo = () => { setInitial(undefined); setMode("solo"); };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <section className="grid min-h-[calc(100svh-7rem)] content-center items-center gap-12 pt-4 pb-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div>
+      <section className="grid min-h-[calc(100svh-7rem)] content-center items-center gap-x-16 gap-y-12 pb-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
           <h1 className="max-w-[13ch] text-[length:var(--text-display-s)] leading-[1.02]">Write your notes. Then prove you know them.</h1>
           <p className="mt-5 max-w-[36ch] text-[length:var(--text-lead)]">Notes that get checked as you write, then blurts that test you on them, alone or with a friend.</p>
@@ -127,9 +127,9 @@ function Home() {
         <NotesThenBlurt />
       </section>
 
-      <section aria-labelledby="halves-h" className="pt-8">
+      <section aria-labelledby="halves-h" className="band py-12 lg:py-16">
         <h2 id="halves-h" className="text-[length:var(--text-2xl)]">Two halves of one habit</h2>
-        <div className="mt-8 grid gap-10 md:grid-cols-2">
+        <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
           <div className="border-t border-ink pt-5">
             <h3 className="text-xl">Notes</h3>
             <p className="mt-2">Type, or write by hand with a pen or finger. Each sentence is checked against your textbook or trusted sites. A mistake gets a hint, not the answer, so you fix it yourself.</p>
@@ -151,9 +151,9 @@ function Home() {
       </section>
 
       {sessions.length > 0 && (
-        <section aria-labelledby="due-h" className="mt-16">
+        <section aria-labelledby="due-h" className="section-gap">
           <h2 id="due-h" className="text-[length:var(--text-2xl)]">Your topics</h2>
-          <p className="mt-2 max-w-[60ch] text-sm text-muted">Each idea comes back on its own schedule: tomorrow if you missed it, then 3, 7, 14 and 30 days as you keep getting it. An idea counts as learned after you've recalled it on different days.</p>
+          <p className="measure mt-2 text-sm text-muted">Each idea comes back on its own schedule: tomorrow if you missed it, then 3, 7, 14 and 30 days as you keep getting it. An idea counts as learned after you've recalled it on different days.</p>
           <ul className="ruled mt-6">
             {[...sessions].sort((a, b) => a.dueAt - b.dueAt).map((s) => {
               const due = s.dueAt <= Date.now();
@@ -195,9 +195,9 @@ function Home() {
         </section>
       )}
 
-      <section aria-labelledby="why-h" className="mt-20 border-t border-ink pt-10">
+      <section aria-labelledby="why-h" className="section-gap">
         <h2 id="why-h" className="text-[length:var(--text-2xl)]">Why it works</h2>
-        <div className="mt-8 grid gap-10 md:grid-cols-3">
+        <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-3">
           <div className="border-t border-rule pt-4">
             <h3 className="text-lg">Fixing your own mistakes</h3>
             <p className="mt-2">A hint makes you think again. Being handed the answer doesn't, so the checker holds the answer back until you ask for it.</p>

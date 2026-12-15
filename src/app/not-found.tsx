@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Page not found | Blank Page" };
 
 export default function NotFound() {
   return (
-    <section className="mx-auto max-w-2xl py-10">
+    <section className="py-6 sm:py-10">
       <h1 className="text-[length:var(--text-display-s)] leading-none">This page isn&apos;t here</h1>
       <p className="mt-4 max-w-[52ch] text-ink-2">The link may be old, or a room may have closed: rooms are deleted 12 hours after the last move. A note shared with you may have been deleted by its owner.</p>
       <div className="mt-6 flex flex-wrap gap-3">

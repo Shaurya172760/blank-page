@@ -40,9 +40,9 @@ export function NotesCompare({ verdict, compare, me, notes, myNoteId }: {
   const { merge } = compare;
 
   return (
-    <section aria-labelledby="cmp-h" className="mx-auto mt-16 max-w-4xl border-t border-ink pt-8">
+    <section aria-labelledby="cmp-h" className="section-gap border-t border-ink pt-8">
       <h2 id="cmp-h" className="text-[length:var(--text-2xl)]">Your notes, compared</h2>
-      <p className="mt-2 max-w-[60ch]">Each idea in the merged notes: who wrote it down, and who recalled it. Fill the gaps from each other's notes.</p>
+      <p className="measure mt-2">Each idea in the merged notes: who wrote it down, and who recalled it. Fill the gaps from each other's notes.</p>
 
       {(() => {
         // Ideas only the other person wrote down: the quickest way to fill your own notes.
