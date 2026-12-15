@@ -222,7 +222,7 @@ function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="end-h" className="tile section-gap flex flex-wrap items-center gap-x-16 gap-y-5 p-8 lg:p-10">
+      <section aria-labelledby="end-h" className="tile section-gap flex flex-wrap items-center justify-between gap-x-16 gap-y-5 p-8 lg:p-10">
         <div>
           <h2 id="end-h" className="text-[length:var(--text-2xl)]">Got a test coming up?</h2>
           <p className="mt-2 text-ink-2">Write the notes once. Then blurt until nothing&apos;s missing.</p>
