@@ -18,12 +18,28 @@ export function redisFromEnv(): Redis | null {
   return url && token ? new Redis({ url, token, automaticDeserialization: false }) : null;
 }
 
+export function toRecord(v: unknown): Record<string, string> | null {
+  if (!v) return null;
+  if (Array.isArray(v)) {
+    const o: Record<string, string> = {};
+    for (let i = 0; i + 1 < v.length; i += 2) o[String(v[i])] = String(v[i + 1]);
+    return Object.keys(o).length ? o : null;
+  }
+  if (typeof v === "object") {
+    const o = Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, typeof x === "string" ? x : JSON.stringify(x)]));
+    return Object.keys(o).length ? o : null;
+  }
+  return null;
+}
+
 class RedisStore implements RoomStore {
   constructor(private r: Redis) {}
   private key = (c: string) => `room:${c}`;
   async getAll(code: string) {
-    const v = await this.r.hgetall<Record<string, string>>(this.key(code));
-    return v && Object.keys(v).length ? v : null;
+    // With automaticDeserialization off, the client returns a hash as a flat [field, value, ...]
+    // array (an object in older versions); both are read into one object here.
+    const v = (await this.r.hgetall(this.key(code))) as unknown;
+    return toRecord(v);
   }
   async set(code: string, field: string, value: string) {
     await this.r.hset(this.key(code), { [field]: value });
