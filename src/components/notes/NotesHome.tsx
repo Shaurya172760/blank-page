@@ -52,12 +52,10 @@ export function NotesHome() {
 
   return (
     <>
-    <Masthead className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-      <div>
-        <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
-        <p className="mt-3 max-w-[46ch] text-[length:var(--text-lead)]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
-      </div>
-      <div className="flex flex-wrap gap-3">
+    <Masthead>
+      <h1 className="text-[length:var(--text-display-s)] leading-none">My notes</h1>
+      <p className="mt-3 max-w-[46ch] text-[length:var(--text-lead)]">Write notes in your own words, typed or handwritten. Each sentence is checked against trusted sources, and you fix it yourself.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" disabled={busy || needsAge} onClick={() => create()} className="btn btn-primary btn-lg">New note</button>
         <button type="button" disabled={busy || needsAge} onClick={() => create(true)} className="btn btn-lg whitespace-nowrap">Try a sample with mistakes</button>
       </div>

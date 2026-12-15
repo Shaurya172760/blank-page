@@ -34,7 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
           </header>
           <main id="main" tabIndex={-1} className="page pt-[var(--main-top)] pb-20 outline-none">{children}</main>
-          <footer className="border-t border-rule bg-paper-2 text-sm text-muted">
+          <footer className="border-t border-rule text-sm text-muted">
             <div className="page flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 py-8">
               <p>Blank Page uses AI to mark and check, and AI can be wrong.</p>
               <p className="flex flex-wrap gap-x-6 gap-y-2">
