@@ -9,7 +9,7 @@ const t = (text: string, extra: Partial<{ id: string; fromInk: string }> = {}): 
 const ink = (bid: string): Block => ({ id: bid, kind: "ink", width: 1000, height: 600, strokes: [] });
 const shape = (bs: Block[]) => bs.map((b) => (b.kind === "ink" ? "ink" : b.fromInk ? `pad:${b.text}` : `text:${b.text}`));
 
-test("stray empty sections are dropped, the first one stays", () => {
+test("stray empty sections are dropped; an empty note keeps one", () => {
   assert.deepEqual(shape(tidyBlocks([t("A"), t(""), t(""), t("")], id)), ["text:A"]);
   assert.deepEqual(shape(tidyBlocks([t(""), t(""), t("")], id)), ["text:"]);
 });
@@ -18,14 +18,16 @@ test("typed sections side by side become one", () => {
   assert.deepEqual(shape(tidyBlocks([t("A"), t("B")], id)), ["text:A\nB"]);
 });
 
-test("a note ending in a pad gets a place to keep writing, and keeps it while empty", () => {
-  const once = tidyBlocks([t("A"), ink("i1")], id);
-  assert.deepEqual(shape(once), ["text:A", "ink", "text:"]);
-  assert.deepEqual(shape(tidyBlocks(once, id)), ["text:A", "ink", "text:"]);
+test("a pad added to a new note replaces its empty typing box", () => {
+  assert.deepEqual(shape(tidyBlocks([t(""), ink("i1")], id)), ["ink"]);
 });
 
-test("text read from a pad is kept, with somewhere to write after it", () => {
-  assert.deepEqual(shape(tidyBlocks([t("A"), ink("i1"), t("read", { id: "r", fromInk: "i1" })], id)), ["text:A", "ink", "pad:read", "text:"]);
+test("a pad after typed notes adds nothing else", () => {
+  assert.deepEqual(shape(tidyBlocks([t("A"), ink("i1")], id)), ["text:A", "ink"]);
+});
+
+test("text read from a pad is kept, with nothing added after it", () => {
+  assert.deepEqual(shape(tidyBlocks([t("A"), ink("i1"), t("read", { id: "r", fromInk: "i1" })], id)), ["text:A", "ink", "pad:read"]);
 });
 
 test("removing a pad joins the writing either side of it", () => {
@@ -33,6 +35,6 @@ test("removing a pad joins the writing either side of it", () => {
   assert.deepEqual(shape(tidyBlocks([t("A"), t("")], id)), ["text:A"]);
 });
 
-test("an empty note gets one section", () => {
+test("removing the only pad brings back one empty typing box", () => {
   assert.deepEqual(shape(tidyBlocks([], id)), ["text:"]);
 });

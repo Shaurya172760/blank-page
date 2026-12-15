@@ -237,8 +237,8 @@ export function NoteEditor({ id }: { id: string }) {
     setBlocks((bs) => tidyBlocks([...bs, { id, kind: "ink", width: 1000, height: 600, strokes: [] }], () => newId("t")));
     requestAnimationFrame(() => document.getElementById(`pad-${id}`)?.scrollIntoView({ block: "center" }));
   };
-  // Sections are kept tidy (see tidyBlocks): no stray empty boxes, typed sections side by side
-  // joined, and after a writing pad there is always an empty section to keep writing in.
+  // Sections are kept tidy (see tidyBlocks): no empty typing box beside anything else (a pad added
+  // to a new note replaces it), and typed sections side by side are joined.
   const tidy = () => setBlocks((bs) => tidyBlocks(bs, () => newId("t")));
   const removeBlock = (bid: string) => setBlocks((bs) => tidyBlocks(bs.filter((x) => x.id !== bid && !(x.kind === "text" && x.fromInk === bid)), () => newId("t")));
 
