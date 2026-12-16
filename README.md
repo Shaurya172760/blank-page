@@ -123,7 +123,7 @@ Each idea gets its own re-blurt date (boxes of 1, 3, 7, 14 and 30 days). A misse
 | --- | --- |
 | **Innovation** | Marking that must quote the student's own notes; bluffing and peer feedback as revision; a simulated classmate written from your own notes with misconception-based mistakes; notes checked with a hint ladder; fair marking across different courses. |
 | **Impact** | Built on retrieval practice and spaced repetition (see [research](#the-research-behind-it)); works with any fact-based subject and any course; free to try with no sign-up; "have another go" before every answer; per-idea re-blurt schedule. |
-| **Technical execution** | [How the AI is kept honest](#how-the-ai-is-kept-honest) and [the measured accuracy](#does-the-marking-work): quote checks in code, scores computed in code, a second check on every missed idea, 58 unit tests and a live test endpoint. |
+| **Technical execution** | [How the AI is kept honest](#how-the-ai-is-kept-honest) and [the measured accuracy](#does-the-marking-work): quote checks in code, scores computed in code, a second check on every missed idea, 67 unit tests and a live test endpoint. |
 | **Design and UX** | Hallmark design system ("Ink" theme): light mode in ink and teal, dark mode in neutral greys and periwinkle, plus dyslexia font and high contrast; [screenshots](#features); results revealed in five stages; [navigation, loading and phone layouts](#6-finding-your-way-around) designed to standard usability guidelines. |
 | **Presentation** | This README, the [60-second walkthrough](#try-it-in-60-seconds) and the live app. |
 
@@ -252,8 +252,9 @@ With no key at all, the practice topics still run end to end on their saved verd
 **Tests**
 
 ```bash
-npm test          # 58 unit tests: quote matching, scoring, per-idea marking, schedule, courses,
-                  # hand labels, room names, maths, classmates, file reading, saved verdicts
+npm test          # 67 unit tests: quote matching, scoring, per-idea marking, schedule, courses,
+                  # hand labels, room names, maths, classmates, file reading, saved verdicts,
+                  # note sections, handwriting line joins, room storage
 npm run gate      # live accuracy test against the AI (needs a key); GATE_LEGACY=1 for the old marker
 npx tsc --noEmit  # type check
 ```
